@@ -1,0 +1,11 @@
+# knižnice – nainštalujú sa príkazom npm install
+node_modules/
+# vygenerované buildom (npm run build / npm run apk)
+www/
+*.apk
+# súkromné / systémové súbory
+.DS_Store
+.env
+# fotky a screenshoty (predlohy) v koreni projektu – nedávame na GitHub
+/IMG_*.png
+/image*.jpg

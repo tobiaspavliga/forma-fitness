@@ -1,0 +1,5 @@
+# konce riadkov: skripty pre Mac/Linux musia mať LF, Windows .bat súbory CRLF
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf

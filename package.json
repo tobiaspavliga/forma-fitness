@@ -1,0 +1,32 @@
+{
+  "name": "forma-fitness",
+  "version": "1.0.0",
+  "description": "FORMA – fitness platforma pre SOČ (mobilná appka cvičenca + dashboard majiteľa fitka)",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "build": "node scripts/build.js",
+    "sync": "node scripts/build.js && npx cap sync",
+    "apk": "node scripts/apk.js",
+    "android": "node scripts/build.js && npx cap sync android && npx cap open android",
+    "ios": "node scripts/build.js && npx cap sync ios && npx cap open ios"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3"
+  }
+}
