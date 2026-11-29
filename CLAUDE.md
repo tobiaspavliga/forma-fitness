@@ -33,6 +33,10 @@ Projekt na SOČ: fitness platforma. Cieľ: **mobilná appka pre Android a iOS** 
 - Test mobilného režimu v prehliadači: `http://localhost:3000/?app`.
 - Ďalší krok: napojenie na backend/Supabase (prihlásenie, zdieľané dáta medzi cvičencom a majiteľom).
 
+## GitHub
+- Verejný repozitár https://github.com/tobiaspavliga/forma-fitness (vetva `main`). Fotky/screenshoty v koreni, `www/` a APK sa nenahrávajú (`.gitignore`).
+- Commity s adresou `…@users.noreply.github.com` (súkromný e-mail nedávať do verejného repa).
+
 ## Spustenie
 - Web: `npm start` → http://localhost:3000
 - Android: `npm run android` (treba Android Studio)
