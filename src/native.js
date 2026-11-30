@@ -16,22 +16,28 @@ if(NATIVE){document.documentElement.classList.add("native");
    úzka ako telefón (≤ 600 px). Výšku berieme z visualViewport – je to skutočne viditeľná
    časť (bez lišty prehliadača a klávesnice), presnejšie než CSS 100vh. */
 const PHONE=matchMedia("(max-width:600px)");
+// skutočná natívna appka (nie test ?app v prehliadači) – na počítači s ?app ostane rám iPhonu
+const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+// dotyková obrazovka (telefón, tablet); na počítači s myšou ostane aj v úzkom okne rám iPhonu celý viditeľný
+const TOUCH=matchMedia("(pointer:coarse)");
 let maxH=0,lastW=0,wasKb=false;
 function fit(){
  const h=document.documentElement,vv=window.visualViewport,H=Math.round(vv?vv.height:innerHeight);
- h.classList.toggle("full",NATIVE||PHONE.matches);
+ h.classList.toggle("full",REAL||PHONE.matches&&TOUCH.matches);
  h.classList.toggle("m-app",mode=="app"); // dashboard sa normálne posúva, appka nie
  if(innerWidth!=lastW){lastW=innerWidth;maxH=0} // otočenie / iný displej → nová referenčná výška
  maxH=Math.max(maxH,H);
  const kb=H<maxH*.75; // výška klesla o štvrtinu → otvorila sa klávesnica
  h.classList.toggle("kb",kb);
  h.style.setProperty("--app-h",H+"px");
+ // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
+ h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
  if(kb&&!wasKb)setTimeout(()=>document.activeElement?.scrollIntoView?.({block:"center"}),50);
  wasKb=kb}
 addEventListener("resize",fit);addEventListener("orientationchange",fit);
 window.visualViewport?.addEventListener("resize",fit);window.visualViewport?.addEventListener("scroll",fit);
-PHONE.addEventListener?.("change",fit);
+PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
 fit();
 
 /* ---------- ukladanie dát ---------- */
@@ -48,6 +54,11 @@ function save(){
   try{d.DB.feed=d.DB.feed.map(f=>({...f,img:undefined}));localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){}}}
 function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
  if(!d)return;merge(DB,d.DB);merge(ST,d.ST);planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
+ // splity: merge len dopĺňa kľúče – zmazané/premenované splity treba odstrániť aj z predvolených
+ if(d.DB.ex)for(const k in DB.ex)if(!(k in d.DB.ex))delete DB.ex[k];
+ // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť
+ DB.mus=DB.mus.flatMap(m=>m[0]=="Hrudník"?[["Horný hrudník",m[1]],["Dolný hrudník",m[1]]]:[m]);
+ DB.lib.forEach(l=>{if(l[1]=="Hrudník")l[1]=/šikm|incline/i.test(l[0])?"Horný hrudník":"Dolný hrudník"});
  if(d.day!=ISO){ // nový deň → denné počítadlá od nuly, história zostáva
   DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
   DB.water=0;DB.act=[];DB.log={};DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}

@@ -1,0 +1,123 @@
+/* ============================================================
+   STRAVA – výber jedla z databázy (src/potraviny.js), zápis v gramoch
+   a AI rozpoznanie jedla z fotky (server: /api/jedlo-foto → Claude).
+   Zjedené jedlo = záznam v DB.fm[jedlo] s hodnotami pre zjedené množstvo:
+   {n: názov, g: gramy (0 = porcie), x: počet porcií, k: kcal, p/s/f: bielkoviny/sacharidy/tuky,
+    fi/su/sa: vláknina/cukry/soľ, w: obrázok (Wikipédia), e: emoji}
+   Načítava sa po mobile.js a social.js (dopĺňa VIEWS a ACT).
+   ============================================================ */
+const API=window.FORMA_API||"";   // adresa servera; v natívnej appke treba zverejnený server (napr. Supabase)
+const NK=["k","p","s","f","fi","su","sa","caf"]; // kcal, živiny a kofeín (mg)
+const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // hľadanie bez diakritiky
+// záznam do jedla: hodnoty na 100 g × gramy, alebo hodnoty porcie × počet porcií
+function entry(f,g,x){const e={n:f.n,g:x?0:g,w:f.w||"",e:f.e||"🍽️"};if(f.img)e.img=f.img;if(x){e.x=x;e.u=f.u}
+ NK.forEach(k=>e[k]=f1((f[k]||0)*(x?x:g/100)));e.k=Math.round(e.k);return e}
+// obrázok jedla: fotka produktu (Open Food Facts) alebo z Wikipédie, inak emoji kategórie
+const fimg=(f,cls="fth")=>(f.img||POBR[f.w])?`<img class="${cls}" src="${f.img||POBR[f.w]}" alt="" loading="lazy">`:`<span class="${cls} femo">${f.e||"🍽️"}</span>`;
+// potravina podľa id: "p12" = databáza POTR, "f3" = Moje jedlá / Recepty (DB.fdb, hodnoty na porciu),
+// "o<kód>" = značkový produkt z Open Food Facts (src/produkty.js)
+const ownE=f=>f.c=="Recepty"?"📖":"⭐"; // ikona vlastných jedál a receptov
+const getF=id=>id[0]=="o"?OFF.p[id.slice(1)]:id[0]=="p"?POTR[+id.slice(1)]:{...DB.fdb[+id.slice(1)],por:true,e:ownE(DB.fdb[+id.slice(1)])};
+let FK="";                                          // vybraná kategória vo výbere jedla
+const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
+ return h<9.5?"Raňajky":h<11.5?"Desiata":h<14.5?"Obed":h<17?"Olovrant":h<20.5?"Večera":"Druhá večera"};
+
+/* ---------- kofeín dnes ----------
+   Súčet kofeínu zo všetkého, čo je dnes zapísané (káva, energeťák, predtréningovka…, aj z AI fotky).
+   Denný limit DB.g2.caf: dospelí 400 mg, mladiství ~3 mg na kg hmotnosti (odporúčanie EFSA) – mení sa v Nastaveniach. */
+DB.g2.caf??=DB.me.age<18?Math.round(3*(DB.wt.at(-1)?.[1]||70)/10)*10:400;
+function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(c/L*100),col=p>100?"var(--bad)":p>=80?"#f59e0b":"var(--ac)",
+ zdroje=Object.values(DB.fm).flat().map(fe).filter(x=>x.caf>0).map(x=>`${esc(x.n)} ${Math.round(x.caf)} mg`);
+ return `<div class="card"><div class="row"><b>☕ Kofeín dnes</b><span class="mu sm">${c} / ${L} mg · <b style="color:${col}">${p} %</b></span></div>
+ <div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,p)}%;background:${col}"></b></div><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="kofAdd" aria-label="Pridať kávu, energeťák alebo predtréningovku">＋</button></div>
+ <div class="mu sm" style="margin-top:8px">${zdroje.length?zdroje.join(" · "):"Zatiaľ nič – zapíš kávu, energeťák alebo predtréningovku."}${p>100?' <b style="color:var(--bad)">Prekročil si denný limit.</b>':""}</div></div>`} // denný limit sa nastavuje v Nastavenia → Ciele a parametre
+
+/* ---------- zoznam jedál (hľadanie + kategórie) ---------- */
+function foodList(q=""){q=nrm(q.trim());
+ const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...POTR.map((p,i)=>({...p,id:"p"+i}))]
+  .filter(f=>(!FK||f.c==FK||FK=="S kofeínom"&&f.caf>0)&&(!q||nrm(f.n).includes(q)));
+ // recept komunity (id "r…") otvorí detail receptu s hodnotením a postupom
+ return `<div class="grp">${L.slice(0,150).map(f=>`<button class="rw fr" data-a="go" data-v="${f.id[0]=="r"?"recdet":"fdet"}" data-i="${f.id[0]=="r"?f.id.slice(1):f.id}">${fimg(f)}<div style="flex:1;min-width:0"><b>${esc(f.n)}</b>
+  <div class="mu sm">${f.por?`${f.k} kcal / ${esc(f.u)}`:`${f.k} kcal / 100 ${f.c.includes("nápoje")?"ml":"g"} · B ${f.p} · S ${f.s} · T ${f.f}`}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
+  ${L.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${L.length-150}. Spresni hľadanie.</div>`:""}`}
+// súčty vybraného množstva v detaile jedla
+const ftot=(f,v)=>{const e=entry(f,f.por?0:v,f.por?v:0);return `<div class="ftot"><div><b>${e.k}</b><span>kcal</span></div><div><b>${e.p}</b><span>bielkoviny</span></div><div><b>${e.s}</b><span>sacharidy</span></div><div><b>${e.f}</b><span>tuky</span></div></div>${e.caf?`<div class="sm" style="text-align:center;margin-top:8px">☕ <b>${Math.round(e.caf)} mg</b> kofeínu</div>`:""}`};
+
+/* ---------- AI fotka jedla ---------- */
+let SCAN=null; // {img, st:"load"|"ok"|"err", items:[{n,g,per,w,e,conf,sel}], note, meal, demo, msg}
+const scanTot=()=>SCAN.items.filter(x=>x.sel).reduce((a,x)=>a+Math.round(x.per.k*x.g/100),0);
+const scanLine=x=>{const e=entry({...x.per,n:x.n},x.g);return `${e.k} kcal · B ${e.p} · S ${e.s} · T ${e.f} g`};
+// fotka → zmenšenie na max. 1024 px (JPEG) → server → zoznam jedál
+function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObjectURL(file);
+ img.onload=()=>{const s=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  SCAN={img:c.toDataURL("image/jpeg",.82),st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()};
+ img.onerror=()=>toast("Fotku sa nepodarilo načítať");img.src=u}
+async function analyze(){SCAN.st="load";const me=SCAN;
+ try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Chyba servera");
+  // ak AI našla jedlo z našej databázy (match), použijeme naše hodnoty na 100 g – sú stabilnejšie
+  me.items=d.items.map(x=>{const m=POTR.find(p=>p.n==x.match);return{n:m?m.n:x.name,g:Math.max(1,Math.round(x.grams)),w:m?.w||"",e:m?.e||"🍽️",conf:x.confidence,sel:true,
+   per:m?{k:m.k,p:m.p,s:m.s,f:m.f,fi:m.fi,su:m.su,sa:m.sa,caf:m.caf}:{k:x.kcal,p:x.protein,s:x.carbs,f:x.fat,fi:x.fiber,su:x.sugar,sa:x.salt,caf:x.caffeine||0}}});
+  me.demo=!!d.demo;me.msg=d.note||"";me.st="ok"}
+ catch(e){me.st="err";me.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
+ if(SCAN==me&&S.food.at(-1).v=="scan")render()}
+
+const CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+
+Object.assign(VIEWS,{
+ /* výber jedla do vybraného jedla dňa (raňajky…) */
+ add:m=>{ADDM=m;if(!RC.st)recLoad();return{t:"Pridať: "+m,w:FK,h:`<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn g" style="flex:1" data-a="go" data-v="recepty" data-i="">📖 Recepty komunity</button><button class="btn g" style="flex:1" data-a="recNew">＋ Vlastné jedlo</button></div>
+  <input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo alebo produkt… (napr. rožok, Milka)" style="margin-bottom:10px">
+  <div class="chips">${["",...["S kofeínom","Moje jedlá","Recepty"],...PKAT.map(k=>k[0])].map(c=>`<button class="btn ${FK==c?"":"g"}" data-a="fk" data-i="${c}">${c?(PKAT.find(k=>k[0]==c)?.[1]||(c=="S kofeínom"?"☕":c=="Recepty"?"📖":"⭐"))+" "+c:"Všetko"}</button>`).join("")}</div>
+  <div id="lst">${foodList(OFF.q)}</div><div class="lab">🛒 Produkty a značky</div><div class="grp" id="offl">${offHTML()}</div>
+  <p class="mu sm" style="text-align:center">Potraviny: orientačné hodnoty, obrázky Wikipédia / Wikimedia Commons. Produkty: Open Food Facts (ODbL, fotky CC BY-SA), hodnoty podľa etikety.</p>`}},
+ /* detail jedla: hodnoty na 100 g (alebo na porciu) + koľko si zjedol */
+ fdet:id=>{if(id[0]=="o"&&!OFF.p[id.slice(1)])return offLoading(id); // produkt: najprv načítať živiny
+  const f=getF(id),v=f.por?1:f.g;
+  if(f.nok)return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="card warn" style="margin-top:12px">Tento produkt v databáze Open Food Facts nemá nutričné hodnoty. Vyber podobný produkt alebo potravinu.</div>`};
+  const R=[["Energia",f.k+" kcal"],["Bielkoviny",f.p+" g"],["Sacharidy",f.s+" g"],["z toho cukry",f.su+" g"],["Tuky",f.f+" g"],["Vláknina",f.fi+" g"],["Soľ",f.sa+" g"],...(f.caf?[["Kofeín",Math.round(f.caf)+" mg"]]:[])];
+  return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}</div>
+   <div class="lab">${f.por?"Na 1 "+esc(f.u):"Na 100 "+(f.c.includes("nápoje")?"ml":"g")}</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
+   ${f.r?`<div class="lab">Suroviny</div><div class="card sm">${esc(f.i)}</div><div class="lab">Postup</div><div class="card sm">${esc(f.r)}</div>`:""}
+   <div class="lab">${f.por?"Koľko porcií":"Koľko si zjedol"}</div><div class="card">
+    <div class="row" style="gap:10px"><label class="wi" style="flex:1"><input id="fg" inputmode="decimal" value="${v}" aria-label="Množstvo"><span>${f.por?"porcie":"g"}</span></label></div>
+    <div class="chips" style="margin:10px 0 0">${(f.por?[[0.5,"½"],[1,"1"],[1.5,"1½"],[2,"2"]]:[...(f.off&&f.g==100?[]:[[f.g,(f.off?"1 porcia":f.u)+" ("+f.g+" g)"]]),[50,"50 g"],[100,"100 g"],[150,"150 g"],[200,"200 g"],[300,"300 g"]]).map(([g,l])=>`<button class="btn g" data-a="fgq" data-i="${g}">${esc(l)}</button>`).join("")}</div>
+    <div id="ftot">${ftot(f,v)}</div></div>
+   <button class="btn big" style="width:100%" data-a="fadd" data-i="${id}">Pridať do: ${ADDM}</button>`}},
+ /* výsledok AI z fotky: čo je na tanieri, gramy sa dajú upraviť, zapíše sa len vybrané */
+ scan:()=>{const s=SCAN;if(!s)return{t:"Fotka jedla",h:""};
+  return{t:"Fotka jedla",h:`<div class="simg"><img src="${s.img}" alt="Odfotené jedlo">${s.st=="load"?'<div class="sload"><i></i>AI rozpoznáva jedlo…</div>':""}</div>
+   ${s.st=="err"?`<div class="card warn"><b>Nepodarilo sa</b><div class="mu sm" style="margin:4px 0 10px">${esc(s.msg)}</div><button class="btn" data-a="sre">Skúsiť znova</button></div>`:""}
+   ${s.st=="ok"?`${s.demo?'<div class="card sm" style="border-color:var(--ac)">🧪 <b>Ukážka</b> – AI ešte nie je zapnutá (na serveri chýba API kľúč), toto sú vzorové hodnoty.</div>':""}
+    ${s.items.length?`<div class="lab">Na fotke · vyber, čo zapísať, a uprav gramy</div><div class="grp">${s.items.map((x,i)=>`<div class="rw sitem ${x.sel?"":"off"}"><button class="sck ${x.sel?"on":""}" data-a="ssel" data-i="${i}" aria-label="Vybrať">✓</button>
+      ${fimg(x)}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b>${x.conf<.6?' <span class="pill wa">odhad</span>':""}<div class="mu sm" id="sk${i}">${scanLine(x)}</div></div>
+      <label class="wi sg"><input data-sg="${i}" inputmode="numeric" value="${x.g}" aria-label="Gramy: ${esc(x.n)}"><span>g</span></label></div>`).join("")}</div>
+     <div class="row" style="margin:4px 4px 12px"><span class="mu">Spolu vybrané</span><b id="stot">${scanTot()} kcal</b></div>`
+     :`<div class="card"><b>Nenašiel som jedlo</b><div class="mu sm">${esc(s.msg||"Skús fotku zhora a bližšie.")}</div></div>`}
+    <div class="lab">Upresnenie pre AI (nepovinné)</div><div class="row" style="gap:8px;margin-bottom:12px"><input id="snote" value="${esc(s.note)}" placeholder="napr. smažené na oleji, ryža 150 g"><button class="btn g" data-a="sre">Znova</button></div>
+    ${s.items.length?`<div class="row" style="gap:8px"><select id="smeal" style="flex:1">${MEALS.map(m=>`<option ${m==s.meal?"selected":""}>${m}</option>`).join("")}</select><button class="btn big" data-a="sadd">Zapísať</button></div>`:""}`:""}`}}
+});
+
+Object.assign(ACT,{
+ fk:s=>{FK=s;render()},
+ goals:()=>{tab="prof";S.prof=[{v:"prof"},{v:"goals",bt:tx("prof")}];render("push")},
+ // ＋ pri kofeíne: výber nápojov a predtréningoviek s kofeínom do aktuálneho jedla dňa
+ kofAdd:()=>{FK="S kofeínom";S.food.push({v:"add",p:mealNow(),bt:tx("food")});render("push")},
+ fgq:g=>{const i=$("#fg");if(i){i.value=g;i.dispatchEvent(new Event("input",{bubbles:true}))}},
+ fadd:id=>{const f=getF(id),v=parseFloat((val("fg")||"0").replace(",","."));if(!(v>0))return toast("Zadaj množstvo");
+  (DB.fm[ADDM]??=[]).push(entry(f,f.por?0:v,f.por?v:0));S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},
+ /* fotoaparát: otvorí kameru telefónu (na počítači výber súboru) */
+ foto:()=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>scanFile(i.files[0]);i.click()},
+ sre:()=>{SCAN.note=val("snote");render();analyze()},
+ ssel:i=>{SCAN.items[i].sel=!SCAN.items[i].sel;render()},
+ sadd:()=>{const m=val("smeal")||SCAN.meal,L=SCAN.items.filter(x=>x.sel&&x.g>0);if(!L.length)return toast("Vyber aspoň jedno jedlo");
+  L.forEach(x=>(DB.fm[m]??=[]).push(entry({...x.per,n:x.n,w:x.w,e:x.e},x.g)));SCAN=null;S.food=[{v:"food"}];render("pop");toast(`Zapísané do: ${m} · ${L.length} ${L.length==1?"jedlo":L.length<5?"jedlá":"jedál"}`)}
+});
+
+/* vstupy bez prekreslenia (kurzor ostane v políčku) */
+root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
+ if(t.id=="q"&&S.food.at(-1)?.v=="add"){setT("lst",foodList(t.value),1);offFind(t.value)}
+ if(t.id=="fg"){const top=S[tab].at(-1);if(top.v=="fdet")setT("ftot",ftot(getF(top.p),parseFloat(t.value.replace(",","."))||0),1)}
+ if(t.dataset.sg&&SCAN){const x=SCAN.items[+t.dataset.sg];x.g=Math.max(0,parseFloat(t.value)||0);setT("sk"+t.dataset.sg,scanLine(x));setT("stot",scanTot()+" kcal")}
+ if(t.id=="snote"&&SCAN)SCAN.note=t.value});

@@ -35,7 +35,7 @@ Object.assign(VIEWS,{
    srow("plan",IC.ticket,"Permanentka",`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Tréning a strava",
-   srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, pitný režim")+
+   srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, voda, kofeín")+
    srow("supps",IC.pill,"Suplementy",DB.supps.map(s=>s.n).slice(0,2).join(", ")||"Zatiaľ žiadne",DB.supps.length+""))+
   sec("Oznámenia a zariadenia",
    srow("notif",IC.bell,"Notifikácie","Voda, tréningy, suplementy",Object.values(ST.n).filter(Boolean).length+" zap.")+
@@ -79,10 +79,12 @@ Object.assign(VIEWS,{
  goals:()=>{const W=DB.wt.at(-1)[1],bmi=f1(W/((DB.me.h/100)**2));return{t:"Ciele a parametre",h:
   sec("Telo",`${gi("Vek","me.age",DB.me.age,"r.")}${gi("Výška","me.h",DB.me.h,"cm")}<div class="rw"><span>Aktuálna váha · BMI</span><span class="mu">${wt(W)} · ${bmi}</span></div>`,"Váhu zapisuješ v záložke Progres.")+
   sec("Denné makrá",`${gi("Kalórie","goal.kcal",DB.goal.kcal,"kcal")}${gi("Bielkoviny","goal.p",DB.goal.p,"g")}${gi("Sacharidy","goal.c",DB.goal.c,"g")}${gi("Tuky","goal.f",DB.goal.f,"g")}${gi("Vláknina","g2.fi",DB.g2.fi,"g")}${gi("Cukor","g2.su",DB.g2.su,"g")}${gi("Soľ","g2.sa",DB.g2.sa,"g")}`)+
-  sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)}},
+  sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)+
+  sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")}},
 
  supps:()=>({t:"Suplementy",h:`${sec("Moje suplementy",DB.supps.map((x,i)=>row("suppdel","",i,x.n,x.d+" · "+x.t,"✕")).join("")||'<div class="rw mu">Zatiaľ žiadne</div>')}
-  <div class="lab">Pridať suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:90px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>`}),
+  <button class="card sbig" style="color:var(--ac)" data-a="go" data-v="suppick" data-i="">＋ Vybrať z databázy suplementov</button>
+  <div class="lab">Vlastný suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:90px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>`}),
 
  notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>Pripomienky: ${k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne.")}),
 

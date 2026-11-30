@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>NSCameraUsageDescription</key>
-	<string>FORMA používa fotoaparát na fotky z tréningu do Gym sociálu.</string>
+	<string>FORMA používa fotoaparát na fotky z tréningu do Gym sociálu a na odfotenie jedla, ktoré AI rozpozná a zapíše.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>FORMA potrebuje prístup k fotkám, aby si mohol zdieľať fotku z tréningu.</string>
 	<key>CAPACITOR_DEBUG</key>

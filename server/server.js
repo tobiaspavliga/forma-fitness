@@ -2,6 +2,9 @@
    FORMA – jednoduchý backend bez závislostí (iba Node.js)
    - servíruje frontend (index.html + src/)
    - ukážkové REST API: GET /api/health, GET /api/occupancy, POST /api/checkin
+   - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
+   - recepty komunity: GET/POST /api/recepty, POST /api/recepty/<id>/hodnotenie (server/recepty.js)
+   API kľúč pre AI v súbore .env: GEMINI_API_KEY=… (zadarmo) alebo ANTHROPIC_API_KEY=… (Claude)
    Spustenie: npm start  →  http://localhost:3000
    V ďalšom kroku sa dá nahradiť Express + Supabase.
    ============================================================ */
@@ -10,8 +13,18 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
+
+// tajné nastavenia zo súboru .env (nie je na GitHube) → process.env
+try {
+  for (const l of fs.readFileSync(path.join(ROOT, ".env"), "utf8").split(/\r?\n/)) {
+    const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/); // riadok NÁZOV=hodnota
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+} catch (e) {} // súbor .env nemusí existovať
+const { analyzujJedlo, provider } = require("./ai-jedlo");
+const recepty = require("./recepty");
 const PORT = process.env.PORT || 3000;
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
 // Mock „databáza“ na serveri (v pamäti)
 const state = { occupancy: 47, capacity: 90, checkins: [] };
@@ -26,6 +39,33 @@ http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
 
   // ---------- API ----------
+  // mobilná appka beží z inej adresy (capacitor://, https://localhost) → povolíme jej volať API
+  if (url.pathname.startsWith("/api/")) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+  }
+  if (url.pathname === "/api/jedlo-foto" && req.method === "POST") {
+    let body = "", size = 0;
+    req.on("data", c => { size += c.length; if (size > 8e6) { json(res, 413, { error: "Fotka je príliš veľká" }); req.destroy(); } else body += c; });
+    req.on("end", async () => {
+      try { json(res, 200, await analyzujJedlo(JSON.parse(body || "{}"))); }
+      catch (e) { console.error("AI jedlo:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri rozpoznávaní jedla" }); }
+    });
+    return;
+  }
+  // recepty komunity (zdieľané medzi používateľmi)
+  if (url.pathname === "/api/recepty" && req.method === "GET") return json(res, 200, recepty.zoznam());
+  const mh = url.pathname.match(/^\/api\/recepty\/([\w-]+)\/hodnotenie$/);
+  if ((url.pathname === "/api/recepty" || mh) && req.method === "POST") {
+    let body = "";
+    req.on("data", c => { body += c; if (body.length > 1e5) req.destroy(); });
+    req.on("end", async () => {
+      try { const b = JSON.parse(body || "{}"); json(res, 200, mh ? recepty.hodnot(mh[1], b) : await recepty.pridaj(b)); }
+      catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
+    });
+    return;
+  }
   if (url.pathname === "/api/health") return json(res, 200, { ok: true });
   if (url.pathname === "/api/occupancy") return json(res, 200, { occupancy: state.occupancy, capacity: state.capacity });
   if (url.pathname === "/api/checkin" && req.method === "POST") {
@@ -44,10 +84,11 @@ http.createServer((req, res) => {
 
   // ---------- statické súbory ----------
   const file = path.normalize(path.join(ROOT, url.pathname === "/" ? "index.html" : url.pathname));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  // vydáme len index.html a priečinok src/ – nikdy .env (API kľúč), server/ ani recepty v server/data
+  if (!(file === path.join(ROOT, "index.html") || file.startsWith(path.join(ROOT, "src") + path.sep))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("Nenájdené"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`FORMA beží na http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`FORMA beží na http://localhost:${PORT}` + ({ gemini: " · AI jedlo: Gemini (zadarmo)", claude: " · AI jedlo: Claude" }[provider()] || " · AI jedlo: ukážka (v .env chýba GEMINI_API_KEY)")));

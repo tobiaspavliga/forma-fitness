@@ -70,7 +70,9 @@ function shrink(file,max,cb){const im=new Image();im.onload=()=>{const k=Math.mi
 /* --- rad používateľov: poznámka nad fotkou, zelená bodka = vo fitku, pri mne plusko --- */
 function stories(){const L=[usr("me"),...DB.users.slice().sort((a,b)=>b.gym-a.gym)];
  return `<div class="sto">${L.map(u=>{const m=u.id=="me";return `<div class="st"><div class="stw">
-  ${m||u.note?`<button class="nt${m&&!u.note?" ph0":""}" data-a="go" data-v="${m?"note":"user"}" data-i="${u.id}"><span>${esc(u.note||"Poznámka…")}</span></button>`:""}
+  ${m||u.note?(u.note // klik na poznámku = zväčšená celá poznámka; prázdna moja = písanie novej
+   ?`<button class="nt" data-a="sheet" data-v="note" data-i="${u.id}"><span>${esc(u.note)}</span></button>`
+   :`<button class="nt ph0" data-a="go" data-v="note" data-i=""><span>Poznámka…</span></button>`):""}
   <button class="stb" data-a="go" data-v="user" data-i="${u.id}" aria-label="Profil ${esc(u.u)}">${av(u,70)}</button>
   ${m?`<button class="plus" data-a="go" data-v="newpost" data-i="" aria-label="Pridať príspevok">${PLUS}</button>`:u.gym?`<i class="gd" title="Práve vo fitku"></i>`:""}
   </div><div class="stn">${m?"Tvoja poznámka":esc(u.u)}</div></div>`}).join("")}</div>`}
@@ -131,10 +133,16 @@ const SHEETS={
    <div class="sha"><button data-a="shlink" data-i="${id}"><i>${I.link}</i>Kopírovať odkaz</button><button data-a="shsys" data-i="${id}"><i>${I.up}</i>Zdieľať do…</button></div>`},
  /* menu z plusika na mojom profile */
  me:()=>hdl("Pridať")+`<div class="shc"><div class="grp">${row("go","newpost","","＋ Nový príspevok","Fotka, video alebo text")}${row("go","note","","💭 Poznámka",DB.me.note?esc(DB.me.note):"Krátky text nad tvojou fotkou")}<label class="rw" style="cursor:pointer"><div><b>🖼️ Zmeniť profilovú fotku</b><div class="mu sm">Z galérie alebo fotoaparátu</div></div><span class="mu">›</span><input id="avf" type="file" accept="image/*" hidden></label></div></div>`,
+ /* zväčšená poznámka – celý text, aj keď je dlhá; ťuknutie mimo tlačidiel zatvorí */
+ note:id=>{const u=usr(id);if(!u)return "";const m=id=="me";
+  return `<div class="ntbig">${av(u,96)}<div class="ntb"><span>${esc(u.note)}</span></div><b>${esc(m?"Tvoja poznámka":u.u)}</b>
+   <button class="btn g" data-a="go" data-v="${m?"note":"user"}" data-i="${m?"":u.id}">${m?"Upraviť poznámku":"Zobraziť profil"}</button>
+   <div class="sm" style="opacity:.7">Ťukni kamkoľvek pre zatvorenie</div></div>`},
  /* zväčšený QR kód na turnikete */
  qr:()=>`<div class="qrbig">${qr(DB.me.code).replace('width="190" height="190"','width="280" height="280"')}<b style="font-size:18px;margin-top:14px">${esc(DB.me.name)} · ${esc(DB.me.plan)}</b><div class="sm" style="opacity:.7">${DB.me.code}</div><div class="sm" style="opacity:.7;margin-top:18px">Ťukni kamkoľvek pre zatvorenie</div></div>`};
 function sheetHTML(){if(!SH||!SHEETS[SH.v])return "";const f=SH.fresh;SH.fresh=false;
- return SH.v=="qr"?`<div class="shb dk ${f?"fin":""}" data-a="shx"></div><div class="modal ${f?"up":""}" data-a="shx">${SHEETS.qr()}</div>`
+ // QR a poznámka sa zväčšia do stredu obrazovky (modal), ostatné vyjdú zdola
+ return SH.v=="qr"||SH.v=="note"?`<div class="shb dk ${f?"fin":""}" data-a="shx"></div><div class="modal ${f?"up":""}" data-a="shx">${SHEETS[SH.v](SH.p)}</div>`
   :`<div class="shb ${f?"fin":""}" data-a="shx"></div><div class="sh ${f?"up":""}">${SHEETS[SH.v](SH.p)}</div>`}
 
 /* ============ AKCIE ============ */

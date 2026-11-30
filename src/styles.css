@@ -1,5 +1,5 @@
 /* ===== Dizajnové tokeny: tmavý „gym“ štýl, jeden akcent (limetková) ===== */
-:root{--bg:#000;--card:rgba(44,44,46,.6);--line:rgba(84,84,88,.45);--tx:#f5f5f7;--mu:#98989f;--ac:#0799a5;--acx:#fff;--ok:#4ade80;--bad:#f87171;--r:22px;--sheet:rgba(28,28,30,.94);
+:root{--done:#16a34a;--skip:#ef4444;--today:#5ccbd3;--bg:#000;--card:rgba(44,44,46,.6);--line:rgba(84,84,88,.45);--tx:#f5f5f7;--mu:#98989f;--ac:#0799a5;--acx:#fff;--ok:#4ade80;--bad:#f87171;--r:22px;--sheet:rgba(28,28,30,.94);
  --gx:16px; /* bočný okraj obsahu – na malých telefónoch sa zmenší */
  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f2f2f7;--card:rgba(255,255,255,.8);--line:rgba(60,60,67,.18);--tx:#000;--mu:#6c6c70;--ac:#0799a5;--acx:#fff;--sheet:rgba(249,249,251,.95);color-scheme:light}}
@@ -26,10 +26,15 @@ input,select{background:var(--line);border:1px solid var(--line);color:var(--tx)
 .pg{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
 .pg.push{animation:inR .32s cubic-bezier(.2,.8,.2,1)}.pg.pop{animation:inL .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes inR{from{transform:translateX(40%);opacity:.2}}@keyframes inL{from{transform:translateX(-30%);opacity:.2}}@keyframes dn{from{transform:translateY(-130%)}}
-.hd{display:flex;align-items:center;justify-content:space-between;padding:16px 14px 6px;min-height:50px;position:relative}
-.hd .tt{position:absolute;left:0;right:0;text-align:center;pointer-events:none;font-size:16px}
-.bk{background:none;border:0;color:var(--ac);font-size:16px;padding:6px 4px;z-index:1}.hd .rt{z-index:1;margin-left:auto}
+/* horná lišta je vnútri .scr a lepí sa hore (sticky) – obsah sa posúva POD ňu až k vrchu displeja,
+   lišta je priesvitná a rozmazaná ako na iPhone (záporné okraje = cez celú šírku) */
+.hd{display:flex;align-items:center;justify-content:space-between;padding:16px 14px 6px;min-height:50px;box-sizing:border-box;position:sticky;top:-4px;z-index:3;
+ margin:-4px calc(-1 * var(--gx)) 0;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6)}
+.hd .tt{position:absolute;left:50%;transform:translateX(-50%);max-width:46%;text-align:center;pointer-events:none;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* dlhý nadpis sa skráti (…) */
+.bk{background:none;border:0;color:var(--ac);font-size:16px;padding:6px 4px;z-index:1;max-width:26%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.hd .rt{z-index:1;margin-left:auto}
 .scr{flex:1;overflow:auto;padding:4px var(--gx) 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.scr h1{margin:4px 0 16px}
+/* hlavná obrazovka bez lišty: nadpis (a prípadné tlačidlo vpravo) je priamo v obsahu a odíde hore pri posúvaní */
+.scr.nohd{padding-top:20px}.h1r{display:flex;align-items:center;justify-content:space-between;gap:10px}.h1r h1{flex:1}
 .nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:.5px solid var(--line);background:var(--card);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);padding:8px 4px 14px}
 .nav button{background:none;border:0;font-size:10.5px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}.nav button.on{color:var(--ac)}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;overflow:hidden}
@@ -45,18 +50,28 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .timer{font:700 44px -apple-system,"SF Pro Display",system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
 .set{display:grid;grid-template-columns:24px 1fr 1fr 24px;gap:6px;align-items:center;padding:9px 0;border-top:.5px solid var(--line)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin-top:10px}.cal span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:13px}
-.cal .h{aspect-ratio:auto;color:var(--mu);font-size:11px}.cal .d{background:#0a84ff;color:#fff}.cal .s{background:#ff453a;color:#fff}.cal .r{background:#30d158;color:#fff}.cal .t{box-shadow:inset 0 0 0 2px #0a84ff}
+.cal .h{aspect-ratio:auto;color:var(--mu);font-size:11px}.cal .d{background:var(--done);color:#fff}.cal .s{background:var(--skip);color:#fff}.cal .r{color:var(--mu)}.cal .t{background:var(--today);color:#032a2e;font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
 .sw{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;border:0;flex:none;transition:background .2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}.sw.on{background:var(--ac)}.sw.on::after{transform:translateX(18px)}
 .ph{height:170px;border-radius:14px;display:grid;place-items:center;font-size:48px;background-size:cover;background-position:center;margin:10px 0}
 .lbl{display:inline-block;cursor:pointer;text-align:center}
-.bdg{text-align:center;font-size:11px}.bdg i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 4px;border-radius:50%;background:var(--ac);font-style:normal;font-size:24px}.bdg.lk{opacity:.35}.bdg.lk i{background:var(--line)}
+/* achievementy (src/odznaky.js): odznak, názov, pri zamknutom postup a malý pásik */
+.odz{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin-top:10px}
+.bdg{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:11px;line-height:1.2;background:none;border:0;color:var(--tx);padding:0}
+.bdg i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--ac);font-style:normal;font-size:24px;box-shadow:0 4px 14px rgba(7,153,165,.35)}
+.bdg em{font-style:normal;font-size:10px;color:var(--mu)}.bdg em.ok{color:var(--done);font-weight:800}
+.bdg s{display:block;height:3px;border-radius:9px;background:var(--ac);align-self:flex-start;margin:0 12%;max-width:76%}
+.bdg.lk i{background:var(--line);box-shadow:none;filter:grayscale(1);opacity:.55}.bdg.lk span{color:var(--mu)}
 .wkn{display:flex;align-items:flex-start;gap:2px;margin-bottom:16px}.wkn .ar{background:none;border:0;color:var(--tx);font-size:24px;width:22px;padding:6px 0;flex:none}.wkn .ds{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.dc{background:none;border:0;padding:0;text-align:center;color:var(--tx)}.dc b{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;background:rgba(150,150,160,.2);font-size:14px;font-weight:600;transition:transform .2s,box-shadow .2s}.dc span{display:block;font-size:11px;color:var(--mu);margin-top:5px}
-.dc.d b{background:#a8d8ff;color:#0b1b2b}.dc.r b{background:#8fd694;color:#0c2410}.dc.s b{background:#ff453a;color:#fff}.dc.now b{color:var(--ac)}.dc.d.now b,.dc.r.now b{color:inherit}
-.dc.sel b{transform:scale(1.16);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ac)}.dc.sel span{color:var(--tx);font-weight:700}
+.dc{background:none;border:0;padding:0;text-align:center;color:var(--tx)}.dc b{display:grid;place-items:center;width:min(100%,36px);margin:0 auto;aspect-ratio:1;border-radius:50%;background:rgba(150,150,160,.2);font-size:14px;font-weight:600;transition:transform .2s,box-shadow .2s}.dc span{display:block;font-size:11px;color:var(--mu);margin-top:5px}
+/* dni hore: odcvičený = sýta zelená, vynechaný = červená, dnes = svetlá tyrkysová výplň, voľno/budúci = sivá */
+.dc.d b{background:var(--done);color:#fff}.dc.s b{background:var(--skip);color:#fff}.dc.now b{background:var(--today);color:#032a2e} /* dnes vždy svetlomodrý, aj po tréningu */
+.dc.sel b{transform:scale(1.08);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ac)}.dc.sel span{color:var(--tx);font-weight:700}
 .hero{position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:12px;min-height:210px;background:var(--card);border:1.5px solid rgba(7,153,165,.55);box-shadow:0 0 30px rgba(7,153,165,.15)}
-.hero .hl{position:relative;z-index:2;width:62%}.hero .hf{position:absolute;right:-6px;top:0;bottom:0;width:50%;-webkit-mask-image:linear-gradient(to right,transparent,#000 40%);mask-image:linear-gradient(to right,transparent,#000 40%)}
+.hero .hl{position:relative;z-index:2;width:62%}.hero .hf{position:absolute;right:4px;top:14px;bottom:14px;width:40%;display:flex;justify-content:center} /* celá postava od hlavy po chodidlá */
+/* svalová mapa: obrázok postavy + farebné vrstvy cez masky (src/img/sval-*.png) */
+.telo{display:inline-block;max-width:100%;vertical-align:top}.telo>div{position:relative}.telo img{display:block;width:100%;height:auto}
+.telo i{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}.telo.f{overflow:hidden;height:100%;width:auto}
 .up{letter-spacing:.06em;font-size:11.5px}.btn.big{border-radius:99px;padding:13px 22px;font-size:16px}.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font-size:20px;flex:none}
 .bar b{transition:width .5s,background-color .5s}.dng{color:var(--bad)}.exp{width:38px;height:38px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:18px}
 /* ===== Dashboard ===== */
@@ -93,7 +108,7 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .lgb>:first-child{width:22px;display:grid;place-items:center}.lg-g{background:#fff;color:#1f1f1f}.lg-a{background:#000;color:#fff;border-color:#444}.lg-f{background:#1877f2;color:#fff;border-color:#1877f2}
 .ordiv{display:flex;align-items:center;gap:10px;margin:14px 0 12px;color:var(--mu);font-size:12.5px}.ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn.sm2{padding:6px 10px;font-size:12.5px}.xb{background:none;border:0;color:var(--mu);font-size:16px;padding:4px}
-.lnk2{background:none;border:0;padding:0;color:var(--ac);font-size:inherit;font-weight:600}
+.lnk2{background:none;border:0;padding:0;color:var(--ac);font-size:inherit;font-weight:600}.lnk2.und{text-decoration:underline;text-underline-offset:3px}
 .sech{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 0}.sech h2{font-size:26px}
 .pcard{width:100%;justify-content:flex-start;gap:14px;color:var(--tx);font:inherit}
 .nt{position:absolute;bottom:calc(100% - 14px);left:50%;transform:translateX(-50%);z-index:2;width:max-content;max-width:86px;min-width:54px;background:var(--bub);color:var(--tx);border:0;border-radius:16px;padding:6px 9px;font-size:11.5px;line-height:1.25;box-shadow:0 3px 10px rgba(0,0,0,.3)}
@@ -151,6 +166,11 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .sha button{background:none;border:0;padding:0;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;width:84px}.sha i{width:56px;height:56px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-style:normal}
 .modal{position:absolute;inset:0;z-index:11;display:grid;place-items:center;color:#fff;cursor:pointer}.modal.up{animation:zin .25s}@keyframes zin{from{transform:scale(.85);opacity:0}}
 .qrbig{display:flex;flex-direction:column;align-items:center;text-align:center}
+/* zväčšená poznámka (Gym sociál): veľká bublina nad fotkou, celý text */
+.ntbig{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:0 28px;max-width:100%;box-sizing:border-box}
+.ntb{position:relative;order:-1;background:var(--bub);color:var(--tx);border-radius:22px;padding:14px 18px;font-size:18px;line-height:1.35;max-width:300px;word-break:break-word;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.ntb::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bub)}
+.ntbig .btn{margin-top:4px}
 /* ===== Celá obrazovka: natívna appka (html.native) aj mobilný prehliadač (html.full) ===== */
 /* Triedy nastavuje fit() v native.js. --app-h = skutočná výška displeja (bez klávesnice),
    --app-y = posun viditeľnej časti na iOS. --safe-area-inset-* dodáva Capacitor na Androide, env() funguje na iOS. */
@@ -159,7 +179,9 @@ html.full{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:va
 html.full.m-app,html.full.m-app body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
 html.full.m-app .top{display:none}
 html.full .phone{position:fixed;left:0;top:0;margin:0;width:100%;height:100dvh;height:var(--app-h,100dvh);transform:translateY(var(--app-y,0px));
- border:0;border-radius:0;box-shadow:none;padding:var(--sat) var(--sar) 0 var(--sal)}
+ border:0;border-radius:0;box-shadow:none;padding:0 var(--sar) 0 var(--sal)}
+html.full .hd{padding-top:calc(16px + var(--sat))} /* status bar patrí do lišty, obsah ide pod ňu až po vrch */
+html.full .scr.nohd{padding-top:calc(20px + var(--sat))} /* bez lišty: nadpis pod status barom, obsah sa posúva až po vrch */
 html.full .nav{padding-bottom:calc(8px + var(--sab))}
 html.full.kb .nav{display:none} /* otvorená klávesnica → schováme spodnú lištu, aby bolo vidno políčko */
 html.full.kb .sh{padding-bottom:0}
@@ -167,6 +189,13 @@ html.full .toast{top:calc(var(--sat) + 10px)}
 html.full input,html.full select,html.full textarea{font-size:16px} /* iOS pri menšom písme zoomuje */
 html.full button,html.full a{-webkit-tap-highlight-color:transparent;touch-action:manipulation} /* bez 300 ms oneskorenia */
 /* v natívnej appke sa text neoznačuje dlhým podržaním (ako v bežnej appke) */
+/* Test ?app na počítači: bez prepínača hore, presne iPhone 17 Pro (402×874 bodov) v strede.
+   Ak sa nezmestí do okna, zmenší sa celý rovnomerne (--ph-s počíta fit() v native.js), pomer strán ostane. */
+html.native:not(.full) .top{display:none}
+html.native:not(.full),html.native:not(.full) body{height:100%;overflow:hidden}
+html.native:not(.full) body{display:flex;align-items:center;justify-content:center}
+html.native:not(.full) .phone{flex:none;width:402px;height:874px;border-radius:55px;transform:scale(var(--ph-s,1))}
+html.native .scr{scrollbar-width:none}html.native .scr::-webkit-scrollbar{display:none} /* ako na iPhone – bez posuvníka */
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.native input,html.native textarea{-webkit-user-select:text;user-select:text}
 
@@ -179,8 +208,89 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
  .nav button{font-size:9.5px}.qrb{width:100px}.sha{gap:10px}.sha button{width:70px}
  .pfs b{font-size:16px}.pf{gap:12px}.card{padding:14px}}
 /* nízke displeje alebo otočený telefón */
-@media(max-height:640px){.hd{padding-top:10px;min-height:44px}.hero{min-height:180px}.nav{padding-top:5px}}
+@media(max-height:640px){.hd{padding-top:10px;min-height:44px}html.full .hd{padding-top:calc(10px + var(--sat))}.hero{min-height:180px}.nav{padding-top:5px}}
 /* tablety a rozložené skladacie telefóny: obsah v strede, nech sa neroztiahne */
-@media(min-width:700px){html.full .scr,html.full .hd,html.full .nav{padding-left:max(var(--gx),calc((100% - 640px)/2));padding-right:max(var(--gx),calc((100% - 640px)/2))}
+@media(min-width:700px){html.full .scr,html.full .nav{padding-left:max(var(--gx),calc((100% - 640px)/2));padding-right:max(var(--gx),calc((100% - 640px)/2))}
+ html.full .hd{--hx:max(var(--gx),calc((100vw - 640px)/2));margin-left:calc(-1 * var(--hx));margin-right:calc(-1 * var(--hx));padding-left:calc(var(--hx) + 14px - var(--gx));padding-right:calc(var(--hx) + 14px - var(--gx))}
  html.full .sh{left:50%;right:auto;width:min(640px,100%);transform:translateX(-50%)}html.full .sh.up{animation:fade .25s}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Tréningy: splity, rutiny, knižnica cvikov, obrazovka tréningu (src/workout.js) ===== */
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips .btn{padding:6px 12px;white-space:nowrap;flex:none}
+.pkok{color:var(--done);font-weight:800}.ib{width:40px;height:40px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:16px;flex:none;display:grid;place-items:center;padding:0}
+.ib.sm2{width:32px;height:32px;font-size:14px}.ib:disabled,.rw:disabled{opacity:.3}span.sw{display:inline-block}
+.rprev{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rprev div{background:rgba(7,153,165,.16);border-radius:12px;padding:6px 2px;text-align:center;min-width:0}
+.rprev span{display:block;color:var(--mu);font-size:10.5px}.rprev b{display:block;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rprev .off{background:var(--line)}.rprev .off b{color:var(--mu)}
+/* obrazovka tréningu: hlavička, karty cvikov vedľa seba (posun prstom), série, týždenné série, oddych */
+.wo{display:flex;flex-direction:column;min-height:calc(100% - 4px)}
+.wtop{display:flex;align-items:center;gap:10px;margin:0 0 14px}.wtop>div{flex:1;min-width:0}.wtop h1{margin:2px 0 0;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wclock{font-variant-numeric:tabular-nums;font-size:14px}
+.wx{width:46px;height:46px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:17px;flex:none}
+.wend{border:0;border-radius:99px;padding:13px 20px;background:var(--ac);color:#fff;font-weight:700;font-size:15px;flex:none}
+.wcar{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1*var(--gx));padding:0 var(--gx);scroll-padding:0 var(--gx);scrollbar-width:none;overscroll-behavior-x:contain}
+.wcar::-webkit-scrollbar{display:none}
+.wcard{flex:0 0 calc(100% - 18px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:16px 12px;box-sizing:border-box;min-width:0}
+.wh{display:flex;align-items:center;gap:8px;margin:0 4px 12px}.wh b{flex:1;font-size:19px;min-width:0;line-height:1.2}
+.wuni{margin:-4px 4px 10px;color:var(--ac);font-size:13px;font-weight:600}
+.wsets{background:rgba(127,127,135,.1);border-radius:20px;padding:10px 8px}
+.wwarm{border:0;border-radius:99px;padding:8px 14px;background:rgba(7,153,165,.18);color:var(--ac);font-weight:600;font-size:14px;margin:0 0 6px 4px}
+.wrow{display:grid;grid-template-columns:36px 1fr 10px 1fr 42px;gap:5px;align-items:center;padding:5px 4px;border-radius:16px;margin-top:4px;transition:background .25s}
+.wn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700}.wrow.cur .wn{box-shadow:inset 0 0 0 2px var(--tx)}.wrow.w .wn{color:#f59e0b}
+.wi{display:flex;align-items:baseline;justify-content:center;gap:3px;background:var(--line);border-radius:14px;padding:9px 6px;min-width:0;cursor:text}
+.wi input{background:none;border:0;padding:0;width:100%;max-width:48px;text-align:right;font-size:18px;color:var(--tx);outline:0}.wi input::placeholder{color:var(--mu);opacity:.75}
+.wi span{color:var(--mu);font-size:12.5px}
+.wc{width:40px;height:40px;border-radius:50%;border:0;background:var(--line);color:var(--mu);font-size:17px;font-weight:800;justify-self:center}
+.wrow.ok{background:rgba(22,163,74,.24)}.wrow.ok .wc{background:var(--done);color:#fff}.wrow.ok .wi{background:rgba(22,163,74,.28)}.wrow.ok .wi input{color:#fff}
+.wpm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.wpm button{border:0;border-radius:16px;padding:10px;font-size:20px;background:var(--line);color:var(--tx)}.wpm button+button{background:rgba(7,153,165,.22);color:var(--ac)}
+.wweek{margin:14px 4px 0;padding-top:12px;border-top:.5px solid var(--line)}.wweek b{font-size:18px}
+.wseg{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin:8px 0}.wseg i{height:7px;border-radius:9px;background:var(--line)}
+.wseg i.gr{background:rgba(7,153,165,.32)}.wseg i.pk{background:rgba(92,203,211,.3)}.wseg i.on{background:#8a8f98}.wseg i.gr.on{background:var(--ac)}.wseg i.pk.on{background:var(--today)}
+.wdots{display:flex;justify-content:center;gap:7px;margin:14px 0}.wdots i{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer}.wdots i.on{background:var(--tx)}
+.wadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:300px}
+.wrest{position:sticky;bottom:8px;margin-top:auto;display:flex;align-items:center;gap:8px;padding:8px;border-radius:99px;background:var(--sheet);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);overflow:hidden;z-index:2}
+.wrest::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:rgba(7,153,165,.2);transition:width 1s linear}.wrest>*{position:relative}
+.wrest b{flex:1;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}.wrest b.run{color:var(--ac)}
+.wrl,.wrs{border:0;border-radius:99px;padding:10px 14px;font-weight:600;font-size:15px;background:var(--line);color:var(--tx)}.wrs{background:var(--ac);color:#fff;min-width:72px}
+
+/* ===== Strava: fotoaparát, obrázky jedál, detail jedla, výsledok AI z fotky (src/strava.js) ===== */
+.cam{width:46px;height:46px;border-radius:50%;border:0;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(7,153,165,.35)}
+.cam:active{transform:scale(.94)}
+.actr{margin-top:12px;border:1px solid var(--line);border-radius:18px;gap:12px;justify-content:flex-start}.actr .ic{width:40px;height:40px;font-size:18px}
+.actr .pl{width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.fr{gap:12px;justify-content:flex-start}.fth{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;background:var(--line)}
+.femo{display:grid;place-items:center;font-size:22px}
+.fhero{border-radius:22px;overflow:hidden;background:var(--line);aspect-ratio:16/10}.fbig{width:100%;height:100%;object-fit:cover;display:block}.fhero .femo{font-size:64px;height:100%}
+.rw.sub span{padding-left:14px;color:var(--mu)}
+.ftot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;text-align:center}.ftot div{background:var(--line);border-radius:14px;padding:8px 2px}
+.ftot b{display:block;font-size:18px}.ftot span{font-size:11px;color:var(--mu)}
+.simg{position:relative;border-radius:22px;overflow:hidden;margin-bottom:12px;background:#000}.simg img{display:block;width:100%;max-height:260px;object-fit:cover}
+.sload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.55);color:#fff;font-weight:600}
+.sload i{width:38px;height:38px;border-radius:50%;border:3.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.sitem{gap:10px;justify-content:flex-start}.sitem.off{opacity:.45}
+.sck{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:none;color:transparent;font-weight:800;flex:none;padding:0}.sck.on{background:var(--done);border-color:var(--done);color:#fff}
+.wi.sg{flex:none;width:86px;padding:8px 6px}
+/* kalórie: naľavo zjedené, v strede koláčový graf, napravo spálené (src/mobile.js calorieHTML) */
+.kc3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.kcs{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:none;border:0;color:var(--tx);padding:6px 0;min-width:0}
+.kcs b{font-size:21px;font-weight:500}.kcs span{font-size:11.5px;color:var(--mu)}.kcs .kci{font-size:22px;color:inherit}
+.kcs i{font-style:normal;font-size:12px;font-weight:700;color:var(--ac);background:rgba(7,153,165,.16);border-radius:99px;padding:4px 10px;margin-top:6px}
+button.kcs:active{opacity:.7}
+/* obsadenosť fitka na Domove (src/mobile.js occHTML) – farba sa nastavuje plynule podľa zaplnenia */
+.occ{border-width:1.5px;transition:border-color .6s,background .6s}.live{font-size:12px;font-weight:700}
+.occb{display:flex;align-items:center;gap:14px;margin:8px 0 12px}.occb>b{font-size:46px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.occh{display:flex;align-items:flex-end;gap:3px;height:54px}.occh i{flex:1;border-radius:4px 4px 2px 2px;background:rgba(150,150,160,.28);min-height:4px}
+/* najlepší čas = tlmený akcent, aktuálna hodina = svetlomodrý stĺpec so žiarou */
+.occh i.best{background:rgba(7,153,165,.55)}.occh i.now{background:#4fd6e2;box-shadow:0 0 10px rgba(79,214,226,.7)}
+.occl span.now{color:#4fd6e2;font-weight:700}
+.occl{display:flex;gap:3px;margin-top:4px}.occl span{flex:1;font-size:10px;color:var(--mu);white-space:nowrap;overflow:visible}
+
+/* suplementy: fajka „dnes užité“ – po odfajknutí vyplnená akcentom appky */
+.fth.sup{background:#fff;object-fit:contain;padding:3px}
+.tk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:none;color:transparent;font-weight:800;flex:none;padding:0;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.tk.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.spadd{justify-content:flex-start;gap:12px;color:var(--ac);width:100%}.spadd .spl{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(7,153,165,.16);font-size:22px;flex:none}
+/* recepty: hviezdičky (priemer), hodnotenie ťuknutím a očíslovaný postup */
+.stars{letter-spacing:1px;white-space:nowrap}.stars i{font-style:normal;color:var(--line)}.stars i.on{color:#fbbf24}
+.stars i.half{background:linear-gradient(90deg,#fbbf24 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rate{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.rate button{background:none;border:0;font-size:34px;color:var(--line);padding:0 2px;line-height:1}.rate button.on{color:#fbbf24}
+.kroky{margin:0;padding-left:22px;display:grid;gap:10px;line-height:1.45}.kroky li::marker{color:var(--ac);font-weight:700}

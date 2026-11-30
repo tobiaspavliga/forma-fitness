@@ -23,7 +23,7 @@ const dt={
 function dashboard(){const n=[["analytics","Analytika"],["members","Členovia"],["scanner","Turniket"],["machines","Stroje"],["finance","Financie"]];
  $("#root").innerHTML=`<div class="dash"><nav class="side">${n.map(x=>`<button data-dt="${x[0]}" class="${dtab==x[0]?'on':''}">${x[1]}</button>`).join("")}</nav><section><h1 style="margin-bottom:14px">${n.find(x=>x[0]==dtab)[1]}</h1>${dt[dtab]()}</section></div>`;
  $("#root").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.dt){dtab=b.dataset.dt;return dashboard()}
+  if(b.dataset.dt){dtab=b.dataset.dt;dashboard();scrollTo(0,0);$(".dash section")?.scrollTo(0,0);return} // iná sekcia → od začiatku
   if(b.dataset.m){const[i,op]=b.dataset.m.split(/(?=[+-])/);DB.machines[i][1]=Math.max(1,DB.machines[i][1]+(op=="+1"?1:-1));return dashboard()}
   if(b.id=="nmB"){const v=$("#nmN").value.trim();if(v){DB.machines.push([v,1,0]);dashboard()}}
   if(b.id=="scGo"||b.id=="scMan"){const code=(b.id=="scGo"?$("#scSel").value:$("#scIn").value).trim().toUpperCase(),m=DB.members.find(x=>x[4]==code),r=$("#scRes");

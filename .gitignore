@@ -9,3 +9,5 @@ www/
 # fotky a screenshoty (predlohy) v koreni projektu – nedávame na GitHub
 /IMG_*.png
 /image*.jpg
+# recepty pridané používateľmi (server ich vytvorí sám)
+server/data/
