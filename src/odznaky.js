@@ -51,7 +51,7 @@ function odznaky(){const W=DB.wt,bw=W.at(-1)[1],B=liftBest(/^bench press/i),D=li
   ["Fitko a komunita","🌅","Ranné vtáča","Príď do fitka pred 7:00.",DB.cnt.ranne,1,""],
   ["Fitko a komunita","📝","Prvý príspevok","Pridaj príspevok do Gym sociálu.",me?1:0,1,""],
   ["Fitko a komunita","🤝","Partia do fitka","Maj 3 vzájomných kamarátov.",mut,3,""],
-  ["Fitko a komunita","👥","10 sledovateľov","Získaj 10 sledovateľov.",followers("me").length,10,""]]}
+  ["Fitko a komunita","👥","10 sledovateľov","Získaj 10 sledovateľov.",usr("me").nfl,10,""]]} // počet sledovateľov posiela server (nfl)
 
 // zobrazenie v Progrese: po kategóriách, zamknuté ukazujú, koľko chýba
 function odzHTML(){const L=odznaky(),ok=L.filter(a=>a[4]>=a[5]).length;

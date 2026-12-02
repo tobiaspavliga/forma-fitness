@@ -328,3 +328,16 @@ button.kcs:active{opacity:.7}
 .kodv{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:4/3}.kodv video{width:100%;height:100%;object-fit:cover;display:block}
 .kodr{position:absolute;left:12%;right:12%;top:35%;bottom:35%;border:3px solid var(--today);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .kodph{width:100%;height:180px;border-radius:var(--r);border:2px dashed var(--line);background:var(--card);color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:0}.kodph img{width:100%;height:100%;object-fit:cover}
+
+/* detail cviku: animovaná postavička, svaly, technika, výkony (src/cviky-popis.js) */
+.cvan{padding:8px;display:flex;justify-content:center}.cvsvg{max-width:230px;display:block}
+.cvsvg line,.cvsvg circle{stroke-linecap:round}.cv-telo line{stroke:var(--tx);stroke-width:3.4}.cv-telo .cv-far{opacity:.4}
+.cv-hl{fill:var(--tx);stroke:none}.cv-zem{stroke:var(--line);stroke-width:1.5}.cv-sc{stroke:var(--mu);stroke-width:2.4;fill:var(--mu);opacity:.55}
+.cv-pl{fill:none;stroke:var(--ac);stroke-width:3}.cv-db{fill:var(--ac);stroke:none}.cv-bar{stroke:var(--ac);stroke-width:2.4}.cv-cab{stroke:var(--today);stroke-width:1.2;stroke-dasharray:2 2}
+.cvsv{display:flex;gap:14px;align-items:center}.cvsv-t{width:130px;flex:none}
+.cvk{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.4}
+.cvpoz{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.12);line-height:1.4}
+.cvst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.cvst b{display:block;font-size:17px}.cvst span{font-size:11.5px;color:var(--mu)}
+.cvrm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}.cvrm div{background:rgba(7,153,165,.12);border-radius:10px;padding:6px 2px}.cvrm b{display:block;font-size:11.5px;white-space:nowrap}.cvrm span{font-size:11px;color:var(--mu)}
+.cvrw{gap:8px;padding-top:0;padding-bottom:0}.cvr{flex:1;min-width:0;background:none;border:0;color:var(--tx);text-align:left;padding:12px 0}.pkb{background:none;border:0;font-size:20px;width:44px;height:44px;flex:none}
+.cvi{color:var(--ac)}.wnm{background:none;border:0;color:var(--tx);padding:0;display:flex;align-items:center;gap:6px;flex:1;min-width:0;text-align:left;font:inherit}.wnm .cvi{font-size:15px}

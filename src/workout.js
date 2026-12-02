@@ -34,20 +34,21 @@ function newEx(x){const L=DB.prev[x]||(DB.log[x]?.length?DB.log[x]:null),n=L?Mat
  return{n:x,uni:false,sets:[...Array(n)].map((_,j)=>({w:0,kg:"",r:"",done:false,ph:L?[...(L[j]||L.at(-1))]:[b||"",10]}))}}
 const goTrain=()=>{S.train=[{v:"train"}];tab="train";render("pop")};
 
-/* ---------- knižnica cvikov (výber) ---------- */
+/* ---------- knižnica cvikov (výber) ----------
+   ťuk na názov = detail cviku (src/cviky-popis.js), ťuk na ＋ = rovno pridať */
 function libHTML(q=""){q=q.toLowerCase().trim();
  const have=PK.to=="split"?SD.ex:PK.to=="wo"?DB.wo.ex.map(e=>e.n):PK.to=="day"?exs(PK.w):[];
  const all=[...DB.lib.map(l=>[l[0],l[1],"vlastný cvik",""]),...LIB]
   .filter(l=>(!PKg||l[1]==PKg)&&(!PKe||l[3]==PKe)&&(!q||(l[0]+" "+l[2]).toLowerCase().includes(q)));
  const own=q&&!all.some(l=>l[0].toLowerCase()==q)?`<button class="rw" data-a="pkCustom"><div><b>＋ Vlastný cvik „${esc(q)}“</b><div class="mu sm">${PKg||"Core"}</div></div></button>`:"";
- return `<div class="grp">${own}${all.slice(0,150).map(l=>`<button class="rw" data-a="pkAdd" data-i="${esc(l[0])}"><div style="min-width:0"><b>${esc(l[0])}</b><div class="mu sm">${l[1]} · ${l[2]}</div></div><span class="${have.includes(l[0])?"pkok":"mu"}">${have.includes(l[0])?"✓":"＋"}</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>${all.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${all.length-150}. Spresni hľadanie.</div>`:""}`}
+ return `<div class="grp">${own}${all.slice(0,150).map(l=>`<div class="rw cvrw"><button class="cvr" data-a="cvOpen" data-i="${esc(l[0])}" aria-label="Popis cviku ${esc(l[0])}"><b>${esc(l[0])}</b><div class="mu sm">${l[1]} · ${l[2]} <span class="cvi">· popis ›</span></div></button><button class="pkb ${have.includes(l[0])?"pkok":"mu"}" data-a="pkAdd" data-i="${esc(l[0])}" aria-label="${have.includes(l[0])?"Odobrať":"Pridať"}">${have.includes(l[0])?"✓":"＋"}</button></div>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>${all.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${all.length-150}. Spresni hľadanie.</div>`:""}`}
 const chips=(a,L,cur)=>`<div class="chips">${["",...L].map(x=>`<button class="btn ${cur==x?"":"g"}" data-a="${a}" data-i="${esc(x)}">${x||"Všetko"}</button>`).join("")}</div>`;
 
 /* ---------- obrazovka tréningu: jedna karta = jeden cvik ---------- */
 function wCard(e,i){const W=DB.wo,g=MU(e.n);let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w);
  // týždenné série partie = uložené (weekSets) + odfajknuté v tomto tréningu; zahrievacie sa nerátajú
  const n=W.ex.reduce((G,x)=>addSets(G,x.n,x.sets.filter(s=>s.done&&!s.w).length),weekSets())[g]||0,T=Math.round(GOAL*1.5);
- return `<div class="wcard"><div class="wh"><b>${esc(e.n)}</b><button class="ib" data-a="wswap" data-i="${i}" aria-label="Vymeniť cvik">⇄</button><button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>
+ return `<div class="wcard"><div class="wh"><button class="wnm" data-a="cvOpen" data-i="${esc(e.n)}" aria-label="Popis cviku"><b>${esc(e.n)}</b><span class="cvi">ⓘ</span></button><button class="ib" data-a="wswap" data-i="${i}" aria-label="Vymeniť cvik">⇄</button><button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>
  ${e.uni?`<div class="wuni">Unilaterálne · opakovania na každú stranu</div>`:""}
  <div class="wsets"><button class="wwarm" data-a="wwarm" data-i="${i}">＋ Zahrievacia séria</button>
  ${e.sets.map((s,j)=>`<div class="wrow ${s.done?"ok":""} ${s.w?"w":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":++k}</span>
@@ -157,7 +158,7 @@ Object.assign(ACT,{
   if(!cnt){if(confirm("Nie je odfajknutá žiadna séria. Ukončiť bez uloženia?")){DB.wo=null;RT.run=false;goTrain()}return}
   const d=TD.getDate()+"."+(TD.getMonth()+1)+".";
   W.ex.forEach(e=>{const L=e.sets.filter(s=>s.done&&!s.w).map(s=>[+s.kg||0,+s.r||0]);if(!L.length)return;
-   (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length); // pre svalovú mapu (hlavné aj pomocné svaly)DB.prev[e.n]=L;const top=Math.max(...L.map(s=>s[0]));
+   (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=L;const top=Math.max(...L.map(s=>s[0]));
    if(top>0){const H=(DB.sess[e.n]??=[]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],top);else H.push([d,top])}});
   DB.done[isoOf(TD)]=W.n;const min=Math.max(1,Math.round((Date.now()-W.t0)/6e4));DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${cnt} ${cnt==1?"séria":cnt<5?"série":"sérií"} · ${min} min`)}
 });
