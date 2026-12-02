@@ -31,11 +31,15 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
    - http://localhost:3000/?app → ukážka, ako to vyzerá v telefóne (celá obrazovka, bez dashboardu)
 
 ## 1b. Portál majiteľa fitka (samostatná web stránka)
-1. `npm start` → otvor **http://localhost:3000/portal/**
-2. Klikni *Zaregistrujte svoje fitko* – vytvoríš účet majiteľa a fitko (odporúčame zaškrtnúť ukážkové dáta).
-3. Portál je prepojený s appkou: cenník v appke sa berie z portálu a kúpa permanentky alebo vstup cez NFC v appke
+1. `npm start` → otvor **http://localhost:3000/portal/** – najprv sa ukáže webstránka FORMA (funkcie, cenník, kalkulačka).
+2. *Vypočítať cenu* → *Pokračovať k registrácii*: zadáš fitká (plocha v m²), účet a zaplatíš (ukážková platba –
+   testovacia karta `4242 4242 4242 4242`, ľubovoľná budúca platnosť a CVC). Môžeš zaškrtnúť ukážkové dáta.
+3. Starú databázu z iného systému nahráš v *Import dát* (Excel .xlsx alebo CSV).
+4. *Oznamy pre členov* sa hneď zobrazia v appke (banner na Domove + Gym sociál). Vpravo dole je **AI asistent**
+   (s kľúčom v `.env` odpovedá cez Gemini/Claude, bez kľúča z návodu a dát fitka) a v Cenníku **AI cenový poradca**.
+5. Portál je prepojený s appkou: cenník v appke sa berie z portálu a kúpa permanentky alebo vstup cez NFC v appke
    (http://localhost:3000/?app) sa v portáli objaví okamžite.
-4. Kolegom (recepcia, tréner, manažér) vytvoríš prístup v *Nastavenia → Tím a prístupy*.
+6. Kolegom (recepcia, tréner, manažér) vytvoríš prístup v *Nastavenia → Tím a prístupy*, ďalšie fitko v *Predplatné → Pridať pobočku*.
 Údaje portálu sú v `server/data/portal.json` (nie je na GitHube). Zmazaním súboru začneš od nuly.
 
 ## 2. Android appka (dá sa na Windows)

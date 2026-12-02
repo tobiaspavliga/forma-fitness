@@ -18,7 +18,7 @@ const tlac = (t, a, o = {}) => `<button class="btn ${o.cls || ""}" ${a.startsWit
 const TAB = Math.random().toString(36).slice(2); // id tohto okna – vlastné zmeny zo servera ignorujeme
 
 /* ---------- formátovanie (slovenské) ---------- */
-const NF = new Intl.NumberFormat("sk-SK"), NF1 = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 1 });
+const NF = new Intl.NumberFormat("sk-SK"), NF1 = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 1 }), NF2 = new Intl.NumberFormat("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur = (n, d = 0) => new Intl.NumberFormat("sk-SK", { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0);
 const eur2 = n => eur(n, 2), cis = n => NF.format(Math.round(n || 0)), cis1 = n => NF1.format(n || 0);
 const pct = n => NF1.format(r2(n || 0)) + " %";
@@ -291,6 +291,10 @@ const IKO = {
   rozpocet: ik('<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/>'),
   analytika: ik('<path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/>'),
   marketing: ik('<path d="M3 10v4l11 5V5z"/><path d="M14 8.5a4 4 0 0 1 0 7M7 15.5l1.5 4.5h3L10 16.5"/>'),
+  oznamy: ik('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'),
+  import: ik('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  predplatne: ik('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>'),
+  ai: ik('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
   nastavenia: ik('<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.3 2.7-.7.6 2.7 2.7.6-.7 2.7 2.3 1.6-2.3 1.6.7 2.7-2.7.6-.6 2.7-2.7-.7L12 21.5l-1.6-2.3-2.7.7-.6-2.7-2.7-.6.7-2.7L2.5 12l2.3-1.6-.7-2.7 2.7-.6.6-2.7 2.7.7z"/>'),
   live: ik('<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>'),
   plus: ik('<path d="M12 5v14M5 12h14"/>'), dl: ik('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'), app: ik('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),

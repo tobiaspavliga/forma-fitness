@@ -44,6 +44,7 @@ function db() {
   if (D) return D;
   try { D = JSON.parse(fs.readFileSync(FILE, "utf8")) } catch (e) { D = { users: [], sessions: {}, gyms: [] } }
   for (const k in D.sessions) if (D.sessions[k].exp < Date.now()) delete D.sessions[k]; // staré prihlásenia preč
+  FIRMA.migruj(D); // staršie účty: predplatné (skúšobné), plocha fitka, oznamy
   return D;
 }
 let tUloz = null;
@@ -99,11 +100,11 @@ const json = (res, code, data) => { res.writeHead(code, { "Content-Type": "appli
 
 /* ---------- role a práva ----------
    Každá akcia patrí do sekcie portálu. Rola smie len sekcie zo svojho zoznamu. */
-const SEKCIE = ["prehlad", "recepcia", "clenovia", "cennik", "rozvrh", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "nastavenia"];
+const SEKCIE = ["prehlad", "recepcia", "oznamy", "clenovia", "cennik", "rozvrh", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "import", "predplatne", "nastavenia"];
 const PRAVA = {
   majitel: SEKCIE,
-  manazer: SEKCIE.filter(s => s !== "vyplaty" && s !== "nastavenia"),
-  recepcia: ["prehlad", "recepcia", "clenovia", "rozvrh", "stroje", "shop"],
+  manazer: SEKCIE.filter(s => !["vyplaty", "nastavenia", "predplatne"].includes(s)),
+  recepcia: ["prehlad", "recepcia", "oznamy", "clenovia", "rozvrh", "stroje", "shop"],
   trener: ["prehlad", "rozvrh", "clenovia", "stroje"]
 };
 const ROLY = { majitel: "Majiteľ", manazer: "Manažér", recepcia: "Recepcia", trener: "Tréner" };
@@ -230,9 +231,10 @@ function dataPre(u, g) {
   const out = { id: g.id, nazov: g.nazov, mesto: g.mesto, adresa: g.adresa, ico: g.ico, tel: g.tel, email: g.email, kapacita: g.kapacita, kod: g.kod, app: g.app, demo: g.demo, vytvorene: g.vytvorene, nast: g.nast };
   for (const s of PRAVA[u.rola]) for (const k of KLUCE[s] || []) out[k] = g[k];
   if (!out.zam) out.zam = g.zam.map(z => ({ id: z.id, meno: z.meno, poz: z.poz, aktivny: z.aktivny })); // mená trénerov bez platov
-  if (u.rola === "majitel") out.tim = db().users.filter(x => x.gym === g.id).map(x => ({ id: x.id, meno: x.meno, email: x.email, rola: x.rola, at: x.at }));
+  if (u.rola === "majitel") out.tim = db().users.filter(x => x.gym === g.id || x.gyms?.includes(g.id)).map(x => ({ id: x.id, meno: x.meno, email: x.email, rola: x.rola, at: x.at }));
   if (smie(u, "analytika") || smie(u, "financie")) out.tx = g.tx;
   out.agg = agregaty(g);
+  Object.assign(out, FIRMA.dataFirma(u, g, smie)); // predplatné, pobočky, oznamy, plocha (server/portal-firma.js)
   return out;
 }
 
@@ -246,6 +248,8 @@ function zapis(g, u, a) { g.log.push({ t: Date.now(), u: u ? u.meno : "Appka FOR
    Každá akcia: s = sekcia (kvôli právam), f(g, d, u) zmení dáta a vráti text do histórie zmien.
    ============================================================ */
 const H = { iso, plusDni, novyId, predaj, vypocitajMzdu, hodinyMesiac, r2, PLANY0 }; // pomocníci pre generátor ukážkových dát
+// predplatné, pobočky, oznamy, import a AI asistent – samostatný modul, dostane pomocné funkcie odtiaľto
+const FIRMA = require("./portal-firma")({ db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln: g => require("./portal-demo").napln(g, H) });
 const najdi = (L, id, co = "Záznam") => { const x = L.find(x => x.id === id); if (!x) throw chyba(co + " neexistuje", 404); return x };
 const ulozDo = (L, d, novy) => { const x = d.id ? najdi(L, d.id) : (L.push({ id: novyId() }), L.at(-1)); Object.assign(x, novy); return x };
 const AKCIE = {
@@ -412,6 +416,7 @@ const AKCIE = {
     const nazov = txt(d.nazov, 60); if (nazov.length < 2) throw chyba("Zadaj názov fitka");
     Object.assign(g, { nazov, mesto: txt(d.mesto, 60), adresa: txt(d.adresa, 100), ico: txt(d.ico, 12), tel: txt(d.tel, 20), email: d.email ? email(d.email) : "", kapacita: Math.round(cislo(d.kapacita, 5, 2000, "Kapacita")) });
     if (Array.isArray(d.otv) && d.otv.length === 7) g.nast.otv = d.otv.map(([a, b]) => [cas(a), cas(b)]);
+    if (d.m2) { g.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) FIRMA.prepocitaj(own) } // cena predplatného podľa plochy
     return "Upravený profil fitka";
   } },
   "nast.sadzby": { s: "nastavenia", f(g, d) {
@@ -433,6 +438,7 @@ const AKCIE = {
     db().users.splice(db().users.indexOf(x), 1); for (const k in db().sessions) if (db().sessions[k].uid === x.id) delete db().sessions[k];
     return "Odobratý prístup: " + x.meno;
   } },
+  ...FIRMA.AKCIE, // predplatné, karty, pobočky, oznamy, import (server/portal-firma.js)
   "heslo.zmenit": { s: "*", f(g, d, u) { if (!overHeslo(String(d.stare || ""), u.hash)) throw chyba("Pôvodné heslo nesedí", 403); u.hash = hashHesla(heslo(d.nove)); return "Zmena hesla: " + u.meno } }
 };
 
@@ -462,7 +468,8 @@ async function handle(req, res, url) {
       const g = appFitko(url.searchParams.get("gym")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
       json(res, 200, { nazov: g.nazov, kod: g.kod, kapacita: g.kapacita, obsadenost: vnutri(g).length,
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
-        oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null });
+        oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
+        oznamy: FIRMA.oznamyApp(g) }); // oznamy z portálu → banner na Domove v appke
       return true;
     }
     if (p === "/api/app/nakup" && POST) {
@@ -496,11 +503,11 @@ async function handle(req, res, url) {
       if (meno.length < 3) throw chyba("Zadaj svoje meno a priezvisko");
       if (!b.suhlas) throw chyba("Treba súhlasiť s podmienkami používania");
       if (db().users.some(u => u.email === mail)) throw chyba("Účet s týmto e-mailom už existuje – prihlás sa", 409);
-      const g = noveFitko(b.fitko || {}, mail), u = { id: novyId(), email: mail, meno, hash: hashHesla(h), gym: g.id, rola: "majitel", at: iso() };
-      if (b.demo) require("./portal-demo").napln(g, H);
-      zapis(g, u, "Registrácia fitka " + g.nazov);
-      db().gyms.push(g); db().users.push(u); novaRelacia(res, u.id); uloz();
-      json(res, 200, { ok: true });
+      // fitká + predplatné + prvá platba (server/portal-firma.js)
+      const { u, G } = FIRMA.registruj(b, { mail, meno, hash: hashHesla(h) });
+      for (const g of G) zapis(g, u, "Registrácia fitka " + g.nazov);
+      db().gyms.push(...G); db().users.push(u); novaRelacia(res, u.id); uloz();
+      json(res, 200, { ok: true, faktura: u.firma.faktury[0] });
       return true;
     }
     if (p === "/api/portal/prihlasenie" && POST) {
@@ -548,10 +555,16 @@ async function handle(req, res, url) {
       overPovod(req); const b = await citaj(req), A = AKCIE[b.a];
       if (!A) throw chyba("Neznáma akcia", 404);
       if (!smie(u, A.s)) throw chyba("Na toto nemáš oprávnenie (rola " + ROLY[u.rola] + ")", 403);
-      const popis = A.f(g, b.d || {}, u);
+      const r = A.f(g, b.d || {}, u), popis = typeof r === "object" ? r.text : r; // akcia vráti text alebo {text, …výsledky}
       zapis(g, u, popis); uloz();
       vysielaj(g, { typ: "zmena", text: popis, tab: req.headers["x-tab"] || "" }); // ostatné otvorené okná sa obnovia
-      json(res, 200, { ok: true, text: popis });
+      json(res, 200, { ok: true, ...(typeof r === "object" ? r : {}), text: popis });
+      return true;
+    }
+    if (p === "/api/portal/ai" && POST) { // AI asistent: chat, cenový poradca, písanie oznamov
+      overPovod(req); const b = await citaj(req, 5e4);
+      if (b.uloha === "cena" && !smie(u, "cennik")) throw chyba("Na toto nemáš oprávnenie", 403);
+      json(res, 200, await FIRMA.ai(b, u, g)); uloz();
       return true;
     }
     throw chyba("Nenájdené", 404);

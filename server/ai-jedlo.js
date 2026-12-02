@@ -150,4 +150,4 @@ async function postupReceptu(r) {
   return postupDemo(r);
 }
 
-module.exports = { analyzujJedlo, postupReceptu, provider, POTR };
+module.exports = { analyzujJedlo, postupReceptu, provider, POTR, gemini, claude }; // gemini/claude používa aj AI asistent portálu (server/portal-firma.js)

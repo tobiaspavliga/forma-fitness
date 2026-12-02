@@ -75,7 +75,7 @@ VIEWS.prehlad = {
       series: [{ n: "Dnes", c: "var(--ac)", v: hod.map(x => x <= h ? a.hodDnes[x] : null) }, { n: `Zvyčajný ${DNI[wd(P.dnes)].toLowerCase()}`, c: "var(--mu)", dash: true, v: hod.map(x => a.hodTyp[x]) }], fmt: { tt: v => `${cis1(v)} ľudí` } });
     const D = dianie();
     let html = hlava(`${pozdrav}, ${esc(P.ja.meno.split(" ")[0])}`, `${esc(g.nazov)} · ${DNI[wd(P.dnes)]} ${dmy(P.dnes)}`, smie("recepcia") ? tlac("Otvoriť recepciu", "#recepcia", { ic: "recepcia" }) : "")
-      + `<div class="kpis">${k}</div>`
+      + zaciatok() + `<div class="kpis">${k}</div>`
       + `<div class="g21">${karta("Obsadenosť počas dňa", gObs, { sub: "Koľko ľudí bolo vo fitku v každú hodinu – dnes oproti priemeru rovnakého dňa za posledné 2 mesiace." })}
          ${karta(`<span class="dot ${P.zivo ? "on" : ""}"></span>Živé dianie`, D.length ? `<ul class="feed">${D.map(x => `<li class="${x.nove ? "nove" : ""}"><span>${x.ic}</span><div>${esc(x.text)}<small class="mu">${casPred(x.t)}</small></div></li>`).join("")}</ul>` : prazdne("Zatiaľ ticho. Nákupy z appky a príchody sa tu ukážu okamžite.", "📡"), { sub: "Nákupy permanentiek v appke a pípnutia turniketu – bez obnovenia stránky." })}</div>`
       + karta(`${IKO.ziarovka} FORMA Asistent`, asistentHTML(), { sub: "Odporúčania vypočítané z vašich dát – čo urobiť dnes, aby fitko zarábalo viac." , cls: "asist" });

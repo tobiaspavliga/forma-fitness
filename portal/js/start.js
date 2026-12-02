@@ -1,73 +1,37 @@
 /* ============================================================
-   ŠTART PORTÁLU: prihlásenie a registrácia, kostra (menu), smerovanie (#/sekcia),
-   živé udalosti zo servera (SSE) a téma. Načítava sa ako posledný skript.
+   ŠTART PORTÁLU: kostra (menu, prepínač pobočiek, AI asistent), smerovanie (#/sekcia),
+   živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku FORMA (web.js).
+   Načítava sa ako posledný skript.
    ============================================================ */
-const NAV = [["Prevádzka", ["prehlad", "recepcia", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["nastavenia"]]];
-const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", nastavenia: "Nastavenia" };
+const NAV = [["Prevádzka", ["prehlad", "recepcia", "oznamy", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
+const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", oznamy: "Oznamy pre členov", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
 try { const t = localStorage.getItem("forma.portal.tema"); if (t) document.documentElement.dataset.theme = t } catch (e) {}
-AKC.tema = () => { const t = tema() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("forma.portal.tema", t) } catch (e) {} kostraHorna(); kresliGrafy() };
+AKC.tema = () => { const t = tema() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("forma.portal.tema", t) } catch (e) {} if (P.g) { kostraHorna(); kresliGrafy() } };
+AKC.odhlasit = async () => { await api("/api/portal/odhlasenie", {}).catch(() => {}); location.hash = "#/"; location.reload() };
 
 /* ============================================================
-   PRIHLÁSENIE A REGISTRÁCIA
-   ============================================================ */
-function obrazovkaPrihlasenia(rezim = "prihlasenie") {
-  document.body.className = "auth";
-  const reg = rezim === "registracia";
-  const pole = (id, l, typ = "text", o = "") => `<div class="fp"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${typ}" ${o}></div>`;
-  $("#app").innerHTML = `<div class="authw">
-   <aside class="authL"><div class="logo">FORMA<i>.</i> <span>Portál</span></div>
-    <h1>Celé fitko<br>v jednom portáli.</h1>
-    <p class="mu">Členovia, permanentky, turniket naživo, stroje, zamestnanci, výplaty, financie a rozpočet – prepojené s mobilnou appkou FORMA, ktorú používajú vaši cvičenci.</p>
-    <ul class="feat">${[["live", "Živá obsadenosť a nákupy z appky v reálnom čase"], ["clenovia", "Riziko odchodu člena – skôr, než odíde"], ["vyplaty", "Výplaty s odvodmi a cenou práce automaticky"], ["rozpocet", "Rozpočet, bod zvratu a predpoveď príjmov"], ["ziarovka", "FORMA Asistent: čo urobiť dnes, aby fitko zarábalo viac"]].map(([i, t]) => `<li>${IKO[i]}<span>${t}</span></li>`).join("")}</ul></aside>
-   <main class="authR"><form class="card authf" id="authf" novalidate>
-    <h2>${reg ? "Registrácia fitka" : "Prihlásenie"}</h2><p class="mu sm">${reg ? "Vytvorte účet majiteľa a svoje fitko. Zaberie to minútu." : "Vitajte späť. Prihláste sa do správy svojho fitka."}</p>
-    ${reg ? `<div class="krok">1 · Váš účet</div>${pole("meno", "Meno a priezvisko", "text", 'autocomplete="name" required')}` : ""}
-    ${pole("email", "E-mail", "email", 'autocomplete="email" required')}
-    <div class="fp"><label for="heslo">Heslo</label><div class="pw"><input id="heslo" name="heslo" type="password" autocomplete="${reg ? "new-password" : "current-password"}" required ${reg ? 'minlength="8"' : ""}><button type="button" class="lnk" id="ukaz" aria-label="Zobraziť heslo">Zobraziť</button></div>${reg ? '<small class="mu" id="sila">Aspoň 8 znakov, písmeno aj číslo.</small>' : ""}</div>
-    ${reg ? `${pole("heslo2", "Heslo znova", "password", 'autocomplete="new-password" required')}<div class="krok">2 · Vaše fitko</div>${pole("nazov", "Názov fitka", "text", 'required placeholder="napr. FORMA Gym Košice"')}<div class="fg">${pole("mesto", "Mesto", "text", 'autocomplete="address-level2"').replace('class="fp"', 'class="fp pol"')}${pole("kapacita", "Kapacita (ľudí naraz)", "number", 'value="90" min="5" max="2000"').replace('class="fp"', 'class="fp pol"')}</div>
-     <label class="chk"><input type="checkbox" id="demo" checked><span>Naplniť ukážkovými dátami (odporúčané na vyskúšanie a prezentáciu)</span></label>
-     <label class="chk"><input type="checkbox" id="suhlas" required><span>Súhlasím s podmienkami používania a spracovaním údajov členov podľa GDPR</span></label>` : ""}
-    <div class="fchyba" role="alert"></div>
-    <button class="btn big" type="submit">${reg ? "Vytvoriť účet a fitko" : "Prihlásiť sa"}</button>
-    <p class="sm" style="text-align:center;margin:16px 0 0">${reg ? 'Už máte účet? <a href="#" id="prepni">Prihláste sa</a>' : 'Nemáte účet? <a href="#" id="prepni">Zaregistrujte svoje fitko</a>'}</p>
-    ${reg ? "" : '<p class="mu sm" style="text-align:center;margin:8px 0 0">Zabudnuté heslo? Majiteľ vám ho nastaví v Nastavenia → Tím.</p>'}
-   </form></main></div>`;
-  const f = $("#authf"), chyba = t => $(".fchyba", f).textContent = t;
-  $("#prepni").onclick = e => { e.preventDefault(); obrazovkaPrihlasenia(reg ? "prihlasenie" : "registracia") };
-  $("#ukaz").onclick = () => { const h = $("#heslo"); h.type = h.type === "password" ? "text" : "password"; $("#ukaz").textContent = h.type === "password" ? "Zobraziť" : "Skryť" };
-  if (reg) $("#heslo").oninput = e => { const v = e.target.value, ok = v.length >= 8 && /\d/.test(v) && /[a-z]/i.test(v); $("#sila").className = ok ? "ok" : "mu"; $("#sila").textContent = ok ? "✓ Heslo je v poriadku" : "Aspoň 8 znakov, písmeno aj číslo." };
-  f.onsubmit = async e => {
-    e.preventDefault(); chyba(""); const v = id => $("#" + id)?.value.trim() || "";
-    if (reg) {
-      if (v("meno").length < 3) return chyba("Zadajte meno a priezvisko");
-      if ($("#heslo").value !== $("#heslo2").value) return chyba("Heslá sa nezhodujú");
-      if (v("nazov").length < 2) return chyba("Zadajte názov fitka");
-      if (!$("#suhlas").checked) return chyba("Na registráciu treba súhlasiť s podmienkami");
-    }
-    const b = $("[type=submit]", f); b.disabled = true; b.textContent = reg ? ($("#demo").checked ? "Pripravujem fitko a ukážkové dáta…" : "Vytváram…") : "Prihlasujem…";
-    try {
-      await api(reg ? "/api/portal/registracia" : "/api/portal/prihlasenie", reg ? { meno: v("meno"), email: v("email"), heslo: $("#heslo").value, suhlas: true, demo: $("#demo").checked, fitko: { nazov: v("nazov"), mesto: v("mesto"), kapacita: +v("kapacita") || 90 } } : { email: v("email"), heslo: $("#heslo").value });
-      await start();
-    } catch (err) { chyba(err.message); b.disabled = false; b.textContent = reg ? "Vytvoriť účet a fitko" : "Prihlásiť sa" }
-  };
-  $(reg ? "#meno" : "#email").focus();
-}
-AKC.odhlasit = async () => { await api("/api/portal/odhlasenie", {}).catch(() => {}); location.hash = ""; location.reload() };
-
-/* ============================================================
-   KOSTRA: bočné menu + horná lišta (obsadenosť naživo, hľadanie člena, téma)
+   KOSTRA: bočné menu (+ prepínač fitiek), horná lišta (obsadenosť, hľadanie, téma), AI asistent
    ============================================================ */
 function kostra() {
   document.body.className = "";
-  $("#app").innerHTML = `<div class="shell"><aside class="side" id="side"><div class="logo">FORMA<i>.</i> <span>Portál</span></div><div class="gym">${esc(P.g.nazov)}</div>
+  const F = P.g.fitka || [];
+  $("#app").innerHTML = `<div class="shell"><aside class="side" id="side"><div class="logo">FORMA<i>.</i> <span>Portál</span></div>
+    ${F.length > 1 ? `<label class="gsel"><span class="mu sm">Fitko</span><select id="gymSel" aria-label="Prepnúť fitko">${F.map(f => `<option value="${f.id}" ${f.id === P.g.id ? "selected" : ""}>${esc(f.nazov)}</option>`).join("")}</select></label>` : `<div class="gym">${esc(P.g.nazov)}</div>`}
     <nav aria-label="Sekcie portálu">${NAV.map(([sk, L]) => { const X = L.filter(smie); return X.length ? `<div class="ns">${sk}</div>` + X.map(v => `<a href="#/${v}" class="na" data-v="${v}">${IKO[v]}<span>${NAZVY[v]}</span></a>`).join("") : "" }).join("")}</nav>
     <div class="me">${av(P.ja.meno, 34)}<div><b>${esc(P.ja.meno)}</b><small class="mu">${esc(P.ja.rolaN)}</small></div><button class="ib" data-a="odhlasit" title="Odhlásiť sa" aria-label="Odhlásiť sa">${IKO.von}</button></div></aside>
    <div class="zav" data-a="menu"></div>
-   <div class="main"><header class="top" id="top"></header><main id="obsah" tabindex="-1"></main></div></div>`;
+   <div class="main"><header class="top" id="top"></header><main id="obsah" tabindex="-1"></main></div></div>
+   <button class="aibtn" data-a="aiOtvor" aria-label="Otvoriť AI asistenta">${IKO.ai}<span>AI asistent</span></button><aside class="aip" id="aip" aria-label="AI asistent" hidden></aside>`;
+  const s = $("#gymSel"); if (s) s.onchange = () => prepniFitko(s.value);
   kostraHorna();
+}
+// prepnutie na inú pobočku: server si zapamätá vybrané fitko, načítame jeho dáta a znova sa pripojíme naživo
+async function prepniFitko(id) {
+  try { await api("/api/portal/akcia", { a: "fitko.prepnut", d: { id } }); P.f = {}; P.feed = []; await nacitaj(); kostra(); location.hash = "#/prehlad"; render(); zivo(); toast("Prepnuté na " + P.g.nazov, "ok") }
+  catch (e) { toast(e.message, "bad") }
 }
 function kostraHorna() {
   const a = P.g.agg, op = a.obsadenost / P.g.kapacita * 100, [stc] = obsStav(op);
@@ -96,7 +60,8 @@ function render() {
   kostraHorna(); kresliGrafy(); VIEWS[v].po?.(prm);
   scrollTo(0, sc);
 }
-addEventListener("hashchange", () => { $(".shell")?.classList.remove("menu"); P.rec = null; render() });
+// neprihlásený → webstránka FORMA (úvod, prihlásenie, registrácia); prihlásený → sekcie portálu
+addEventListener("hashchange", () => { if (!P.g) return obrazovkaPrihlasenia(); $(".shell")?.classList.remove("menu"); P.rec = null; render() });
 
 /* ---------- jedno spracovanie klikov pre celý portál ---------- */
 document.addEventListener("click", e => {
@@ -136,6 +101,16 @@ setInterval(() => { if (P.g && !document.hidden) nacitaj("zivo").then(() => ZIVE
 async function start() {
   try { P.ja = await api("/api/portal/ja") } catch (e) { return obrazovkaPrihlasenia() }
   try { await nacitaj() } catch (e) { return obrazovkaPrihlasenia() }
+  if (!trasa()[0] || ["registracia", "prihlasenie"].includes(trasa()[0])) history.replaceState(null, "", "#/prehlad");
   kostra(); render(); zivo();
+  if (P.uvitanie) uvitanie();
 }
+// po registrácii: potvrdenie platby a čo urobiť ako prvé
+function uvitanie() {
+  const f = P.uvitanie; P.uvitanie = null; const d = $("#dlg");
+  d.innerHTML = `<div class="dlgf uvit"><div class="uvi">🎉</div><h2>Vitajte vo FORMA!</h2><p class="mu">Platba ${eur2(f.suma)} prebehla (${esc(f.platba)}) – faktúra ${esc(f.cislo)} je v Predplatnom.</p>
+   <div class="uvk"><button class="card" data-a="uvit" data-v="import"><b>📥 Nahrať starú databázu</b><span class="mu sm">Excel/CSV z doterajšieho systému</span></button><button class="card" data-a="uvit" data-v="oznamy"><b>📣 Napísať prvý oznam</b><span class="mu sm">Členovia ho uvidia v appke</span></button><button class="card" data-a="uvit" data-v="prehlad"><b>👀 Pozrieť portál</b><span class="mu sm">Začnem neskôr</span></button></div></div>`;
+  d.showModal();
+}
+AKC.uvit = el => { $("#dlg").close(); location.hash = "#/" + el.dataset.v };
 start();

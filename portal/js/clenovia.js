@@ -119,7 +119,7 @@ VIEWS.cennik = {
         <button class="btn g" data-a="plan" data-id="${p.id}">Upraviť cenu a podmienky</button></div>`;
     }).join("");
     const H = g.cenyHist.slice().sort((a, b) => b.t - a.t);
-    return hlava("Permanentky a cenník", "Ceny, ktoré tu nastavíte, uvidia cvičenci hneď v appke FORMA.", tlac("Nová permanentka", "plan", { ic: "plus" }))
+    return hlava("Permanentky a cenník", "Ceny, ktoré tu nastavíte, uvidia cvičenci hneď v appke FORMA.", tlac("AI cenový poradca", "aiCena", { cls: "g", ic: "ai" }) + tlac("Nová permanentka", "plan", { ic: "plus" }))
       + `<div class="appnote card">${IKO.app}<div><b>Prepojené s appkou FORMA</b><p class="mu sm">Cenník v appke sa načítava z portálu. Keď si niekto v appke kúpi permanentku, objaví sa okamžite v Prehľade, u člena aj vo Financiách.</p></div></div>`
       + `<div class="plany">${karty}</div>`
       + `<div class="g21">${karta("Simulátor ceny „čo ak“", simHTML(), { sub: "Odhad, ako zmena ceny ovplyvní počet členov a mesačný príjem (podľa cenovej citlivosti zákazníkov)." })}

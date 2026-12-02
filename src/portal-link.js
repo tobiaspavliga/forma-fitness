@@ -4,9 +4,11 @@
    - kúpa permanentky v appke → POST /api/app/nakup → okamžite v portáli (Prehľad, člen, Financie)
    - vstup cez turniket (NFC) → POST /api/app/vstup → živá obsadenosť v portáli
    - oznam fitka (kampaň poslaná z portálu) sa v appke ukáže ako upozornenie
+   - OZNAMY z portálu (sekcia Oznamy) → banner navrchu Domova + obrazovka „Oznamy fitka“ (DB.oznamy)
    Existujúce akcie appky len „obalíme“ – ak server nebeží, appka funguje ďalej po starom.
    Načíta sa po settings.js (ACT.plan už kontroluje platobnú kartu).
    ============================================================ */
+DB.oznamy??=[]; // posledné stiahnuté oznamy – v DB, aby boli v telefóne aj bez internetu
 const PLAN_ID=[];                  // id permanentiek z portálu v rovnakom poradí ako PRICES
 const GYM=window.FORMA_GYM||"";    // kód fitka (prázdne = fitko, ktoré je v portáli prepojené s appkou)
 const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gym:GYM,...b})}:undefined).then(r=>r.json());
@@ -18,7 +20,8 @@ async function portalSync(){
   PRICES.length=0;PRICES.push(...novy);PLAN_ID.length=0;PLAN_ID.push(...d.cennik.map(p=>p.id)); // PRICES je const – meníme obsah
   if(typeof d.obsadenost=="number"){DB.occ=d.obsadenost;DB.cap=d.kapacita||DB.cap}
   if(d.oznam&&ST.oznam!=d.oznam.id){ST.oznam=d.oznam.id;toast("📣 "+d.nazov+": "+d.oznam.n)}
-  if(zmena&&mode=="app")render()}
+  const oz=JSON.stringify(d.oznamy||[])!=JSON.stringify(DB.oznamy);if(oz){DB.oznamy.length=0;DB.oznamy.push(...(d.oznamy||[]))}
+  if((zmena||oz&&tab=="home")&&mode=="app")render()}
  catch(e){} // server nebeží → appka ostane pri vlastnom cenníku
 }
 portalSync();setInterval(portalSync,60000);
@@ -33,3 +36,13 @@ ACT.plan=s=>{const u0=DB.me.until;planApp(s);
 /* vstup cez turniket (NFC v appke) → obsadenosť v portáli */
 const nfcApp=ACT.nfc;
 ACT.nfc=()=>{nfcApp();papi("/api/app/vstup",{kod:DB.me.code}).then(d=>{if(d.ok)DB.occ=d.obsadenost;else if(d.error)toast(d.error)}).catch(()=>{})};
+
+/* oznamy fitka: banner navrchu Domova (max. 2, dôležité prvé) + obrazovka so všetkými.
+   Domov appky len „obalíme“ – pôvodný obsah ostane pod bannerom. */
+document.head.insertAdjacentHTML("beforeend",`<style>.ozfit{display:grid;gap:8px;margin:0 0 12px}.ozfit .ozb{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:linear-gradient(135deg,rgba(7,153,165,.25),rgba(7,153,165,.08));border:1px solid rgba(7,153,165,.45);border-radius:16px;padding:11px 13px;color:var(--tx);font-size:14px}
+.ozfit .ozb span{color:var(--mu);font-size:13px}.ozfit .ozb.dol{background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(251,191,36,.08));border-color:rgba(251,191,36,.55)}.ozfit .lnk2{justify-self:start}</style>`);
+const homeApp=VIEWS.home;
+VIEWS.home=(...a)=>{const v=homeApp(...a),L=DB.oznamy.slice(0,2);
+ if(L.length)v.h=`<div class="ozfit">${L.map(o=>`<button class="ozb ${o.dolezite?"dol":""}" data-a="go" data-v="oznamyFitka">${o.ikona} <b>${esc(o.nadpis)}</b><span>${esc(o.text)}</span></button>`).join("")}${DB.oznamy.length>2?`<button class="lnk2" data-a="go" data-v="oznamyFitka">Všetky oznamy (${DB.oznamy.length}) ›</button>`:""}</div>`+v.h;
+ return v};
+VIEWS.oznamyFitka=()=>({t:"Oznamy fitka",h:DB.oznamy.map(o=>`<div class="card"><b>${o.ikona} ${esc(o.nadpis)}</b><p style="margin:6px 0;white-space:pre-wrap">${esc(o.text)}</p><div class="mu sm">${o.od?new Date(o.od).toLocaleDateString("sk-SK"):""}${o.do?" – "+new Date(o.do).toLocaleDateString("sk-SK"):""}</div></div>`).join("")||'<p class="mu">Fitko zatiaľ nemá žiadne oznamy.</p>'});
