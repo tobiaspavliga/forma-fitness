@@ -37,6 +37,13 @@ Projekt na SOČ: fitness platforma. Cieľ: **mobilná appka pre Android a iOS** 
 - `src/dashboard.js` – dashboard majiteľa
 - `src/native.js` – mobilná vrstva: `NATIVE` detekcia, ukladanie `DB`/`ST` do localStorage (kľúč `forma.v1`, nový deň vynuluje denné údaje), Android tlačidlo Späť, haptika, status bar. Pluginy cez `window.Capacitor.Plugins` (bez bundlera).
 - `src/main.js` – prepínač medzi mobilom a dashboardom
+- `src/portal-link.js` – prepojenie appky s portálom majiteľa: cenník z `GET /api/app/fitko` (mení obsah `PRICES`, id v `PLAN_ID`), obalí `ACT.plan` → `POST /api/app/nakup` a `ACT.nfc` → `POST /api/app/vstup`, oznam fitka (kampaň) ako toast (`ST.oznam`). Bez servera appka funguje po starom. Kód fitka `window.FORMA_GYM` (prázdne = fitko prepojené s appkou).
+
+## Portál majiteľa fitka (samostatná web stránka `/portal/`)
+- Iné „virtuálne prostredie“ ako dashboard v appke (`src/dashboard.js` ostáva). Registrácia/prihlásenie majiteľa, viac fitiek, role `majitel` / `manazer` / `recepcia` / `trener` (práva `PRAVA` kontroluje server pri každej akcii aj v dátach).
+- `server/portal.js` – API: `/api/portal/registracia|prihlasenie|odhlasenie|ja|data|akcia|clen|stream|export/<co>.csv` + appka `/api/app/*`. Heslá scrypt + soľ, relácia = náhodný token v HttpOnly cookie `forma_s` (na serveri len SHA-256), brzda 8 zlých pokusov / 15 min, POST len JSON z rovnakého pôvodu. Všetky zmeny cez `AKCIE["sekcia.akcia"]` = `{s: sekcia, f(g, d, u)}` → zápis do histórie (`g.log`) + živá udalosť SSE (`vysielaj`). Cena pri nákupe z appky sa berie z cenníka na serveri. Surové vstupy sa neposielajú – `agregaty()` (obsadenosť, heatmapa, návštevy členov). Dáta `server/data/portal.json`.
+- `server/portal-demo.js` – ukážkové fitko (`napln`): ~kapacita × 8,8 členov, 15 mesiacov platieb, 150 dní vstupov, zamestnanci, výplaty, stroje, rozvrh, shop, záujemcovia, kampane; členovia z appky majú rovnaké kódy ako v `src/data.js`. V ukážkovom fitku server každých 20 s simuluje príchody.
+- `portal/index.html`, `portal/portal.css` (rovnaké tokeny ako appka, tmavý + svetlý režim), `portal/js/`: `zaklad.js` (stav `P`, `api`/`akcia`, odvodené údaje `odvod()`, vlastné SVG grafy `graf`/`donut`/`heatmapa`, dialóg `formular`), `prevadzka.js` (Prehľad + FORMA Asistent, Recepcia, Rozvrh, Stroje, Shop), `clenovia.js` (Členovia, detail, Cenník + simulátor ceny), `penize.js` (Financie, Rozpočet, Analytika), `tim.js` (Zamestnanci + smeny, Výplaty SR), `marketing.js` (Marketing, Nastavenia), `start.js` (prihlásenie, menu, smerovanie `#/sekcia/param`, SSE). Nová sekcia = `VIEWS[x] = {t, h(param), po(param)}` + položka v `NAV`/`NAZVY` + práva v `PRAVA` na serveri.
 - `server/server.js` – backend bez závislostí (statické súbory – len `index.html` a `src/`, nikdy `.env` – + ukážkové `/api/*`)
 - `scripts/build.js` – skopíruje `index.html` + `src/` do `www/` (webDir Capacitoru)
 - `capacitor.config.json` – appId `sk.forma.fitness`, názov FORMA
@@ -62,7 +69,7 @@ Projekt na SOČ: fitness platforma. Cieľ: **mobilná appka pre Android a iOS** 
 - `NAVOD-TELEFON.md` – Google/Facebook prihlásenie a zverejnenie servera (Render), aby AI fotka išla aj na telefóne (`window.FORMA_API` v `src/config.js`).
 
 ## Spustenie
-- Web: `npm start` → http://localhost:3000
+- Web: `npm start` → http://localhost:3000 · portál majiteľa: http://localhost:3000/portal/
 - Android: `npm run android` (treba Android Studio)
 - Nový APK jedným príkazom: `npm run apk` → `FORMA.apk` v koreni (`scripts/apk.js`: build + cap sync + Gradle; Java 21 Temurin z `C:\Program Files\Eclipse Adoptium` – Gradle 8.14 nebeží na Jave 25 z Android Studia; SDK v `%LOCALAPPDATA%\Android\Sdk`)
 - iOS: `npm run ios` (treba Mac + Xcode)

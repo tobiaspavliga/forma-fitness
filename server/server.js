@@ -5,6 +5,7 @@
    - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
    - produkty komunity: GET/POST /api/produkty (server/produkty.js)
    - recepty komunity: GET/POST /api/recepty, POST /api/recepty/<id>/hodnotenie (server/recepty.js)
+   - PORTÁL MAJITEĽA FITKA: web /portal/ + API /api/portal/* a prepojenie s appkou /api/app/* (server/portal.js)
    API kľúč pre AI v súbore .env: GEMINI_API_KEY=… (zadarmo) alebo ANTHROPIC_API_KEY=… (Claude)
    Spustenie: npm start  →  http://localhost:3000
    V ďalšom kroku sa dá nahradiť Express + Supabase.
@@ -26,6 +27,7 @@ const { analyzujJedlo, provider } = require("./ai-jedlo");
 const recepty = require("./recepty");
 const social = require("./social");
 const produkty = require("./produkty");
+const portal = require("./portal");
 const PORT = process.env.PORT || 3000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -48,6 +50,8 @@ http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   }
+  // portál majiteľa (prihlásenie, dáta fitka) a prepojenie s appkou (nákup permanentky, vstup)
+  if (url.pathname.startsWith("/api/portal/") || url.pathname.startsWith("/api/app/")) return void portal.handle(req, res, url);
   if (url.pathname === "/api/jedlo-foto" && req.method === "POST") {
     let body = "", size = 0;
     req.on("data", c => { size += c.length; if (size > 8e6) { json(res, 413, { error: "Fotka je príliš veľká" }); req.destroy(); } else body += c; });
@@ -107,12 +111,13 @@ http.createServer((req, res) => {
   }
 
   // ---------- statické súbory ----------
-  const file = path.normalize(path.join(ROOT, url.pathname === "/" ? "index.html" : url.pathname));
-  // vydáme len index.html a priečinok src/ – nikdy .env (API kľúč), server/ ani recepty v server/data
-  if (!(file === path.join(ROOT, "index.html") || file.startsWith(path.join(ROOT, "src") + path.sep))) { res.writeHead(403); return res.end(); }
+  if (url.pathname === "/portal") { res.writeHead(301, { Location: "/portal/" }); return res.end(); } // relatívne cesty v portáli potrebujú „/“ na konci
+  const file = path.normalize(path.join(ROOT, url.pathname === "/" ? "index.html" : url.pathname === "/portal/" ? "portal/index.html" : url.pathname));
+  // vydáme len index.html, priečinok src/ (appka) a portal/ (web majiteľa) – nikdy .env (API kľúč), server/ ani dáta v server/data
+  if (!(file === path.join(ROOT, "index.html") || file.startsWith(path.join(ROOT, "src") + path.sep) || file.startsWith(path.join(ROOT, "portal") + path.sep))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("Nenájdené"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`FORMA beží na http://localhost:${PORT}` + ({ gemini: " · AI jedlo: Gemini (zadarmo)", claude: " · AI jedlo: Claude" }[provider()] || " · AI jedlo: ukážka (v .env chýba GEMINI_API_KEY)")));
+}).listen(PORT, () => console.log(`FORMA beží na http://localhost:${PORT} · portál majiteľa: http://localhost:${PORT}/portal/` + ({ gemini: " · AI jedlo: Gemini (zadarmo)", claude: " · AI jedlo: Claude" }[provider()] || " · AI jedlo: ukážka (v .env chýba GEMINI_API_KEY)")));

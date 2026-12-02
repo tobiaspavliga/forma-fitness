@@ -30,6 +30,14 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
 3. `npm start` → otvor http://localhost:3000
    - http://localhost:3000/?app → ukážka, ako to vyzerá v telefóne (celá obrazovka, bez dashboardu)
 
+## 1b. Portál majiteľa fitka (samostatná web stránka)
+1. `npm start` → otvor **http://localhost:3000/portal/**
+2. Klikni *Zaregistrujte svoje fitko* – vytvoríš účet majiteľa a fitko (odporúčame zaškrtnúť ukážkové dáta).
+3. Portál je prepojený s appkou: cenník v appke sa berie z portálu a kúpa permanentky alebo vstup cez NFC v appke
+   (http://localhost:3000/?app) sa v portáli objaví okamžite.
+4. Kolegom (recepcia, tréner, manažér) vytvoríš prístup v *Nastavenia → Tím a prístupy*.
+Údaje portálu sú v `server/data/portal.json` (nie je na GitHube). Zmazaním súboru začneš od nuly.
+
 ## 2. Android appka (dá sa na Windows)
 1. Nainštaluj **[Android Studio](https://developer.android.com/studio)** (obsahuje aj Javu a Android SDK).
    Pri prvom spustení nechaj stiahnuť predvolené SDK.
