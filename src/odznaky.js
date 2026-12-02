@@ -11,7 +11,7 @@ const liftBest=re=>Math.max(0,...Object.keys(DB.sess).filter(n=>re.test(n)).map(
 const trenCount=()=>DB.freq.reduce((a,b)=>a+b,0)+Object.keys(DB.done).length; // história týždňov + tréningy v appke
 
 function odznaky(){const W=DB.wt,bw=W.at(-1)[1],B=liftBest(/^bench press/i),D=liftBest(/^(drep|squat)/i),M=liftBest(/^(mŕtvy ťah|deadlift)/i),
- T=trenCount(),t=ton()/1000,me=DB.feed.some(f=>f.uid=="me"),mut=DB.users.filter(u=>mutual(u.id)).length,
+ T=trenCount(),t=ton()/1000,me=SO.feed.some(f=>f.uid=="me"),mut=SO.users.filter(u=>mutual(u.id)).length,
  jedla=MEALS.filter(m=>(DB.fm[m]||[]).length).length,caf=sum("caf");
  return [
   ["Konzistencia","🔥","Prvý týždeň","Trénuj 7 dní po sebe bez vynechania.",DB.me.streak,7,"dní"],

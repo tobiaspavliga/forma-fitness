@@ -32,6 +32,8 @@ function fit(){
  h.style.setProperty("--app-h",H+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
  h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/874,(innerWidth-32)/402).toFixed(3));
+ // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
+ h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
  if(kb&&!wasKb)setTimeout(()=>document.activeElement?.scrollIntoView?.({block:"center"}),50);
  wasKb=kb}
@@ -41,19 +43,19 @@ PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
 fit();
 
 /* ---------- ukladanie dát ---------- */
-const KEY="forma.v2"; // v2 = nový formát príspevkov (Gym sociál)
+const KEY="forma.v2";
 const plain=o=>o&&typeof o=="object"&&!Array.isArray(o);
 // Objekty dopĺňame cez Object.assign (nie nahrádzame), lebo na ne vedú odkazy –
 // napr. PLANS[0][1] je ten istý objekt ako DB.split.
 const merge=(t,s)=>{for(const k in s)plain(t[k])&&plain(s[k])?Object.assign(t[k],s[k]):t[k]=s[k]};
 function save(){
- // videá sú len dočasné odkazy (blob:) – po reštarte appky by nefungovali, preto ich neukladáme
- const d={day:ISO,DB:{...DB,feed:DB.feed.map(f=>f.vid?{...f,vid:undefined,e:"🎬"}:f)},ST,planIx,plans:PLANS.map(p=>p[1])};
+ const d={day:ISO,DB,ST,planIx,plans:PLANS.map(p=>p[1])};
  try{localStorage.setItem(KEY,JSON.stringify(d))}
- catch(e){ // plná pamäť (veľa fotiek) → ulož bez fotiek príspevkov
-  try{d.DB.feed=d.DB.feed.map(f=>({...f,img:undefined}));localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){}}}
+ catch(e){ // plná pamäť (veľa fotiek) → ulož bez fotiek príspevkov (sú aj na serveri)
+  try{d.DB={...DB,soc:{...SO,feed:SO.feed.map(f=>({...f,img:""}))}};localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){}}}
 function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
- if(!d)return;merge(DB,d.DB);merge(ST,d.ST);planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
+ if(!d)return;delete d.DB.users;delete d.DB.feed;delete d.DB.dm; // starý ukážkový sociál (vymyslení ľudia) sa už nenačíta
+ merge(DB,d.DB);merge(ST,d.ST);planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
  // splity: merge len dopĺňa kľúče – zmazané/premenované splity treba odstrániť aj z predvolených
  if(d.DB.ex)for(const k in DB.ex)if(!(k in d.DB.ex))delete DB.ex[k];
  // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť

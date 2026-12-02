@@ -4,8 +4,19 @@
     {
       "name": "forma",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
+      "runtimeArgs": [
+        "start"
+      ],
       "port": 3000
+    },
+    {
+      "name": "forma-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set PORT=3001&& node server/server.js"
+      ],
+      "port": 3001
     }
   ]
 }

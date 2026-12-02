@@ -7,6 +7,16 @@
 <meta name="format-detection" content="telephone=no">
 <title>FORMA – fitness platforma (SOČ)</title>
 <link rel="stylesheet" href="src/styles.css">
+<!-- svalová mapa: obrázky sa stiahnu hneď pri štarte, aby postava nezmizla -->
+<link rel="preload" as="image" href="src/img/telo.webp">
+<link rel="preload" as="image" href="src/img/sval-horny-hrudnik.png">
+<link rel="preload" as="image" href="src/img/sval-dolny-hrudnik.png">
+<link rel="preload" as="image" href="src/img/sval-chrbat.png">
+<link rel="preload" as="image" href="src/img/sval-ramena.png">
+<link rel="preload" as="image" href="src/img/sval-biceps.png">
+<link rel="preload" as="image" href="src/img/sval-triceps.png">
+<link rel="preload" as="image" href="src/img/sval-core.png">
+<link rel="preload" as="image" href="src/img/sval-nohy.png">
 
 </head>
 <body>
@@ -16,21 +26,26 @@
 </div>
 <main id="root"></main>
 
+<script src="src/config.js"></script>
+<script src="src/vendor/supabase.js"></script>
 <script src="src/data.js"></script>
 <script src="src/helpers.js"></script>
 <script src="src/telo.js"></script>
 <script src="src/cviky.js"></script>
 <script src="src/potraviny.js"></script>
 <script src="src/kofein.js"></script>
+<script src="src/predtreningovky.js"></script>
 <script src="src/potraviny-obr.js"></script>
 <script src="src/mobile.js"></script>
 <script src="src/social.js"></script>
 <script src="src/settings.js"></script>
+<script src="src/ucet.js"></script>
 <script src="src/workout.js"></script>
 <script src="src/strava.js"></script>
 <script src="src/suplementy.js"></script>
 <script src="src/recepty.js"></script>
 <script src="src/produkty.js"></script>
+<script src="src/kody.js"></script>
 <script src="src/odznaky.js"></script>
 <script src="src/dashboard.js"></script>
 <script src="src/native.js"></script>

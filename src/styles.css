@@ -19,10 +19,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .mu{color:var(--mu)}.sm{font-size:12.5px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .btn{background:var(--ac);color:var(--acx);border:0;border-radius:14px;padding:10px 14px;font-weight:700;transition:transform .15s}
 .btn:active{transform:scale(.97)}.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--line)}
-input,select{background:var(--line);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 10px;font:inherit;width:100%}
+input,select,textarea{background:var(--line);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 10px;font:inherit;width:100%}
 .bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:var(--ac);transition:width .5s}
 /* ===== Mobilný rám: 5 záložiek, iOS štýl ===== */
-.phone{position:relative;width:min(390px,100%);height:min(820px,calc(100vh - 80px));height:min(820px,calc(100dvh - 80px));margin:0 auto;border:1px solid var(--line);border-radius:44px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+/* rám telefónu = presne iPhone 17 Pro (402×874 bodov). Ak sa pod prepínač nezmestí, celý sa rovnomerne
+   zmenší cez zoom (--ph-z počíta fit() v native.js) – pomer strán aj rozloženie ostanú ako na telefóne */
+.phone{position:relative;width:402px;height:874px;zoom:var(--ph-z,1);margin:0 auto;border:1px solid var(--line);border-radius:55px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px rgba(0,0,0,.45)}
 .pg{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
 .pg.push{animation:inR .32s cubic-bezier(.2,.8,.2,1)}.pg.pop{animation:inL .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes inR{from{transform:translateX(40%);opacity:.2}}@keyframes inL{from{transform:translateX(-30%);opacity:.2}}@keyframes dn{from{transform:translateY(-130%)}}
@@ -178,7 +180,7 @@ html.full{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:va
  --sal:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sar:var(--safe-area-inset-right,env(safe-area-inset-right,0px));padding:0}
 html.full.m-app,html.full.m-app body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
 html.full.m-app .top{display:none}
-html.full .phone{position:fixed;left:0;top:0;margin:0;width:100%;height:100dvh;height:var(--app-h,100dvh);transform:translateY(var(--app-y,0px));
+html.full .phone{position:fixed;left:0;top:0;margin:0;width:100%;height:100dvh;zoom:1;height:var(--app-h,100dvh);transform:translateY(var(--app-y,0px));
  border:0;border-radius:0;box-shadow:none;padding:0 var(--sar) 0 var(--sal)}
 html.full .hd{padding-top:calc(16px + var(--sat))} /* status bar patrí do lišty, obsah ide pod ňu až po vrch */
 html.full .scr.nohd{padding-top:calc(20px + var(--sat))} /* bez lišty: nadpis pod status barom, obsah sa posúva až po vrch */
@@ -194,7 +196,7 @@ html.full button,html.full a{-webkit-tap-highlight-color:transparent;touch-actio
 html.native:not(.full) .top{display:none}
 html.native:not(.full),html.native:not(.full) body{height:100%;overflow:hidden}
 html.native:not(.full) body{display:flex;align-items:center;justify-content:center}
-html.native:not(.full) .phone{flex:none;width:402px;height:874px;border-radius:55px;transform:scale(var(--ph-s,1))}
+html.native:not(.full) .phone{flex:none;zoom:1;transform:scale(var(--ph-s,1))}
 html.native .scr{scrollbar-width:none}html.native .scr::-webkit-scrollbar{display:none} /* ako na iPhone – bez posuvníka */
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.native input,html.native textarea{-webkit-user-select:text;user-select:text}
@@ -273,7 +275,6 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 .kc3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
 .kcs{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:none;border:0;color:var(--tx);padding:6px 0;min-width:0}
 .kcs b{font-size:21px;font-weight:500}.kcs span{font-size:11.5px;color:var(--mu)}.kcs .kci{font-size:22px;color:inherit}
-.kcs i{font-style:normal;font-size:12px;font-weight:700;color:var(--ac);background:rgba(7,153,165,.16);border-radius:99px;padding:4px 10px;margin-top:6px}
 button.kcs:active{opacity:.7}
 /* obsadenosť fitka na Domove (src/mobile.js occHTML) – farba sa nastavuje plynule podľa zaplnenia */
 .occ{border-width:1.5px;transition:border-color .6s,background .6s}.live{font-size:12px;font-weight:700}
@@ -285,7 +286,7 @@ button.kcs:active{opacity:.7}
 .occl{display:flex;gap:3px;margin-top:4px}.occl span{flex:1;font-size:10px;color:var(--mu);white-space:nowrap;overflow:visible}
 
 /* suplementy: fajka „dnes užité“ – po odfajknutí vyplnená akcentom appky */
-.fth.sup{background:#fff;object-fit:contain;padding:3px}
+.fth.sup{object-fit:cover} /* fotka cez celú ikonu, bez bieleho okraja */
 .tk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:none;color:transparent;font-weight:800;flex:none;padding:0;display:grid;place-items:center;transition:background .15s,border-color .15s}
 .tk.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .spadd{justify-content:flex-start;gap:12px;color:var(--ac);width:100%}.spadd .spl{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(7,153,165,.16);font-size:22px;flex:none}
@@ -294,3 +295,36 @@ button.kcs:active{opacity:.7}
 .stars i.half{background:linear-gradient(90deg,#fbbf24 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .rate{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.rate button{background:none;border:0;font-size:34px;color:var(--line);padding:0 2px;line-height:1}.rate button.on{color:#fbbf24}
 .kroky{margin:0;padding-left:22px;display:grid;gap:10px;line-height:1.45}.kroky li::marker{color:var(--ac);font-weight:700}
+/* jedlo dňa so šípkou (skryť / ukázať zjedené) */
+.mrow{gap:10px}.mh{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--tx);text-align:left;min-width:0}
+.mh .chev2{width:14px;flex:none;color:var(--mu);font-size:20px;line-height:1;transition:transform .2s}.mh.open .chev2{transform:rotate(90deg)}.mh:disabled{opacity:1;cursor:default}
+.fsvg{display:grid;place-items:center;background:linear-gradient(160deg,#2a2f36,#15181c);padding:3px}.fsvg svg{display:block}
+/* účet: profilovka s ikonou fotoaparátu */
+.avbtn{position:relative;background:none;border:0;padding:0;border-radius:50%;display:inline-block}.avbtn .av{display:grid}
+.avcam{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;border:3px solid var(--card)}.avcam svg{width:16px;height:16px}
+
+/* Tréningy: tlačidlo a panel „Zmeniť plán dňa“ – mriežka splitov, vybraný má akcent */
+.chg{width:100%;margin-bottom:6px}
+.dpg{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:4px}
+.dpo{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit}
+.dpo b{font-size:17px}.dpo span{font-size:12px;color:var(--mu)}
+.dpo.on{border-color:var(--ac);background:rgba(7,153,165,.14)}
+
+/* Gym sociál: lupa „Nájsť ľudí“ v rade, textový príspevok, oznam fitka */
+.sfind{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--line);color:var(--mu)}
+.potx{padding:22px 16px;font-size:19px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.po.oz{background:rgba(7,153,165,.09);padding:10px 0 4px}
+.gt span{padding:8px;font-size:12px;line-height:1.25;color:#fff;text-align:center}
+
+/* karta dňa na Tréningoch: stav hore, názov (Push / Deň voľna) v strede, Začať tréning dole */
+.hero .hl{display:flex;flex-direction:column;align-items:flex-start;min-height:170px}
+.hero .hn{font-size:30px;white-space:nowrap;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:auto 0} /* názov tréningu: veľký a výrazný */
+
+/* Strava: jedlo dňa väčším písmom, zjedené kcal hneď vedľa názvu */
+.mh .mt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}.mh .mt b{font-size:19px}.mh .mt .mu{font-size:14px}
+
+/* čiarový kód: tlačidlo vo výbere jedla, náhľad kamery s rámikom, fotka nového produktu */
+.kodb{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.kodv{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:4/3}.kodv video{width:100%;height:100%;object-fit:cover;display:block}
+.kodr{position:absolute;left:12%;right:12%;top:35%;bottom:35%;border:3px solid var(--today);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.kodph{width:100%;height:180px;border-radius:var(--r);border:2px dashed var(--line);background:var(--card);color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:0}.kodph img{width:100%;height:100%;object-fit:cover}

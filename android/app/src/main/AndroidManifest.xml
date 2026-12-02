@@ -33,6 +33,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- vibrácie pre haptiku (koniec oddychu medzi sériami) -->
     <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

@@ -13,11 +13,14 @@ const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // hľadan
 function entry(f,g,x){const e={n:f.n,g:x?0:g,w:f.w||"",e:f.e||"🍽️"};if(f.img)e.img=f.img;if(x){e.x=x;e.u=f.u}
  NK.forEach(k=>e[k]=f1((f[k]||0)*(x?x:g/100)));e.k=Math.round(e.k);return e}
 // obrázok jedla: fotka produktu (Open Food Facts) alebo z Wikipédie, inak emoji kategórie
-const fimg=(f,cls="fth")=>(f.img||POBR[f.w])?`<img class="${cls}" src="${f.img||POBR[f.w]}" alt="" loading="lazy">`:`<span class="${cls} femo">${f.e||"🍽️"}</span>`;
+// obrázok: vlastná fotka/produkt (img) > vybraná fotka podľa názvu (POBR[n]) > podľa článku Wikipédie (POBR[w]) > SVG ilustrácia > emoji
+const pimg=f=>f.img||POBR[f.n]||POBR[f.w];
+const fimg=(f,cls="fth")=>pimg(f)?`<img class="${cls}" src="${pimg(f)}" alt="" loading="lazy">`:f.svg?`<span class="${cls} fsvg">${f.svg}</span>`:`<span class="${cls} femo">${f.e||"🍽️"}</span>`;
 // potravina podľa id: "p12" = databáza POTR, "f3" = Moje jedlá / Recepty (DB.fdb, hodnoty na porciu),
 // "o<kód>" = značkový produkt z Open Food Facts (src/produkty.js)
 const ownE=f=>f.c=="Recepty"?"📖":"⭐"; // ikona vlastných jedál a receptov
-const getF=id=>id[0]=="o"?OFF.p[id.slice(1)]:id[0]=="p"?POTR[+id.slice(1)]:{...DB.fdb[+id.slice(1)],por:true,e:ownE(DB.fdb[+id.slice(1)])};
+// "k<kód>" = produkt komunity (src/kody.js)
+const getF=id=>id[0]=="k"?komF(id.slice(1)):id[0]=="o"?OFF.p[id.slice(1)]:id[0]=="p"?POTR[+id.slice(1)]:{...DB.fdb[+id.slice(1)],por:true,e:ownE(DB.fdb[+id.slice(1)])};
 let FK="";                                          // vybraná kategória vo výbere jedla
 const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
  return h<9.5?"Raňajky":h<11.5?"Desiata":h<14.5?"Obed":h<17?"Olovrant":h<20.5?"Večera":"Druhá večera"};
@@ -34,12 +37,16 @@ function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(
 
 /* ---------- zoznam jedál (hľadanie + kategórie) ---------- */
 function foodList(q=""){q=nrm(q.trim());
- const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...POTR.map((p,i)=>({...p,id:"p"+i}))]
+ const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...KOMP.map(p=>({...komF(p.kod),id:"k"+p.kod})),...POTR.map((p,i)=>({...p,id:"p"+i}))]
   .filter(f=>(!FK||f.c==FK||FK=="S kofeínom"&&f.caf>0)&&(!q||nrm(f.n).includes(q)));
  // recept komunity (id "r…") otvorí detail receptu s hodnotením a postupom
- return `<div class="grp">${L.slice(0,150).map(f=>`<button class="rw fr" data-a="go" data-v="${f.id[0]=="r"?"recdet":"fdet"}" data-i="${f.id[0]=="r"?f.id.slice(1):f.id}">${fimg(f)}<div style="flex:1;min-width:0"><b>${esc(f.n)}</b>
-  <div class="mu sm">${f.por?`${f.k} kcal / ${esc(f.u)}`:`${f.k} kcal / 100 ${f.c.includes("nápoje")?"ml":"g"} · B ${f.p} · S ${f.s} · T ${f.f}`}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
-  ${L.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${L.length-150}. Spresni hľadanie.</div>`:""}`}
+ const own=FK=="Recepty"||FK=="Moje jedlá",
+  akcie=`<button class="rw fr" data-a="recNew"><span class="fth femo" style="color:var(--ac)">＋</span><div style="flex:1"><b style="color:var(--ac)">Vytvoriť vlastné jedlo alebo recept</b><div class="mu sm">Zo surovín – hodnoty sa prepočítajú samy</div></div></button>
+  <button class="rw fr" data-a="go" data-v="recepty" data-i=""><span class="fth femo">⭐</span><div style="flex:1"><b>Recepty komunity</b><div class="mu sm">Hľadanie, hodnotenia a postupy prípravy</div></div><span class="mu">›</span></button>`;
+ return `${own?`<div class="grp">${akcie}</div>`:""}<div class="grp">${L.slice(0,150).map(f=>`<button class="rw fr" data-a="go" data-v="${f.id[0]=="r"?"recdet":"fdet"}" data-i="${f.id[0]=="r"?f.id.slice(1):f.id}">${fimg(f)}<div style="flex:1;min-width:0"><b>${esc(f.n)}</b>
+  <div class="mu sm">${f.z?`☕ ${Math.round(f.caf*f.g/100)} mg kofeínu · ${esc(f.u.split(" (")[0])}`:f.por?`${f.k} kcal / ${esc(f.u)}`:`${f.k} kcal / 100 ${f.c.includes("nápoje")?"ml":"g"} · B ${f.p} · S ${f.s} · T ${f.f}`}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
+  ${L.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${L.length-150}. Spresni hľadanie.</div>`:""}
+  ${own?"":`<p class="mu sm" style="text-align:center;margin:4px 0 14px">Nenašiel si jedlo? <button class="lnk2 und" data-a="recNew">Vytvor vlastné jedlo alebo recept</button></p>`}`}
 // súčty vybraného množstva v detaile jedla
 const ftot=(f,v)=>{const e=entry(f,f.por?0:v,f.por?v:0);return `<div class="ftot"><div><b>${e.k}</b><span>kcal</span></div><div><b>${e.p}</b><span>bielkoviny</span></div><div><b>${e.s}</b><span>sacharidy</span></div><div><b>${e.f}</b><span>tuky</span></div></div>${e.caf?`<div class="sm" style="text-align:center;margin-top:8px">☕ <b>${Math.round(e.caf)} mg</b> kofeínu</div>`:""}`};
 
@@ -67,8 +74,8 @@ const CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="c
 
 Object.assign(VIEWS,{
  /* výber jedla do vybraného jedla dňa (raňajky…) */
- add:m=>{ADDM=m;if(!RC.st)recLoad();return{t:"Pridať: "+m,w:FK,h:`<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn g" style="flex:1" data-a="go" data-v="recepty" data-i="">📖 Recepty komunity</button><button class="btn g" style="flex:1" data-a="recNew">＋ Vlastné jedlo</button></div>
-  <input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo alebo produkt… (napr. rožok, Milka)" style="margin-bottom:10px">
+ add:m=>{ADDM=m;if(!RC.st)recLoad();return{t:"Pridať: "+m,w:FK,h:`<input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo alebo produkt… (napr. rožok, Milka)" style="margin-bottom:10px">
+  <button class="btn g kodb" data-a="kodOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Načítať čiarový kód</button>
   <div class="chips">${["",...["S kofeínom","Moje jedlá","Recepty"],...PKAT.map(k=>k[0])].map(c=>`<button class="btn ${FK==c?"":"g"}" data-a="fk" data-i="${c}">${c?(PKAT.find(k=>k[0]==c)?.[1]||(c=="S kofeínom"?"☕":c=="Recepty"?"📖":"⭐"))+" "+c:"Všetko"}</button>`).join("")}</div>
   <div id="lst">${foodList(OFF.q)}</div><div class="lab">🛒 Produkty a značky</div><div class="grp" id="offl">${offHTML()}</div>
   <p class="mu sm" style="text-align:center">Potraviny: orientačné hodnoty, obrázky Wikipédia / Wikimedia Commons. Produkty: Open Food Facts (ODbL, fotky CC BY-SA), hodnoty podľa etikety.</p>`}},
@@ -77,7 +84,8 @@ Object.assign(VIEWS,{
   const f=getF(id),v=f.por?1:f.g;
   if(f.nok)return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="card warn" style="margin-top:12px">Tento produkt v databáze Open Food Facts nemá nutričné hodnoty. Vyber podobný produkt alebo potravinu.</div>`};
   const R=[["Energia",f.k+" kcal"],["Bielkoviny",f.p+" g"],["Sacharidy",f.s+" g"],["z toho cukry",f.su+" g"],["Tuky",f.f+" g"],["Vláknina",f.fi+" g"],["Soľ",f.sa+" g"],...(f.caf?[["Kofeín",Math.round(f.caf)+" mg"]]:[])];
-  return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}</div>
+  return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}${f.caf&&f.u?` · ☕ ${Math.round(f.caf*f.g/100)} mg kofeínu v dávke`:""}</div>
+   ${f.z?`<div class="lab">Zloženie · ${esc(f.u)}</div><div class="card sm">${esc(f.z)}<div class="mu" style="font-size:11.5px;margin-top:8px">Podľa etikety výrobcu – receptúry sa menia, platí údaj na balení.</div></div>`:""}
    <div class="lab">${f.por?"Na 1 "+esc(f.u):"Na 100 "+(f.c.includes("nápoje")?"ml":"g")}</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
    ${f.r?`<div class="lab">Suroviny</div><div class="card sm">${esc(f.i)}</div><div class="lab">Postup</div><div class="card sm">${esc(f.r)}</div>`:""}
    <div class="lab">${f.por?"Koľko porcií":"Koľko si zjedol"}</div><div class="card">

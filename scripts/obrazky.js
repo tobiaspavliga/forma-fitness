@@ -39,10 +39,22 @@ const files = all.filter(t => t.startsWith("File:"));     // konkrétne fotky z 
     const back = {}; for (const x of d.query.normalized || []) back[x.to] = x.from;
     for (const p of d.query.pages) if (p.imageinfo) out[back[p.title] || p.title] = p.imageinfo[0].thumburl;
   }
+  // ručne vybrané fotky pre konkrétne potraviny (scripts/obrazky-vyber.json, kľúč = názov v appke):
+  // "File:…" = fotka z Wikimedia Commons, https://images.openfoodfacts.org/… = fotka produktu z Open Food Facts (CC BY-SA)
+  const VYB = JSON.parse(fs.readFileSync(path.join(__dirname, "obrazky-vyber.json"), "utf8")); delete VYB._;
+  const vyb = {}, subory = [...new Set(Object.values(VYB).filter(v => v.startsWith("File:")))];
+  for (let i = 0; i < subory.length; i += 50) {
+    const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=320&titles=" + encodeURIComponent(subory.slice(i, i + 50).join("|"));
+    let d; for (let pokus = 1; !d; pokus++) { await new Promise(ok => setTimeout(ok, pokus * 2000));
+      const r = await fetch(url, { headers: { "User-Agent": "FORMA-skolsky-projekt/1.0" } }); if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Commons neodpovedá: " + r.status); }
+    const back = {}; for (const x of d.query.normalized || []) back[x.to] = x.from;
+    for (const p of d.query.pages) if (p.imageinfo) vyb[back[p.title] || p.title] = p.imageinfo[0].thumburl;
+  }
+  for (const [n, v] of Object.entries(VYB)) { const u = v.startsWith("File:") ? vyb[v] : v; if (u) out["#" + n] = u; else console.log("nenájdené:", n, v); }
   const miss = all.filter(t => !out[t]);
-  const keep = Object.fromEntries(all.filter(t => out[t]).map(t => [t, out[t]]));
+  const keep = Object.fromEntries([...all.filter(t => out[t]).map(t => [t, out[t]]), ...Object.keys(out).filter(k => k[0] == "#").map(k => [k.slice(1), out[k]])]);
   fs.writeFileSync(path.join(ROOT, "src", "potraviny-obr.js"), `/* Obrázky potravín z Wikipédie / Wikimedia Commons (voľné licencie) – vygenerované skriptom scripts/obrazky.js.
-   Kľúč = názov článku na anglickej Wikipédii (pole „w“ v src/potraviny.js), hodnota = adresa náhľadu. */
+   Kľúč = názov potraviny v appke (ručne vybraná fotka, scripts/obrazky-vyber.json) alebo názov článku na anglickej Wikipédii (pole „w“), hodnota = adresa náhľadu. */
 const POBR=${JSON.stringify(keep, null, 0)};
 `);
   console.log(`obrázky: ${Object.keys(keep).length}/${all.length}`, miss.length ? "\nchýba: " + miss.join(", ") : "");

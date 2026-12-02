@@ -3,6 +3,7 @@
    - servíruje frontend (index.html + src/)
    - ukážkové REST API: GET /api/health, GET /api/occupancy, POST /api/checkin
    - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
+   - produkty komunity: GET/POST /api/produkty (server/produkty.js)
    - recepty komunity: GET/POST /api/recepty, POST /api/recepty/<id>/hodnotenie (server/recepty.js)
    API kľúč pre AI v súbore .env: GEMINI_API_KEY=… (zadarmo) alebo ANTHROPIC_API_KEY=… (Claude)
    Spustenie: npm start  →  http://localhost:3000
@@ -23,6 +24,8 @@ try {
 } catch (e) {} // súbor .env nemusí existovať
 const { analyzujJedlo, provider } = require("./ai-jedlo");
 const recepty = require("./recepty");
+const social = require("./social");
+const produkty = require("./produkty");
 const PORT = process.env.PORT || 3000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -66,7 +69,28 @@ http.createServer((req, res) => {
     });
     return;
   }
-  if (url.pathname === "/api/health") return json(res, 200, { ok: true });
+  // produkty komunity podľa čiarového kódu (server/produkty.js)
+  if (url.pathname === "/api/produkty" && req.method === "GET") return json(res, 200, produkty.zoznam());
+  if (url.pathname === "/api/produkty" && req.method === "POST") {
+    let body = "";
+    req.on("data", c => { body += c; if (body.length > 1e6) req.destroy(); }); // zmenšená fotka produktu
+    req.on("end", () => {
+      try { json(res, 200, produkty.pridaj(JSON.parse(body || "{}"))); }
+      catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
+    });
+    return;
+  }
+  // Gym sociál – príspevky, sledovanie, správy, oznamy fitka (server/social.js)
+  if (url.pathname === "/api/social" && req.method === "POST") {
+    let body = "";
+    req.on("data", c => { body += c; if (body.length > 3e6) req.destroy(); }); // fotka príspevku je zmenšená, 3 MB stačí
+    req.on("end", () => {
+      try { json(res, 200, social.akcia(JSON.parse(body || "{}"))); }
+      catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
+    });
+    return;
+  }
+  if (url.pathname === "/api/health")return json(res, 200, { ok: true });
   if (url.pathname === "/api/occupancy") return json(res, 200, { occupancy: state.occupancy, capacity: state.capacity });
   if (url.pathname === "/api/checkin" && req.method === "POST") {
     let body = "";
