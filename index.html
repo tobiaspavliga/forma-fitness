@@ -13,8 +13,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FORMA">
-<!-- obsah ide aj pod status bar (hodiny, batéria) – odsadenie rieši --sat v styles.css -->
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- status bar (hodiny, batéria) čierny ako v bežných appkách, appka začína pod ním. Pri „black-translucent“ (obsah aj pod
+     status barom) dáva iOS 26+ stránke výšku displeja bez status baru, ale kreslí ju od vrchu → dole ostal systémový pás
+     (chyba WebKit 301994). iOS si toto nastavenie pamätá od pridania na plochu – po zmene treba ikonu pridať znova. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="src/styles.css">
 <!-- svalová mapa: obrázky sa stiahnu hneď pri štarte, aby postava nezmizla -->
 <link rel="preload" as="image" href="src/img/telo.webp">
