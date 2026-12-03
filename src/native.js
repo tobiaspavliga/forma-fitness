@@ -9,6 +9,7 @@ const CAP=window.Capacitor,PL=(CAP&&CAP.Plugins)||{};
 // webová appka spustená z ikony na ploche (iPhone: navigator.standalone, Android: display-mode) – správa sa ako natívna
 const PLOCHA=!!navigator.standalone||matchMedia("(display-mode: standalone)").matches;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA||/[?&]app\b/.test(location.search);
+if(PLOCHA)document.documentElement.classList.add("plocha"); // CSS: appka z plochy vyplní okno sama (top:0; bottom:0)
 if(NATIVE){document.documentElement.classList.add("native");
  // vypne zoom pri ťuknutí do políčka (iOS) – appka sa má správať ako natívna
  $('meta[name=viewport]').content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"}
@@ -51,6 +52,10 @@ addEventListener("resize",fit);addEventListener("orientationchange",fit);
 window.visualViewport?.addEventListener("resize",fit);window.visualViewport?.addEventListener("scroll",fit);
 PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
 fit();
+// iPhone pri spúšťaní z plochy a pri návrate z pozadia niekedy zmení výšku bez udalosti resize → prepočítame znova
+addEventListener("pageshow",fit);addEventListener("focus",fit);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){fit();setTimeout(fit,300)}});
+setTimeout(fit,300);setTimeout(fit,1000);
 // Appka z plochy iPhonu: po zatvorení klávesnice iOS niekedy nechá zmenšenú výšku (tmavý pás dole, kým sa appka nezavrie).
 // Krátke skrytie a zobrazenie appky prinúti iOS výšku prepočítať (posun obsahu ostane).
 if(PLOCHA)document.addEventListener("focusout",()=>setTimeout(()=>{

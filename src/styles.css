@@ -362,6 +362,9 @@ button.kcs:active{opacity:.7}
 /* Appka z plochy iPhonu so systémovým pásom dole (trieda gapb z fit() v native.js): spodná lišta bez odsadenia
    pre čiaru iPhonu a pozadie stránky vo farbe lišty – iOS si farbu pásu berie z pozadia stránky (zmení sa po novom otvorení appky). */
 html.full.gapb{--sab:0px}
+/* appka z plochy (bez lišty prehliadača): okno vyplní sama od vrchu po spodok, aj keď iOS zmenu výšky neohlási;
+   s otvorenou klávesnicou platí zmeraná výška --app-h (kb) */
+html.plocha.full:not(.kb) .phone{top:0;bottom:0;height:auto;transform:none}
 html.gapb.m-app,html.gapb.m-app body{background:#1a1a1c}
 html.gapb.m-app[data-theme=light],html.gapb.m-app[data-theme=light] body{background:#fcfcfd}
 @media(prefers-color-scheme:light){html.gapb.m-app:not([data-theme=dark]),html.gapb.m-app:not([data-theme=dark]) body{background:#fcfcfd}}
