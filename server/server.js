@@ -114,7 +114,7 @@ http.createServer((req, res) => {
   if (url.pathname === "/portal") { res.writeHead(301, { Location: "/portal/" }); return res.end(); } // relatívne cesty v portáli potrebujú „/“ na konci
   const file = path.normalize(path.join(ROOT, url.pathname === "/" ? "index.html" : url.pathname === "/portal/" ? "portal/index.html" : url.pathname));
   // vydáme len index.html, priečinok src/ (appka) a portal/ (web majiteľa) – nikdy .env (API kľúč), server/ ani dáta v server/data
-  if (!(file === path.join(ROOT, "index.html") || file.startsWith(path.join(ROOT, "src") + path.sep) || file.startsWith(path.join(ROOT, "portal") + path.sep))) { res.writeHead(403); return res.end(); }
+  if (!(file === path.join(ROOT, "index.html") || file === path.join(ROOT, "sw.js") || file.startsWith(path.join(ROOT, "src") + path.sep) || file.startsWith(path.join(ROOT, "portal") + path.sep))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("Nenájdené"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });

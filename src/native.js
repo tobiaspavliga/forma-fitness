@@ -58,6 +58,10 @@ if(PLOCHA)document.addEventListener("focusout",()=>setTimeout(()=>{
  const p=$(".phone"),s=$(".scr"),y=s?.scrollTop;if(!p)return;
  p.style.display="none";void p.offsetHeight;p.style.display="";if(s)s.scrollTop=y;fit()},140));
 
+// webová appka: service worker (sw.js) – po zmene na GitHube sa hneď načíta nová verzia, bez internetu posledná uložená
+if(!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())&&"serviceWorker" in navigator&&location.protocol=="https:")
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+
 /* ---------- ukladanie dát ---------- */
 const KEY="forma.v2";
 const plain=o=>o&&typeof o=="object"&&!Array.isArray(o);
