@@ -23,18 +23,22 @@ const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA; // aj 
 // dotyková obrazovka (telefón, tablet); na počítači s myšou ostane aj v úzkom okne rám iPhonu celý viditeľný
 const TOUCH=matchMedia("(pointer:coarse)");
 let maxH=0,lastW=0,wasKb=false;
+// skutočný horný okraj (status bar) v px – env() sa dá prečítať len cez CSS
+function satPx(){const d=document.createElement("div");d.style.cssText="position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
+ document.body.appendChild(d);const v=parseFloat(getComputedStyle(d).paddingTop)||0;d.remove();return v}
 function fit(){
- const h=document.documentElement,vv=window.visualViewport;let H=Math.round(vv?vv.height:innerHeight);
- // appka z plochy iPhonu: iOS hlási výšku o status bar menšiu → dole ostal prázdny pás.
- // Appka tam zaberá celý displej, preto berieme výšku obrazovky (na šírku kratšiu stranu).
- // Klávesnica výšku zníži o viac ako štvrtinu – vtedy ostane skutočná viditeľná výška.
- if(PLOCHA){const S=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(H>S*.75)H=S}
+ const h=document.documentElement,vv=window.visualViewport,H=Math.round(vv?vv.height:innerHeight);
  h.classList.toggle("full",REAL||PHONE.matches&&TOUCH.matches);
  h.classList.toggle("m-app",mode=="app"); // dashboard sa normálne posúva, appka nie
  if(innerWidth!=lastW){lastW=innerWidth;maxH=0} // otočenie / iný displej → nová referenčná výška
  maxH=Math.max(maxH,H);
  const kb=H<maxH*.75; // výška klesla o štvrtinu → otvorila sa klávesnica
  h.classList.toggle("kb",kb);
+ // Appka z plochy iPhonu: niektoré verzie iOS (chyba WebKit 301994) dajú stránke o ~62 px menšiu výšku než displej
+ // a spodný pás dokreslí systém – doň sa nedá nič nakresliť. Appka preto ostane vysoká ako stránka (inak by pás
+ // zakryl spodnú lištu); trieda gapb: lišta bez odsadenia pre čiaru iPhonu (tá je v páse) a pozadie vo farbe lišty.
+ if(PLOCHA&&!kb){const S=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
+  h.classList.toggle("gapb",S-innerHeight>20&&satPx()>0)}
  h.style.setProperty("--app-h",H+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
  h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/874,(innerWidth-32)/402).toFixed(3));
@@ -47,6 +51,12 @@ addEventListener("resize",fit);addEventListener("orientationchange",fit);
 window.visualViewport?.addEventListener("resize",fit);window.visualViewport?.addEventListener("scroll",fit);
 PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
 fit();
+// Appka z plochy iPhonu: po zatvorení klávesnice iOS niekedy nechá zmenšenú výšku (tmavý pás dole, kým sa appka nezavrie).
+// Krátke skrytie a zobrazenie appky prinúti iOS výšku prepočítať (posun obsahu ostane).
+if(PLOCHA)document.addEventListener("focusout",()=>setTimeout(()=>{
+ if(document.activeElement?.matches?.("input,textarea,select")||maxH-innerHeight<=4)return; // klávesnica stále hore / nič sa nezmenšilo
+ const p=$(".phone"),s=$(".scr"),y=s?.scrollTop;if(!p)return;
+ p.style.display="none";void p.offsetHeight;p.style.display="";if(s)s.scrollTop=y;fit()},140));
 
 /* ---------- ukladanie dát ---------- */
 const KEY="forma.v2";
