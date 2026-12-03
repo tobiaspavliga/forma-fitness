@@ -24,7 +24,11 @@ const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA; // aj 
 const TOUCH=matchMedia("(pointer:coarse)");
 let maxH=0,lastW=0,wasKb=false;
 function fit(){
- const h=document.documentElement,vv=window.visualViewport,H=Math.round(vv?vv.height:innerHeight);
+ const h=document.documentElement,vv=window.visualViewport;let H=Math.round(vv?vv.height:innerHeight);
+ // appka z plochy iPhonu: iOS hlási výšku o status bar menšiu → dole ostal prázdny pás.
+ // Appka tam zaberá celý displej, preto berieme výšku obrazovky (na šírku kratšiu stranu).
+ // Klávesnica výšku zníži o viac ako štvrtinu – vtedy ostane skutočná viditeľná výška.
+ if(PLOCHA){const S=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(H>S*.75)H=S}
  h.classList.toggle("full",REAL||PHONE.matches&&TOUCH.matches);
  h.classList.toggle("m-app",mode=="app"); // dashboard sa normálne posúva, appka nie
  if(innerWidth!=lastW){lastW=innerWidth;maxH=0} // otočenie / iný displej → nová referenčná výška
