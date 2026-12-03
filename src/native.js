@@ -6,7 +6,9 @@
    Pluginy berieme z window.Capacitor.Plugins – netreba bundler.
    ============================================================ */
 const CAP=window.Capacitor,PL=(CAP&&CAP.Plugins)||{};
-const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||/[?&]app\b/.test(location.search);
+// webová appka spustená z ikony na ploche (iPhone: navigator.standalone, Android: display-mode) – správa sa ako natívna
+const PLOCHA=!!navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA||/[?&]app\b/.test(location.search);
 if(NATIVE){document.documentElement.classList.add("native");
  // vypne zoom pri ťuknutí do políčka (iOS) – appka sa má správať ako natívna
  $('meta[name=viewport]').content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"}
@@ -17,7 +19,7 @@ if(NATIVE){document.documentElement.classList.add("native");
    časť (bez lišty prehliadača a klávesnice), presnejšie než CSS 100vh. */
 const PHONE=matchMedia("(max-width:600px)");
 // skutočná natívna appka (nie test ?app v prehliadači) – na počítači s ?app ostane rám iPhonu
-const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA; // aj appka z plochy ide na celú obrazovku
 // dotyková obrazovka (telefón, tablet); na počítači s myšou ostane aj v úzkom okne rám iPhonu celý viditeľný
 const TOUCH=matchMedia("(pointer:coarse)");
 let maxH=0,lastW=0,wasKb=false;

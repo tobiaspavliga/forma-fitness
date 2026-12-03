@@ -40,6 +40,9 @@ Na počítači beží server `npm start` na `localhost`. Telefón ho nevidí, pr
 4. Po nasadení dostaneš adresu, napr. `https://forma-xxxx.onrender.com`.
    - Otvor ju v telefóne s `?app` na konci, napr. `https://forma-xxxx.onrender.com/?app`. Appka ide hneď, vrátane fotky jedla.
    - V Chrome → ⋮ → „Pridať na plochu“ ju máš ako ikonu.
+   - **iPhone:** otvor adresu v **Safari** → tlačidlo **Zdieľať** (štvorec so šípkou) → **Pridať na plochu** → Pridať.
+     Na ploche pribudne ikona FORMA. Appka sa z nej otvorí na celú obrazovku bez lišty Safari (`index.html` + `src/manifest.json`, ikony `src/ikony/`).
+     Appka z plochy má na iPhone vlastné uložené dáta, oddelené od Safari.
 5. **Pre APK (nainštalovaná appka)**:
    - do `src/config.js` napíš `window.FORMA_API="https://forma-xxxx.onrender.com";`
    - potom spusti:
