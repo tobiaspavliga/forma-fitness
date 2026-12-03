@@ -5,7 +5,7 @@
    2) produkty komunity – pridali ich používatelia appky (server: /api/produkty, vidí ich každý)
    3) Open Food Facts (otvorená databáza, milióny produktov)
    4) nič sa nenašlo → používateľ produkt pomenuje, odfotí, zapíše hodnoty z etikety a pridá ho pre všetkých
-   Kamera: BarcodeDetector (Android/Chrome). Kde ho prehliadač nemá (napr. iPhone Safari), číslo pod kódom sa napíše ručne.
+   Kamera: panel zdola v kamera.js (BarcodeDetector, na iPhone knižnica ZXing). Obrazovka „kod“ s p="r" = ručné zadanie čísla.
    Načítava sa po strava.js a produkty.js (používa VIEWS, ACT, getF, offProduct, API).
    ============================================================ */
 const KODY={"90453922":"Red Bull","90456435":"Red Bull Sugarfree","5060335632302":"Monster Energy","5056784901120":"Monster Ultra (bez cukru)",
@@ -57,8 +57,8 @@ function kodImg(file){if(!file)return;const img=new Image(),u=URL.createObjectUR
 const kodRead=()=>{NP2.n=val("pn2");NUT.forEach(([k])=>NP2[k]=val("pv"+k));NP2.g=val("pg2")}; // pred prekreslením si zapamätáme, čo je napísané
 
 Object.assign(VIEWS,{
- kod:()=>{const cam="BarcodeDetector" in window;setTimeout(kodCam,50);return{t:"Čiarový kód",h:`${cam?`<div class="kodv"><video id="kvid" playsinline muted></video><i class="kodr"></i></div>`:""}
-  <div class="mu sm" id="kodm" style="text-align:center;margin:10px 0">${cam?"Namier kameru na čiarový kód na obale.":"Tento prehliadač nevie čítať kód z kamery – napíš číslo pod čiarovým kódom."}</div>
+ kod:p=>{const cam=p!="r"&&"BarcodeDetector" in window;setTimeout(kodCam,50);return{t:"Čiarový kód",h:`${cam?`<div class="kodv"><video id="kvid" playsinline muted></video><i class="kodr"></i></div>`:""}
+  <div class="mu sm" id="kodm" style="text-align:center;margin:10px 0">${cam?"Namier kameru na čiarový kód na obale.":p=="r"?"Napíš číslo pod čiarovým kódom.":"Tento prehliadač nevie čítať kód z kamery – napíš číslo pod čiarovým kódom."}</div>
   <div class="card"><div class="row" style="gap:6px"><input id="kodq" inputmode="numeric" placeholder="Číslo pod kódom, napr. 90453922" aria-label="Číslo čiarového kódu"><button class="btn" data-a="kodok">Hľadať</button></div></div>
   <p class="mu sm" style="text-align:center">Hľadá v našich produktoch, v produktoch od komunity a v databáze Open Food Facts.</p>`}},
  kodnew:c=>{const n=NP2||{kod:c};return{t:"Nový produkt",h:`<div class="card warn">Produkt s kódom <b>${esc(c)}</b> sme nenašli. Pridaj ho – uvidia ho všetci používatelia FORMA.</div>
@@ -69,7 +69,7 @@ Object.assign(VIEWS,{
   <button class="btn big" style="width:100%;margin-top:14px" data-a="kodsave">Pridať produkt</button>`}}
 });
 Object.assign(ACT,{
- kodOpen:()=>{S[tab].push({v:"kod",bt:curT});render("push")},           // tlačidlo vo výbere jedla
+ // kodOpen (tlačidlo vo výbere jedla) otvára panel s kamerou – kamera.js
  kodok:()=>kodFind(val("kodq")),
  kodfoto:()=>{kodRead();const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>kodImg(i.files[0]);i.click()},
  kodsave:async()=>{kodRead();const b={...NP2,by:DB.me.name||""};

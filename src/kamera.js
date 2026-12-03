@@ -1,0 +1,75 @@
+/* ============================================================
+   KAMERA ZDOLA – panel so živým obrazom kamery (podobne ako v Gemini)
+   Appka ostane vidno hore, kamera je v zaoblenom paneli dole:
+   ‹ zavrieť · veľké biele tlačidlo · vpravo ďalšia možnosť.
+   Dva režimy:
+   - "foto": spúšť odfotí jedlo → AI ho rozpozná (scanData v strava.js); vpravo výber z galérie
+   - "kod":  čiarový kód sa číta sám z obrazu; vpravo ručné zadanie čísla
+     Čítanie kódu: BarcodeDetector (Android Chrome), inak knižnica ZXing (iPhone Safari) –
+     src/vendor/zxing.js sa stiahne až pri prvom otvorení, aby appka štartovala rýchlo.
+   Panel nie je súčasťou render() – pri prekreslení appky ho len znova vložíme do .phone.
+   Načítava sa po kody.js (používa scanData, kodFind, scanFile, toast).
+   ============================================================ */
+let KAM=null; // {el, video, stream, mode, beh} – otvorená kamera
+const KOD_F=["ean_13","ean_8","upc_a","upc_e"];
+
+function kamOpen(mode){kamClose();
+ const kod=mode=="kod",el=document.createElement("div");el.className="kam";
+ el.innerHTML=`<div class="kamb" data-k="x"></div>
+  <div class="kamp" role="dialog" aria-label="${kod?"Čiarový kód":"Fotka jedla"}">
+   <video playsinline muted autoplay></video>${kod?'<i class="kamr"></i>':""}
+   <i class="kamg"></i><div class="kamm">${kod?"Namier na čiarový kód":"Odfoť jedlo – AI spočíta kalórie"}</div>
+   <button class="kamc kl" data-k="x" aria-label="Zavrieť">‹</button>
+   ${kod?"":'<button class="kams" data-k="s" aria-label="Odfotiť"></button>'}
+   <button class="kamc kr" data-k="m" aria-label="${kod?"Napísať číslo kódu":"Vybrať fotku z galérie"}">${kod?"123":"⋯"}</button>
+  </div>`;
+ el.onclick=e=>{const k=e.target.closest("[data-k]")?.dataset.k;
+  if(k=="x")kamClose();
+  else if(k=="s")kamFoto();
+  else if(k=="m"){kamClose();kod?(S[tab].push({v:"kod",p:"r",bt:curT}),render("push")):kamGaleria()}};
+ KAM={el,video:el.querySelector("video"),stream:null,mode,beh:true};
+ $(".phone")?.appendChild(el);kamStart(KAM)}
+
+function kamClose(){if(!KAM)return;KAM.beh=false;KAM.stream?.getTracks().forEach(t=>t.stop());KAM.el.remove();KAM=null}
+const kamMsg=t=>{const m=KAM?.el.querySelector(".kamm");if(m)m.textContent=t};
+
+// spustenie kamery (zadná); bez povolenia → foto: galéria, kód: ručné zadanie
+async function kamStart(K){
+ try{if(!navigator.mediaDevices?.getUserMedia)throw 0;
+  K.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});
+  if(KAM!=K)return K.stream.getTracks().forEach(t=>t.stop()); // medzitým zatvorené
+  K.video.srcObject=K.stream;await K.video.play().catch(()=>{})}
+ catch(e){if(KAM==K)kamMsg(K.mode=="kod"?"Kamera nie je povolená – ťukni na 123 a napíš číslo.":"Kamera nie je povolená – ťukni na ⋯ a vyber fotku.");return}
+ if(K.mode=="kod")kodCitaj(K)}
+
+/* foto: aktuálny obraz z kamery → max. 1024 px JPEG → AI */
+function kamFoto(){const v=KAM?.video;if(!v||!v.videoWidth)return toast("Kamera sa ešte spúšťa");
+ const s=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");
+ c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+ kamClose();scanData(c.toDataURL("image/jpeg",.82))}
+function kamGaleria(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>scanFile(i.files[0]);i.click()}
+
+/* kód: knižnicu ZXing načítame len raz a len keď treba */
+let zxP=null;
+const zxLoad=()=>zxP??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="src/vendor/zxing.js";s.onload=ok;s.onerror=()=>{zxP=null;no()};document.head.appendChild(s)});
+async function kodCitaj(K){let det=null,zx=null;
+ if("BarcodeDetector" in window)try{det=new BarcodeDetector({formats:KOD_F})}catch(e){}
+ if(!det){try{await zxLoad()}catch(e){return kamMsg("Čítačku kódov sa nepodarilo načítať – ťukni na 123.")}
+  const h=new Map(),F=ZXing.BarcodeFormat;h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  zx=new ZXing.MultiFormatReader();zx.setHints(h)}
+ const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
+ const krok=async()=>{if(!K.beh)return;const v=K.video;let kodx=null;
+  if(v.videoWidth){
+   if(det){try{kodx=(await det.detect(v))[0]?.rawValue}catch(e){}}
+   else{ // ZXing: stredný pás obrazu (tam je rámik), zmenšený na šírku max. 1000 px
+    const w=v.videoWidth,hh=v.videoHeight,s=Math.min(1,1000/w);c.width=Math.round(w*s);c.height=Math.round(hh*.5*s);
+    g.drawImage(v,0,hh*.25,w,hh*.5,0,0,c.width,c.height);
+    try{kodx=zx.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}}}
+  if(kodx&&K.beh){navigator.vibrate?.(60);kamClose();return kodFind(kodx)}
+  setTimeout(krok,det?250:120)};
+ krok()}
+
+// prekreslenie appky zmaže .phone → panel kamery vložíme do novej (video pokračuje)
+const render2=render;render=a=>{render2(a);if(KAM){$(".phone")?.appendChild(KAM.el);KAM.video.play().catch(()=>{})}};
+// tlačidlá v appke: fotoaparát v Strave a „Načítať čiarový kód“ vo výbere jedla
+Object.assign(ACT,{foto:()=>kamOpen("foto"),kodOpen:()=>kamOpen("kod")});

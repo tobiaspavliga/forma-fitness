@@ -57,9 +57,10 @@ const scanLine=x=>{const e=entry({...x.per,n:x.n},x.g);return `${e.k} kcal · B 
 // fotka → zmenšenie na max. 1024 px (JPEG) → server → zoznam jedál
 function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{const s=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
-  SCAN={img:c.toDataURL("image/jpeg",.82),st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()};
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);scanData(c.toDataURL("image/jpeg",.82))};
  img.onerror=()=>toast("Fotku sa nepodarilo načítať");img.src=u}
+// hotová fotka (JPEG ako dataURL – z galérie alebo z kamery v paneli, kamera.js) → obrazovka výsledku a AI
+function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Chyba servera");
@@ -115,8 +116,7 @@ Object.assign(ACT,{
  fgq:g=>{const i=$("#fg");if(i){i.value=g;i.dispatchEvent(new Event("input",{bubbles:true}))}},
  fadd:id=>{const f=getF(id),v=parseFloat((val("fg")||"0").replace(",","."));if(!(v>0))return toast("Zadaj množstvo");
   (DB.fm[ADDM]??=[]).push(entry(f,f.por?0:v,f.por?v:0));S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},
- /* fotoaparát: otvorí kameru telefónu (na počítači výber súboru) */
- foto:()=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>scanFile(i.files[0]);i.click()},
+ /* fotoaparát: panel s kamerou zdola – ACT.foto je v kamera.js */
  sre:()=>{SCAN.note=val("snote");render();analyze()},
  ssel:i=>{SCAN.items[i].sel=!SCAN.items[i].sel;render()},
  sadd:()=>{const m=val("smeal")||SCAN.meal,L=SCAN.items.filter(x=>x.sel&&x.g>0);if(!L.length)return toast("Vyber aspoň jedno jedlo");
