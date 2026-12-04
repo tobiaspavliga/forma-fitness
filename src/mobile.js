@@ -76,11 +76,14 @@ const SYN=[
  [/Ramená/,/press|tlak|arnold/i,{"Triceps":.5,"Horný hrudník":.25}],
  [/Ramená/,/rear|face pull|reverse|zadn|upright|shrug/i,{"Chrbát":.25}],
  [/Chrbát|Nohy/,/romanian|rumun|rdl|stiff|good morning/i,{"Nohy":.5,"Chrbát":.5,"Core":.25}], // zadná strana stehien + vzpriamovače
- [/Chrbát/,/deadlift|mŕtvy|rack pull/i,{"Nohy":1,"Core":.5}],
- [/Chrbát/,/row|pull|chin|zhyb|veslov|stiah|lat/i,{"Biceps":.5,"Ramená":.25}],
+ [/Chrbát/,/deadlift|mŕtvy|rack pull/i,{"Nohy":1,"Core":.5,"Predlaktia":.25}],
+ [/Chrbát/,/shrug|farmer/i,{"Predlaktia":.5}],
+ [/Chrbát/,/row|pull|chin|zhyb|veslov|stiah|lat/i,{"Biceps":.5,"Ramená":.25,"Predlaktia":.25}],
  [/Chrbát/,/hyperext|back ext|superman/i,{"Nohy":.5,"Core":.25}],
  [/Triceps/,/dip|close|bench|push|klik|tlak/i,{"Dolný hrudník":.5,"Ramená":.25}],
- [/Biceps/,/chin/i,{"Chrbát":.5}],
+ [/Biceps/,/chin/i,{"Chrbát":.5,"Predlaktia":.25}],
+ [/Biceps/,/hammer|kladiv|reverse|reverz|zottman/i,{"Predlaktia":.5}],
+ [/Biceps/,/./,{"Predlaktia":.25}],
  [/Nohy/,/squat|drep|lunge|výpad|split|step|press|hack|thrust|bridge|deadlift|mŕtvy/i,{"Core":.25}]];
 const zasah=x=>{const m=MU(x),r=SYN.find(([g,re])=>g.test(m)&&re.test(x));return{...(r?r[2]:{}),[m]:1}}; // {partia: podiel série}
 // pridá n sérií cviku x do súčtu g (hlavná partia celé, pomocné časť)
@@ -167,14 +170,14 @@ train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))
  const L={d:"✓ ODCVIČENÉ",s:"VYNECHANÉ",t:"DNES",f:dl.toUpperCase()}[st]; // stav dňa nad názvom tréningu
  const T={r:["Deň voľna.",""],d:[w+" odcvičený.","Skvelá práca. Cviky nájdeš nižšie."],s:[w+" vynechaný.","Tento tréning si preskočil."],t:[w+" je na rade.","Tvoj plánovaný tréning je pripravený, alebo trénuj niečo iné."],f:[w+" je naplánovaný.","Pripravený na "+dl]}[st];
  return{t:tx("train"),r:`<button class="btn" data-a="splOpen">Split</button>`,h:`<div class="wkn"><button class="ar" data-a="wk" data-i="-1" aria-label="Predošlý týždeň">‹</button><div class="ds">${strip}</div><button class="ar" data-a="wk" data-i="1" aria-label="Nasledujúci týždeň">›</button></div>
- <h2 style="font-size:30px;line-height:1.1">${T[0].replace(/^(\S+)/,'$1<span style="color:var(--ac)">')}</span></h2>${T[1]?`<p class="mu" style="margin:6px 0 16px">${T[1]}</p>`:`<div style="height:10px"></div>`}
+ <h2 style="font-size:30px;line-height:1.1">${T[0].replace(/^(\S+)/,'$1<span style="color:var(--ac)">')}</span></h2><div style="height:12px"></div>
  ${ex.length?`<div class="hero"><div class="hl"><div class="mu sm up">${L}</div><h2 class="hn">${esc(w)}</h2><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať tréning"}</button></div><div class="hf">${fbody(dayMap(w))}</div></div>`:`<div class="hero"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Deň voľna</h2><button class="btn big" data-a="free">${DB.wo?"Pokračovať":"Začať tréning"}</button></div><div class="hf">${fbody(hl([]))}</div></div>`}
  ${st!="d"?`<button class="btn g big chg" data-a="sheet" data-v="dplan" data-i="${isoOf(selDt)}">⇄ ${isT?"Zmeniť dnešný plán":"Zmeniť plán dňa"}</button>`:""}
- <div class="card" style="margin-top:14px"><div class="row"><b>Svaly tento týždeň</b><button class="exp" data-a="go" data-v="bodyfull" data-i="" aria-label="Zväčšiť">⤢</button></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div></div>
+ <div class="card" style="margin-top:14px;cursor:pointer" data-a="go" data-v="bodyfull" data-i=""><div class="row"><b>Svaly tento týždeň</b><span class="exp" aria-label="Analytika svalov">⤢</span></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div>${svSum(wg)}</div>
  <div class="lab">Rozpis · ${dl}</div><div class="grp">${ex.map(x=>row("go","exercise",x,x,MU(x),st=="f"?"›":(n=>n+(n==1?" séria":n>1&&n<5?" série":" sérií")+" ›")(isT?(DB.log[x]||[]).length:DB.wks[isoOf(selDt)]?.[x]||0))).join("")||'<div class="rw mu">Deň voľna – regenerácia je súčasť tréningu.</div>'}${ex.length?row("libOpen","day",w,"Pridať cvik","","＋"):""}</div>
  <div class="lab">Kalendár</div><div class="card"><div class="cal">${cells}</div><div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span><span><i class="dot" style="background:var(--today)"></i>Dnes</span></div></div>`}},
 /* detail svalov: len väčšia postava (bez legendy a čísel) */
-bodyfull:()=>({t:"Svaly tento týždeň",h:`<div class="card" style="text-align:center">${body(wk(weekSets()),"100%")}</div>`}),
+/* bodyfull = analytika svalov (src/svaly-analytika.js) */
 exercise:x=>{const L=DB.log[x]||[],last=L.at(-1)||[60,8];return{t:x,h:`${cvHTML(x)}<div class="lab">Zapísať sériu</div><div class="card"><b>Série</b>${L.map((s,j)=>`<div class="set"><span class="mu">${j+1}</span><span>${wt(s[0])}</span><span>${s[1]}×</span><span style="color:var(--ac)">${j&&s[0]>L[j-1][0]?"▲":""}</span></div>`).join("")||'<div class="mu sm" style="margin-top:6px">Zatiaľ žiadna séria.</div>'}<div class="row" style="gap:6px;margin-top:10px"><input type="number" step=".5" id="kg" value="${last[0]}" aria-label="kg"><input type="number" id="rp" value="${last[1]}" aria-label="opakovania"><button class="btn" data-a="setadd" data-i="${esc(x)}">Zapísať</button></div></div><div class="card"><b>Smart oddych</b><div class="row" style="gap:8px;margin:8px 0"><div><div class="mu sm">Tep pod (BPM)</div><input id="thr" type="number" value="${R.thr}"></div><div><div class="mu sm">Max. (s)</div><input id="mx" type="number" value="${R.max}"></div></div><div id="rest">${restHTML()}</div></div>`}},
 /* ===== 3) STRAVA: kruh · makrá · voda · aktivita + hodinky ===== */
 food:()=>{/* percentá makier majú 3 pevné farby podľa pc3(), pruh zelená → oranžová → červená podľa pc() */const N=[["Bielkoviny","p",DB.goal.p],["Sacharidy","s",DB.goal.c],["Tuky","f",DB.goal.f],["Vláknina","fi",DB.g2.fi],["Cukor","su",DB.g2.su],["Soľ","sa",DB.g2.sa]],wp=Math.round(DB.water/DB.waterGoal*100),wc=pc(wp);
