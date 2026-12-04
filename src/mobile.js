@@ -113,16 +113,21 @@ const sw=(k,on)=>`<button class="sw ${on?"on":""}" role="switch" aria-checked="$
    vidí majiteľ v dashboarde). Vstupy za hotovosť a jednorazové vstupy sa nerátajú. Farba karty plynule od
    zelenej (voľno) cez oranžovú po červenú (plno) – bez percent. Najlepší čas = hodina s najnižšou obvyklou
    obsadenosťou do konca dňa podľa priemeru z databázy (DB.hourly pre hodiny DB.hours). */
+// skutočné fitko z portálu FORMA (src/portal-link.js): on = prepojené, n = názov, prof = máme históriu vstupov pre graf
+DB.fit={on:false,n:"",prof:false};
 const occP=()=>Math.min(1,DB.occ/DB.cap),occCol=(a=1)=>`hsl(${Math.round(130*(1-occP()))} 72% 46% / ${a})`;
 const occTxt=()=>{const p=occP();return p<.45?["Voľno","ideálny čas na tréning"]:p<.7?["Stredne plno",""]:["Plno","ak môžeš, príď radšej neskôr"]};
 const bestHour=()=>{const h=new Date().getHours();let b=-1;DB.hours.forEach((x,i)=>{if(+x>h&&(b<0||DB.hourly[i]<DB.hourly[b]))b=i});return b};
 const occStyle=()=>`border-color:${occCol(.55)};background:linear-gradient(135deg,${occCol(.16)},transparent 70%),var(--card)`;
-const occHTML=()=>{const[t,s]=occTxt(),h=new Date().getHours(),b=bestHour(),m=Math.max(...DB.hourly);
- return `<div class="row"><b>Obsadenosť fitka</b><span class="live" style="color:${occCol()}">● naživo</span></div>
- <div class="occb"><b style="color:${occCol()}">${DB.occ}</b><div><b>${t}</b><div class="mu sm">${DB.occ==1?"človek":DB.occ<5?"ľudia":"ľudí"} vo fitku${s?" · "+s:""}</div></div></div>
- <div class="occh" aria-hidden="true">${DB.hourly.map((v,i)=>`<i class="${+DB.hours[i]==h?"now":""} ${i==b?"best":""}" style="height:${Math.round(v/m*100)}%"></i>`).join("")}</div>
+const occHTML=()=>{const[t,s]=occTxt(),h=new Date().getHours(),b=bestHour(),m=Math.max(1,...DB.hourly);
+ return `<div class="row"><b>Obsadenosť · ${esc(DB.fit.n)}</b><span class="live" style="color:${occCol()}">● naživo</span></div>
+ <div class="occb"><b style="color:${occCol()}">${DB.occ}</b><div><b>${t}</b><div class="mu sm">${DB.occ==1?"človek":DB.occ>1&&DB.occ<5?"ľudia":"ľudí"} vo fitku${s?" · "+s:""}</div></div></div>
+ ${DB.fit.prof?`<div class="occh" aria-hidden="true">${DB.hourly.map((v,i)=>`<i class="${+DB.hours[i]==h?"now":""} ${i==b?"best":""}" style="height:${Math.round(v/m*100)}%"></i>`).join("")}</div>
  <div class="occl">${DB.hours.map((x,i)=>+x==h?`<span class="now">teraz</span>`:`<span>${i%3==0&&Math.abs(+x-h)>1?x+":00":""}</span>`).join("")}</div>
- <div class="sm" style="margin-top:10px">${b>=0?`⭐ Najlepšie dnes: <b>${DB.hours[b]}:00 – ${+DB.hours[b]+1}:00</b> <span class="mu">· zvyčajne najmenej ľudí</span>`:`Dnes už je neskoro – zajtra býva najvoľnejšie o <b>${DB.hours[DB.hourly.indexOf(Math.min(...DB.hourly))]}:00</b>.`}</div>`};
+ <div class="sm" style="margin-top:10px">${b>=0?`⭐ Najlepšie dnes: <b>${DB.hours[b]}:00 – ${+DB.hours[b]+1}:00</b> <span class="mu">· zvyčajne najmenej ľudí</span>`:`Dnes už je neskoro – zajtra býva najvoľnejšie o <b>${DB.hours[DB.hourly.indexOf(Math.min(...DB.hourly))]}:00</b>.`}</div>`:`<div class="mu sm" style="margin-top:8px">Graf obvyklej obsadenosti sa ukáže, keď sa nazbierajú vstupy za pár týždňov.</div>`}`};
+// fitko ešte nie je prepojené s FORMA → žiadne vymyslené čísla, len vysvetlenie
+const fitOff=()=>`<div class="card"><div class="row"><b>Tvoje fitko</b><span class="pill no">Nepripojené</span></div>
+ <p class="mu sm" style="margin:8px 0 0;line-height:1.5">Tvoje fitko zatiaľ nie je pripojené k FORMA. Keď ho majiteľ zaregistruje v portáli FORMA, uvidíš tu svoju permanentku, kúpiš ju priamo v appke, vstúpiš cez turniket a uvidíš naživo, koľko ľudí práve cvičí.</p></div>`;
 const restHTML=()=>R.on?`<div class="timer">${fmt(R.t)}</div><div class="bar"><b style="width:${Math.max(0,Math.min(100,(150-HR.v)/(150-R.thr)*100))}%"></b></div><div class="mu sm" style="margin:8px 0">Oddych, kým tep klesne pod ${R.thr} BPM (teraz ${Math.round(HR.v)}) alebo uplynie ${R.max} s.</div><button class="btn g" data-a="skip">Preskočiť</button>`:`<div class="mu sm">Po zapísaní série sa spustí smart oddych podľa tepu z hodiniek.</div>`;
 const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="set" style="grid-template-columns:1fr auto"><span>${p[0]}<span class="mu sm"> · +${p[2]} dní</span></span><button class="btn" data-a="plan" data-i="${i}">${p[1]} €</button></div>`).join("")}<div class="mu sm" style="margin-top:8px">Platba: ${payLabel()} · <button class="lnk2" data-a="go" data-v="cards" data-i="">zmeniť</button></div></div>`;
 /* kalórie: v strede koláčový graf – koľko máme zjesť (cieľ + aktivita), v ňom zjedené a percento;
@@ -148,10 +153,10 @@ const VIEWS={
 /* ===== 1) DOMOV: permanentka · rýchly vstup · Gym sociál ===== */
 /* warn = permanentka končí o menej ako 5 dní alebo už skončila → červená karta s výkričníkom */
 home:()=>{const l=left(),warn=l<5,no=DB.me.plan=="Bez permanentky"; // no = nový používateľ, ešte nič nekúpil
- return{t:tx("home"),h:`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}Permanentka</b><span class="pill ${l>0&&!warn?"ok":"no"}">${no?"Žiadna":l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div>
+ return{t:tx("home"),h:`${DB.fit.on?`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}Permanentka</b><span class="pill ${l>0&&!warn?"ok":"no"}">${no?"Žiadna":l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div>
  <div class="row" style="margin-top:8px"><div><h2>${esc(DB.me.plan)}</h2><div class="sm ${warn?"bad":"mu"}">${no?"Zatiaľ nemáš permanentku – kúp si ju tu v appke.":`Platí do ${new Date(DB.me.until).toLocaleDateString("sk-SK")}${l>0?` · ešte ${l} ${l==1?"deň":l<5?"dni":"dní"}`:""}`}</div></div><button class="btn pillb" data-a="renew">${buy?"Skryť":"Kúpiť"}</button></div>${buy?buyHTML():""}</div>
  <div class="card"><div class="row" style="gap:14px;align-items:stretch"><button class="qrb" data-a="sheet" data-v="qr" data-i="" aria-label="Zväčšiť QR kód">${qr(DB.me.code).replace('width="190" height="190"','width="120" height="120"')}<span class="qrx"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M10 21H3v-7M21 3l-7 7M3 21l7-7"/></svg></span></button><div style="flex:1;display:flex;flex-direction:column;justify-content:space-between"><b>Rýchly vstup</b><button class="btn" data-a="nfc" style="width:100%">Vstúpiť (NFC)</button></div></div></div>
- <div class="card occ" id="occ" style="${occStyle()}">${occHTML()}</div>
+ <div class="card occ" id="occ" style="${occStyle()}">${occHTML()}</div>`:fitOff()}
  <div class="sech"><h2>Gym sociál</h2>${inboxBtn()}</div>${stories()}${feedHTML()}`}},
 /* Gym sociál (príbehy, príspevky, profily, správy) je v src/social.js */
 /* ===== 2) TRÉNINGY: horizontálne dni · svalová mapa · rozpis · kalendár ===== */
@@ -212,7 +217,7 @@ function tick(){HR.dur++;
  if(R.on){R.t++;HR.v=Math.max(62,HR.v-(1+Math.random()*3.2));if(HR.v<R.thr||R.t>=R.max){const lo=HR.v<R.thr;R.on=false;toast(lo?`Tep ${Math.round(HR.v)} BPM – môžeš na ďalšiu sériu`:"Limit oddychu uplynul – ďalšia séria",true)}}
  else HR.v=Math.min(150,Math.max(118,HR.v+(Math.random()-.5)*5));
  HR.kc+=HR.v*.0012;setT("rest",restHTML(),1);setT("ringb",calorieHTML(),1);setT("burnT","+"+burn()+" kcal");setT("burnT2","+"+burn()+" kcal");setT("kcT",Math.round(HR.kc));
- const o=$("#occ");if(o){DB.occ=Math.max(5,Math.min(DB.cap,DB.occ+Math.round((Math.random()-.5)*2)));o.style.cssText=occStyle();o.innerHTML=occHTML()}}
+}
 /* ---------- akcie ---------- */
 const num=id=>parseFloat(document.getElementById(id)?.value)||0,val=id=>(document.getElementById(id)?.value||"").trim(),popN=n=>{S[tab].length-=n;render("pop")};
 const ACT={
@@ -226,8 +231,9 @@ const ACT={
  acta:()=>{const n=val("an"),k=num("ak");if(n&&k>0){DB.act.push({n,k});render()}},dela:s=>{DB.act.splice(s,1);render()},
  tg:s=>{if(s=="watch"){ST.watch=!ST.watch;if(ST.watch)toast("Hodinky sú zatiaľ ukážka – tep a kalórie sú simulované. Skutočné spojenie (Apple Zdravie) príde v natívnej appke.")}else{const k=s.split(":")[1];ST.n[k]=!ST.n[k]}render()},
  set:s=>{const[k,v]=s.split(":");ST[k]=v;if(k=="theme")document.documentElement.dataset.theme=v=="Svetlý"?"light":"dark";render()},
- nfc:()=>{if(left()<=0){buy=true;render();return toast(DB.me.plan=="Bez permanentky"?"Nemáš permanentku – turniket ťa nepustí. Kúp si ju tu v appke.":"Permanentka je expirovaná – turniket ťa nepustí. Najprv si ju predĺž.")}
-  if(!DB.me.gym)DB.occ++;DB.me.gym=true;toast("Turniket otvorený – vitaj, "+DB.me.name+"!");soc("profil",{...prof(),vstup:true})},renew:()=>{buy=!buy;render()}, // vstup: ostatní uvidia zelenú bodku „vo fitku“
+ nfc:()=>{if(!DB.fit.on)return toast("Tvoje fitko ešte nie je pripojené k FORMA – vstup cez appku zatiaľ nejde.");
+  if(left()<=0){buy=true;render();return toast(DB.me.plan=="Bez permanentky"?"Nemáš permanentku – turniket ťa nepustí. Kúp si ju tu v appke.":"Permanentka je expirovaná – turniket ťa nepustí. Najprv si ju predĺž.")}
+  DB.me.gym=true;toast("Turniket otvorený – vitaj, "+DB.me.name+"!");soc("profil",{...prof(),vstup:true})},renew:()=>{buy=!buy;render()}, // vstup: ostatní uvidia zelenú bodku „vo fitku“
  plan:s=>{const p=PRICES[s],b=new Date(Math.max(new Date(DB.me.until),TD));b.setDate(b.getDate()+p[2]);const u=b.toISOString().slice(0,10);Object.assign(DB.me,{until:u,plan:p[0]});Object.assign(DB.members[0],{1:p[0],2:u,3:true});DB.tx.unshift([DB.members[0][0],p[0],p[1],ISO]);buy=false;render();toast("Zakúpené: "+p[0]+" – zapísané aj v dashboarde majiteľa")},
  take:s=>{DB.supps[s].done=!DB.supps[s].done;render()},
  mfold:m=>{(ST.mo??={})[m]=!ST.mo[m];render()}, // šípka pri jedle dňa: skryť / ukázať zjedené

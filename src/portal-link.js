@@ -15,13 +15,16 @@ const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"applicat
 
 /* cenník, obsadenosť a oznam z portálu (pri štarte a potom každú minútu) */
 async function portalSync(){
- try{const d=await papi("/api/app/fitko"+(GYM?"?gym="+encodeURIComponent(GYM):""));if(!d.cennik)return;
+ try{const d=await papi("/api/app/fitko"+(GYM?"?gym="+encodeURIComponent(GYM):""));
+  if(!d.cennik){if(DB.fit.on){DB.fit.on=false;if(mode=="app")render()}return} // fitko nie je v portáli (404)
+  const z0=!DB.fit.on;Object.assign(DB.fit,{on:true,n:d.nazov||"Fitko",prof:Array.isArray(d.hodiny)});
+  if(d.hodiny){DB.hours.length=0;DB.hourly.length=0;for(let h=6;h<22;h++){DB.hours.push(String(h));DB.hourly.push(d.hodiny[h])}} // obvyklá obsadenosť 6:00 – 21:00
   const novy=d.cennik.map(p=>[p.n,p.cena,p.dni]),zmena=JSON.stringify(novy)!=JSON.stringify(PRICES);
   PRICES.length=0;PRICES.push(...novy);PLAN_ID.length=0;PLAN_ID.push(...d.cennik.map(p=>p.id)); // PRICES je const – meníme obsah
   if(typeof d.obsadenost=="number"){DB.occ=d.obsadenost;DB.cap=d.kapacita||DB.cap}
   if(d.oznam&&ST.oznam!=d.oznam.id){ST.oznam=d.oznam.id;toast("📣 "+d.nazov+": "+d.oznam.n)}
   const oz=JSON.stringify(d.oznamy||[])!=JSON.stringify(DB.oznamy);if(oz){DB.oznamy.length=0;DB.oznamy.push(...(d.oznamy||[]))}
-  if((zmena||oz&&tab=="home")&&mode=="app")render()}
+  if((zmena||z0||tab=="home")&&mode=="app")render()}
  catch(e){} // server nebeží → appka ostane pri vlastnom cenníku
 }
 portalSync();setInterval(portalSync,60000);

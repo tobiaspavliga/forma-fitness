@@ -32,7 +32,7 @@ Object.assign(VIEWS,{
  prof:()=>{const A=ST.auth,c=defCard(),l=left();return{t:tx("prof"),h:
   sec("Účet a platby",
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:'<span class="pill no">Neprihlásený</span>')+
-   srow("plan",IC.ticket,"Permanentka",DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
+   srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k FORMA":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Tréning a strava",
    srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, voda, kofeín")+
@@ -52,7 +52,8 @@ Object.assign(VIEWS,{
  /* účet (prihlásenie, heslo, profilovka, zmazanie) je v src/ucet.js */
 
  /* permanentka: stav + ponuka na kúpu */
- plan:()=>{const l=left(),warn=l<5;return{t:"Permanentka",h:`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}${esc(DB.me.plan)}</b><span class="pill ${warn?"no":"ok"}">${l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div><div class="sm ${warn?"bad":"mu"}" style="margin-top:6px">Platí do ${dmy(DB.me.until)}${l>0?` · ešte ${l} dní`:""}</div></div>
+ plan:()=>{if(!DB.fit.on)return{t:"Permanentka",h:fitOff()}; // bez prepojeného fitka nič vymyslené
+ const l=left(),warn=l<5;return{t:"Permanentka",h:`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}${esc(DB.me.plan)}</b><span class="pill ${warn?"no":"ok"}">${l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div><div class="sm ${warn?"bad":"mu"}" style="margin-top:6px">Platí do ${dmy(DB.me.until)}${l>0?` · ešte ${l} dní`:""}</div></div>
   <div class="lab">Kúpiť alebo predĺžiť</div><div class="card">${buyHTML()}</div><p class="mu sm snote">Nová permanentka sa pripočíta ku koncu aktuálnej.</p>`}},
 
  /* platobné karty */
@@ -96,7 +97,7 @@ Object.assign(ACT,{
  cdef:s=>{DB.cards.forEach(c=>c.def=c.id==s);render()},
  cdel:s=>{if(!confirm("Odstrániť túto kartu?"))return;DB.cards=DB.cards.filter(c=>c.id!=s);if(DB.cards.length&&!DB.cards.some(c=>c.def))DB.cards[0].def=true;render()},
  // kúpa permanentky: bez karty (alebo Google/Apple Pay) to nepôjde
- plan:s=>{const c=defCard();if(!c&&!ST.wallet){buy=false;toast("Najprv pridaj platobnú kartu");S[tab].push({v:"cards",p:"",bt:curT});return render("push")}
+ plan:s=>{if(!DB.fit.on)return toast("Tvoje fitko ešte nie je pripojené k FORMA – permanentku zatiaľ kúpiš len na recepcii.");const c=defCard();if(!c&&!ST.wallet){buy=false;toast("Najprv pridaj platobnú kartu");S[tab].push({v:"cards",p:"",bt:curT});return render("push")}
   plan0(s);toast(`Zaplatené ${PRICES[s][1]} € · ${payLabel()} – ${PRICES[s][0]}`)}});  // Pomoc, Podmienky, Zásady: src/info.js
 /* formátovanie čísla karty (po 4) a dátumu MM/RR počas písania */
 root.addEventListener("input",e=>{const t=e.target;

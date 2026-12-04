@@ -7,7 +7,9 @@
    Načíta sa po native.js (KEY, load) a pred main.js (prvé vykreslenie).
    ============================================================ */
 // nová inštalácia → najprv úvod (kým nie je hotový, sociál nič neposiela); ?demo v adrese = rovno ukážkové údaje (prezentácia)
-window.ONB=!localStorage.getItem(KEY)&&!/[?&]demo\b/.test(location.search);
+// staršia verzia appky (uložené dáta bez DB.demo) = ukážkové údaje → úvod ukážeme aj jej, s možnosťou dáta ponechať
+const STARE=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return !!d&&d.DB?.demo===undefined}catch(e){return false}})();
+window.ONB=(!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search);
 if(window.ONB){S.home.length=0;S.home.push({v:"vitaj"});document.documentElement.classList.add("onb")}
 
 const sel=(id,L,v)=>`<select id="${id}" style="flex:1">${L.map((x,i)=>`<option value="${i}" ${i==v?"selected":""}>${x}</option>`).join("")}</select>`;
@@ -24,7 +26,7 @@ VIEWS.vitaj=()=>({t:"Vitaj vo FORMA",nohd:1,h:`<div style="text-align:center;mar
   ${fld("Chcem",sel("ob_c",["Schudnúť","Udržať váhu","Nabrať svaly"],2))}
   ${fld("Trénujem",sel("ob_t",["1–2× týždenne","3–4× týždenne","5× a viac"],1))}</div>
  <button class="btn big" style="width:100%;margin-top:16px" data-a="vitaj">Začať</button>
- <button class="lnk2" style="display:block;margin:16px auto;text-decoration:underline" data-a="vitajDemo">Pozrieť si appku s ukážkovými údajmi</button>`});
+ <button class="lnk2" style="display:block;margin:16px auto;text-decoration:underline" data-a="vitajDemo">${STARE?"Ponechať doterajšie údaje v telefóne":"Pozrieť si appku s ukážkovými údajmi"}</button>`});
 
 Object.assign(ACT,{
  vitaj:()=>{const n=val("ob_n").trim(),a=num("ob_a"),h=num("ob_h"),w=num("ob_w"),z=val("ob_s")=="1",c=+val("ob_c"),t=+val("ob_t");
@@ -47,5 +49,5 @@ Object.assign(ACT,{
   DB.freq.fill(0);DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});
   DB.demo=false;DB.od=ISO;ST.watch=false;ST.wallet=false;
   vitajKoniec();toast(`Hotovo, ${n}! Denný cieľ: ${kcal} kcal · ${p} g bielkovín · ${DB.waterGoal} ml vody`)},
- vitajDemo:()=>{DB.demo=true;vitajKoniec();toast("Ukážkové údaje – vlastné si nastavíš v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne")}});
+ vitajDemo:()=>{DB.demo=true;vitajKoniec();if(!STARE)toast("Ukážkové údaje – vlastné si nastavíš v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne")}});
 function vitajKoniec(){window.ONB=false;document.documentElement.classList.remove("onb");S.home.length=0;S.home.push({v:"home"});tab="home";render();socStart()}

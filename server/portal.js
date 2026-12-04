@@ -157,6 +157,17 @@ function predaj(g, c, p, { kanal, platba, zlava = 0 }) {
   g.tx.push(t); return t;
 }
 // kto je práve vo fitku: otvorený vstup, ktorý ešte nepresiahol plánovanú dĺžku (k minút, inak 2 h)
+// obvyklá obsadenosť po hodinách (o hh:30) pre dnešný deň v týždni – priemer za posledných 8 týždňov → graf v appke
+function profilDna(g) {
+  const now = Date.now(), wd = new Date().getDay(), H = Array(24).fill(0), dni = new Set(), dnes = iso(now);
+  for (const v of g.vstupy) {
+    if (v.i < now - 56 * DEN) continue;
+    const d = new Date(v.i); if (d.getDay() !== wd || iso(v.i) === dnes) continue;
+    dni.add(iso(v.i)); const k = v.o || v.i + (v.k || 120) * 6e4;
+    for (let h = 0; h < 24; h++) { const t = new Date(d); t.setHours(h, 30, 0, 0); if (v.i <= +t && k > +t) H[h]++; }
+  }
+  return dni.size ? H.map(x => Math.round(x / dni.size)) : null; // bez histórie vstupov graf nie je
+}
 function vnutri(g, now = Date.now()) {
   const L = [];
   for (let i = g.vstupy.length - 1; i >= 0; i--) {
@@ -466,7 +477,7 @@ async function handle(req, res, url) {
     /* ----- appka cvičenca ----- */
     if (p === "/api/app/fitko") {
       const g = appFitko(url.searchParams.get("gym")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
-      json(res, 200, { nazov: g.nazov, kod: g.kod, kapacita: g.kapacita, obsadenost: vnutri(g).length,
+      json(res, 200, { nazov: g.nazov, kod: g.kod, kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g),
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
         oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
         oznamy: FIRMA.oznamyApp(g) }); // oznamy z portálu → banner na Domove v appke
