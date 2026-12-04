@@ -202,20 +202,30 @@ html.native:not(.full) .phone{flex:none;zoom:1;transform:scale(var(--ph-s,1))}
 /* --- vzhľad iPhonu 17 Pro (len rám ?app na počítači, trieda ram z fit()) ---
    Bezpečné okraje ako na skutočnom telefóne: hore 62 bodov (status bar + Dynamic Island), dole 34 (čiara).
    Čierny okraj displeja a hliníkový rám = tiene okolo .phone (box-shadow sa cez overflow neoreže). */
-html.ram{--sat:62px;--sab:34px;--ph-ram:#c8682f} /* farba rámu: Cosmic Orange (Deep Blue #2d3a52, Silver #d9d9d6) */
-html.ram .phone{border:0;box-shadow:0 0 0 11px #050505,0 0 0 12px #2a2a2a,0 0 0 15px var(--ph-ram),0 0 0 16px rgba(0,0,0,.35),0 40px 90px rgba(0,0,0,.55)}
-/* Dynamic Island: čierna kapsula 126×37 bodov, 11 bodov od vrchu */
-html.ram .phone::before{content:"";position:absolute;top:11px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000;z-index:1000;pointer-events:none}
+/* farba rámu: Silver – kartáčovaný hliník (Cosmic Orange: #c8682f, Deep Blue: #2d3a52 ako --ph-ram) */
+html.ram{--sat:62px;--sab:34px;--ph-ram:#b9bcc0;
+ --ph-kov:linear-gradient(135deg,#cfd2d5 0%,#8e9297 16%,#b4b7bb 32%,#74787d 50%,#a9adb1 66%,#7e8287 82%,#c2c5c8 100%)}
+/* displej: čierny okraj skla 11 bodov + tenká tmavá hrana; kovový rám je #root::before za telefónom */
+html.ram .phone{border:0;box-shadow:0 0 0 11px #050505,0 0 0 12px #2c2d2f}
+/* hliníkový rám 20 bodov okolo displeja (402+40 × 874+40; z toho 12 zakryje čierny okraj skla), zaoblený rovnako ako telefón, s odleskom kovu a tieňom */
+html.ram #root::before{content:"";position:fixed;left:50%;top:50%;width:442px;height:914px;margin:-457px 0 0 -221px;border-radius:75px;transform:scale(var(--ph-s,1));pointer-events:none;
+ background:var(--ph-kov);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 0 3px rgba(0,0,0,.18),0 40px 90px rgba(0,0,0,.55),0 0 0 1px #6f7277}
+/* Dynamic Island: čierna kapsula 126×37 bodov, 11 bodov od vrchu; vpravo šošovka prednej kamery (tmavomodrý odlesk),
+   jemný obrys, aby bol ostrov vidieť aj na čiernom pozadí appky */
+html.ram .phone::before{content:"";position:absolute;top:11px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:20px;z-index:1000;pointer-events:none;
+ background:radial-gradient(circle at 103px 18.5px,#3b5a86 0 1.2px,#16233a 2.2px,#0b111c 5px,#050608 6.5px,transparent 7.2px),#000;
+ box-shadow:0 0 0 1px rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.03)}
 /* status bar: čas vľavo, signál + Wi-Fi + batéria vpravo (vlastné SVG ikony), farba podľa režimu */
-html.ram .phone::after{content:"9:41";position:absolute;top:0;left:0;right:0;height:59px;padding-left:51px;box-sizing:border-box;
- font:600 17px/59px -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.3px;color:var(--tx);z-index:1000;pointer-events:none;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='13' fill='%23fff' stroke='%23fff'%3E%3Cg stroke='none'%3E%3Crect y='8' width='3' height='4.5' rx='1'/%3E%3Crect x='4.5' y='6' width='3' height='6.5' rx='1'/%3E%3Crect x='9' y='3.5' width='3' height='9' rx='1'/%3E%3Crect x='13.5' y='1' width='3' height='11.5' rx='1'/%3E%3C/g%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M23.3 4.8a9.5 9.5 0 0 1 13.4 0'/%3E%3Cpath d='M25.8 7.3a6 6 0 0 1 8.4 0'/%3E%3C/g%3E%3Ccircle cx='30' cy='10.4' r='1.6' stroke='none'/%3E%3Crect x='44.5' y='.5' width='24' height='12' rx='3.8' fill='none' stroke-opacity='.4'/%3E%3Crect x='46.5' y='2.5' width='20' height='8' rx='2' stroke='none'/%3E%3Cpath d='M70 4.5v4a2 2 0 0 0 0-4z' stroke='none' fill-opacity='.4'/%3E%3C/svg%3E") right 26px top 23px/72px 13px no-repeat}
-html.ram[data-theme=light] .phone::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='13' fill='%23000' stroke='%23000'%3E%3Cg stroke='none'%3E%3Crect y='8' width='3' height='4.5' rx='1'/%3E%3Crect x='4.5' y='6' width='3' height='6.5' rx='1'/%3E%3Crect x='9' y='3.5' width='3' height='9' rx='1'/%3E%3Crect x='13.5' y='1' width='3' height='11.5' rx='1'/%3E%3C/g%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M23.3 4.8a9.5 9.5 0 0 1 13.4 0'/%3E%3Cpath d='M25.8 7.3a6 6 0 0 1 8.4 0'/%3E%3C/g%3E%3Ccircle cx='30' cy='10.4' r='1.6' stroke='none'/%3E%3Crect x='44.5' y='.5' width='24' height='12' rx='3.8' fill='none' stroke-opacity='.4'/%3E%3Crect x='46.5' y='2.5' width='20' height='8' rx='2' stroke='none'/%3E%3Cpath d='M70 4.5v4a2 2 0 0 0 0-4z' stroke='none' fill-opacity='.4'/%3E%3C/svg%3E")}
+html.ram .phone::after{content:var(--cas,"9:41");position:absolute;top:0;left:0;width:150px;height:59px;text-align:center;padding-left:6px;box-sizing:border-box;
+ font:600 17px/59px -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.2px;color:var(--tx);z-index:1000;pointer-events:none}
+/* signál, 5G a batéria s percentami (SVG z native.js v --sbi) – maska vyfarbená farbou textu; nad celou appkou ako na iPhone */
+html.ram body::after{content:"";position:fixed;left:50%;top:50%;width:402px;height:874px;margin:-437px 0 0 -201px;transform:scale(var(--ph-s,1));pointer-events:none;z-index:1001;
+ background:var(--tx);-webkit-mask:var(--sbi) no-repeat right 27px top 22px/74px 14px;mask:var(--sbi) no-repeat right 27px top 22px/74px 14px}
 /* čiara dole (home indicator) 139×5 bodov */
 html.ram .pg::after{content:"";position:absolute;left:50%;bottom:8px;width:139px;height:5px;margin-left:-70px;border-radius:3px;background:var(--tx);z-index:1000;pointer-events:none}
 /* bočné tlačidlá: vľavo Action + hlasitosť, vpravo bočné tlačidlo + Camera Control (pás za telefónom, rovnako zmenšený) */
-html.ram body::before{content:"";position:fixed;left:50%;top:50%;width:440px;height:874px;margin:-437px 0 0 -220px;transform:scale(var(--ph-s,1));pointer-events:none;
- background:linear-gradient(var(--ph-ram),var(--ph-ram)) 0 190px/4px 34px,linear-gradient(var(--ph-ram),var(--ph-ram)) 0 250px/4px 62px,linear-gradient(var(--ph-ram),var(--ph-ram)) 0 325px/4px 62px,linear-gradient(var(--ph-ram),var(--ph-ram)) 436px 280px/4px 100px,linear-gradient(var(--ph-ram),var(--ph-ram)) 436px 560px/4px 68px;background-repeat:no-repeat;filter:brightness(.8)}
+html.ram body::before{content:"";position:fixed;left:50%;top:50%;width:450px;height:874px;margin:-437px 0 0 -225px;transform:scale(var(--ph-s,1));pointer-events:none;
+ background:linear-gradient(90deg,#8d9095,#d3d5d8) 0 190px/5px 34px,linear-gradient(90deg,#8d9095,#d3d5d8) 0 250px/5px 62px,linear-gradient(90deg,#8d9095,#d3d5d8) 0 325px/5px 62px,linear-gradient(90deg,#d3d5d8,#8d9095) 445px 280px/5px 100px,linear-gradient(90deg,#d3d5d8,#8d9095) 445px 560px/5px 68px;background-repeat:no-repeat;filter:brightness(.88)}
 html.native .scr{scrollbar-width:none}html.native .scr::-webkit-scrollbar{display:none} /* ako na iPhone – bez posuvníka */
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.native input,html.native textarea{-webkit-user-select:text;user-select:text}

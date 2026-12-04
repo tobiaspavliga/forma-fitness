@@ -13,6 +13,11 @@ const fs = require("fs"), path = require("path");
 const SUBOR = path.join(__dirname, "data", "jedlo-opravy.json");
 let OPRAVY = [];
 try { OPRAVY = JSON.parse(fs.readFileSync(SUBOR, "utf8")); } catch (e) {} // súbor ešte nemusí existovať
+// skúsenosti z testu na fotkách so známou odpoveďou (scripts/ai-test.js) – sú na GitHube, platia vždy
+let SKUSENOSTI = [];
+// ai-skusenosti.json = ručne overené z 1. kola, ai-skusenosti-test.json = opakované chyby z veľkého testu (1000 fotiek)
+for (const f of ["ai-skusenosti.json", "ai-skusenosti-test.json"])
+  try { SKUSENOSTI.push(...JSON.parse(fs.readFileSync(path.join(__dirname, f), "utf8"))); } catch (e) {}
 
 // skontroluje a orezá jednu opravu (z appky môže prísť čokoľvek)
 const txt = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -34,13 +39,13 @@ function uloz(o) {
 // všetky opravy = server + tie, ktoré poslal telefón (jeho vlastné)
 const vsetky = moje => [...OPRAVY, ...(Array.isArray(moje) ? moje.slice(-60).map(cista).filter(Boolean) : [])];
 
-// text pre AI: časté zámeny jedál (aspoň 1×, zoradené podľa počtu), najviac 25 riadkov
+// text pre AI: časté zámeny jedál (skúsenosti z testu + opravy používateľov, podľa počtu), najviac 60 riadkov
 function poucenie(moje) {
   const N = {};
-  for (const o of vsetky(moje)) if (o.ai !== o.ok) { const k = o.ai + "→" + o.ok; N[k] = (N[k] || 0) + 1; }
-  const L = Object.entries(N).sort((a, b) => b[1] - a[1]).slice(0, 25);
+  for (const o of [...SKUSENOSTI, ...vsetky(moje)]) if (o.ai !== o.ok) { const k = o.ai + "→" + o.ok; N[k] = (N[k] || 0) + 1; }
+  const L = Object.entries(N).sort((a, b) => b[1] - a[1]).slice(0, 60);
   if (!L.length) return "";
-  return "Používatelia opravili tvoje predchádzajúce odhady (pozri sa preto pozornejšie, či nejde o tú druhú potravinu):\n" +
+  return "Z testov a opráv používateľov vieme, že si sa už pomýlil takto (pozri sa preto pozornejšie, či nejde o tú druhú potravinu):\n" +
     L.map(([k, n]) => { const [a, b] = k.split("→"); return `- rozpoznal si "${a}", ale v skutočnosti to bolo "${b}" (${n}×)`; }).join("\n");
 }
 

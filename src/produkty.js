@@ -36,6 +36,25 @@ async function offProduct(code){if(OFF.p[code])return OFF.p[code];
   caf:N.caffeine_100g==null?0:Math.round(+N.caffeine_100g<2?+N.caffeine_100g*1000:+N.caffeine_100g), // OFF ukladá kofeín v g/100 g → mg
   g:+P.serving_quantity>0?Math.round(+P.serving_quantity):100,u:P.serving_size||"100 g",off:true}}
 
+/* ---------- lokálna databáza výrobkov (src/vyrobky.json, stiahnutá skriptom scripts/vyrobky.js) ----------
+   desaťtisíce výrobkov zo Slovenska a Česka + proteíny, tyčinky, kaše, vločky, nápoje… s hodnotami na 100 g.
+   Načíta sa až pri prvom hľadaní; hľadá sa okamžite a bez internetu (bez limitu Open Food Facts). */
+const VYR={st:"",r:[],t:[]};
+function vyrLoad(){if(!VYR.st){VYR.st="load";VYR.p=fetch("src/vyrobky.json").then(r=>r.json())
+ .then(d=>{VYR.r=d.r;VYR.t=d.r.map(x=>" "+nrm(x[1]+" "+x[2]+" "+x[3]));VYR.st="ok"}).catch(()=>{VYR.st="err"})}return VYR.p}
+// adresa obrázka Open Food Facts z kódu (priečinky 3/3/3/zvyšok) a konca názvu súboru (napr. front_sk.14)
+function vyrImg(c,o,v){if(!o)return"";const k=c.length>8?c.padStart(13,"0").replace(/^(...)(...)(...)(.*)$/,"$1/$2/$3/$4"):c;
+ return `https://images.openfoodfacts.org/images/products/${k}/${o}.${v||200}.jpg`}
+// hľadanie: všetky slová musia byť v názve, značke alebo balení (bez diakritiky); slovenské výrazy aj po anglicky (OFF_EN)
+function vyrFind(q){const n=nrm(q).trim(),en=OFF_EN.find(([r])=>r.test(n))?.[1],S=[n.split(/\s+/),...(en?[en.split(" ")]:[])],R=[];
+ for(let i=0;i<VYR.r.length&&R.length<400;i++){const t=VYR.t[i];if(S.some(w=>w.every(x=>t.includes(x))))R.push(i)}
+ // poradie: názov začína hľadaným slovom → slovo na začiatku slova → zvyšok
+ const sk=i=>VYR.t[i].startsWith(" "+n)?0:VYR.t[i].includes(" "+S[0][0])?1:2;
+ return R.sort((a,b)=>sk(a)-sk(b)).slice(0,40).map(i=>{const x=VYR.r[i],[c,nm,b,qt,k,pr,sc,f,fi,su,so,caf,g,o]=x;
+  // rovno uložíme aj živiny → detail výrobku sa otvorí hneď, bez ďalšej požiadavky
+  OFF.p[c]??={n:nm,c:b||"Produkt",e:"🛒",img:vyrImg(c,o,400),k,p:pr,s:sc,f,fi,su,sa:so,caf,g:g||100,u:g?g+" g (porcia)":"100 g",off:true};
+  return{code:c,n:nm,b,q:qt,img:vyrImg(c,o)}})}
+
 // zoznam nájdených produktov vo výbere jedla
 function offHTML(){if(OFF.q.length<3)return `<div class="rw mu sm">Napíš názov produktu alebo značky – napr. proteínová tyčinka, Milka, Bake Rolls, Horalky.</div>`;
  if(OFF.st=="load")return `<div class="rw mu sm">Hľadám produkty…</div>`;
@@ -44,9 +63,13 @@ function offHTML(){if(OFF.q.length<3)return `<div class="rw mu sm">Napíš názo
   ||`<div class="rw mu sm">Žiadny produkt sa nenašiel.</div>`}
 
 // po pauze v písaní vyhľadá produkty a prekreslí len ich zoznam (políčko ostane aktívne)
+// najprv lokálna databáza výrobkov (okamžite), Open Food Facts naživo len doplní, keď lokálne nájdeme menej ako 10
 function offFind(q){q=q.trim().toLowerCase();if(q==OFF.q)return;OFF.q=q;clearTimeout(offT);
  if(q.length<3){setT("offl",offHTML(),1);return}OFF.st="load";setT("offl",offHTML(),1);
- offT=setTimeout(async()=>{try{const r=await offSearch(q);if(OFF.q!=q)return;OFF.r=r;OFF.st="ok"}catch(e){OFF.st="err"}setT("offl",offHTML(),1)},700)}
+ vyrLoad().then(()=>{if(OFF.q!=q)return;const L=VYR.st=="ok"?vyrFind(q):[];OFF.r=L;OFF.st=L.length?"ok":"load";setT("offl",offHTML(),1);
+  if(L.length>=10)return;
+  offT=setTimeout(async()=>{try{const r=await offSearch(q);if(OFF.q!=q)return;const v=new Set(L.map(h=>h.code));OFF.r=[...L,...r.filter(h=>!v.has(h.code))];OFF.st="ok"}
+   catch(e){OFF.st=L.length?"ok":"err"}setT("offl",offHTML(),1)},700)})}
 
 // detail produktu, kým sa načítajú živiny (potom sa obrazovka prekreslí)
 function offLoading(id){const c=id.slice(1),h=OFF.h[c]||{};

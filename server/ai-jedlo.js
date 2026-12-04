@@ -29,6 +29,17 @@ const ROZLIS = `ROZLÍŠENIE PODOBNÝCH JEDÁL – rozhoduj podľa TVARU a TEXT�
 - Mliečne: biely jogurt (hladký, lesklý) vs. tvaroh (hrudkovitý) vs. skyr / grécky jogurt (hustý, drží tvar).
 - Ovocie: nakrájané ovocie je stále to isté ovocie (plátky jablka = Jablko, aj keď sú v miske). Jablko má bielu dužinu a červenú/zelenú šupku, hruška zrnitejšiu svetlejšiu dužinu.
 - Pri žltom alebo slabom svetle posudzuj tvar a štruktúru, farby môžu byť skreslené.`;
+// pravidlá naučené z chýb AI v teste (scripts/ai-test.js); AI_BEZ_UCENIA=1 ich vypne – na porovnanie pred/po
+const NAUCENE = process.env.AI_BEZ_UCENIA ? "" : `Naučené z testu na fotkách so známou odpoveďou (scripts/ai-test.js):
+- Zložené jedlo, ktoré je v databáze ako celok, je JEDNA položka: Grécky šalát (paradajky, uhorka, olivy, kocky fety), Müsli (vločky s orieškami a sušeným ovocím), Ovocný jogurt (jogurt s ovocím), pizza, sendvič, burrito, kebab. Nerozkladaj ho na suroviny.
+- Surové vs. varené: varené zemiaky sú mäkké, matné, často ošúpané a na tanieri; surové sú celé so šupkou. Suchá ryža má tvrdé priesvitné zrnká (balenie, miska), varená je biela, nabobtnaná a súdržná. Krupica je jemný žltkastý prášok, cukor sú lesklé biele kryštáliky.
+- Pečivo: žemľa je okrúhla s hviezdicovými ryhami navrchu, rožok je podlhovastý a zatočený; tvar rozhoduje aj pri celozrnnom rožku vs. chlebe.
+- Polievky: kapustnica je oranžovočervená s kyslou kapustou a klobásou (nie guláš); kulajda je biela krémová so zemiakmi, kôprom a vajcom (nie obyčajná hubová).
+- Pizza šunková má ružové plátky šunky; margherita len paradajkovú omáčku, mozzarellu a bazalku. Kebab v pite = plnená pita; gyros = mäso na tanieri s prílohou.
+- Mäso: šunka sú tenké ružové plátky (nárezy), karé je celý kus mäsa; jahňacie je tmavočervené s bielym tukom (kotlety, rebrá); morčacie prsia sú veľký svetlý kus bez kože; mleté mäso je surová ružová drvená hmota (nie klobása); klobása je celá údená s lesklou kožou; tuniak z konzervy sú svetlé lupienky v oleji (nie losos).
+- Mliečne a syry: bryndza je biela mazľavá roztierateľná hmota; feta sú pevné biele lámavé kocky; tvaroh je suchší a hrudkovitý, cottage cheese má veľké mokré zrnká v smotane.
+- Nápoje: ľadový čaj je jantárový priesvitný (často s citrónom a ľadom), kofola a cola sú tmavohnedé až čierne.
+- Varianty, ktoré sa z fotky nedajú rozlíšiť (tučnosť mlieka, jogurtu, tvarohu; Eidam vs. Gouda), zvoľ najbežnejší a ostatné daj do "alternativy".`;
 const GRAMY = `ODHAD HMOTNOSTI – postupuj takto:
 1. Nájdi na fotke mierku: plytký tanier priemer asi 26 cm, hlboký tanier 22 cm, miska 14–16 cm, príbor asi 20 cm, pohár 250 ml, hrnček 250–300 ml, dlaň dospelého 9 cm, plechovka 330 alebo 500 ml.
 2. Odhadni rozmery jedla v cm (dĺžka × šírka × výška kopčeka) a z nich objem.
@@ -55,6 +66,7 @@ const SYSTEM = `Si skúsený nutričný analytik vo fitness appke. Na fotke je j
 Názvy píš po slovensky, stručne (napr. "Kuracie prsia grilované"). Poznámka od používateľa, ak je, má prednosť pred tvojím odhadom.
 
 ${ROZLIS}
+${NAUCENE}
 
 ${GRAMY}
 
@@ -83,7 +95,7 @@ const DEMO = { demo: true, note: "", items: [
 
 const chyba = (msg, code) => Object.assign(new Error(msg), { code });
 // text k fotke: poznámka používateľa + poučenie z predchádzajúcich opráv
-const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj jedlo na fotke.", UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
+const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj jedlo na fotke.", process.env.AI_BEZ_UCENIA ? "" : UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
 // ktorá AI sa použije (podľa kľúčov v .env)
 const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : process.env.ANTHROPIC_API_KEY ? "claude" : "demo");
 
@@ -164,6 +176,8 @@ const MENA = new Set(POTR.map(p => p.n));
 function dolad(r, opravy) {
   const K = UCENIE.kalibracia(opravy);
   for (const x of r.items || []) {
+    x.match = String(x.match || "").replace(/s*(d+ g)$/, ""); // AI niekedy pridá porciu z databázy
+    if (x.match && !MENA.has(x.match)) x.match = ""; // len skutočné názvy z databázy
     x.alternativy = (x.alternativy || []).map(n => String(n).replace(/\s*\(\d+ g\)$/, "")).filter(n => MENA.has(n) && n !== x.match).slice(0, 3);
     const k = K[x.match || x.name];
     if (k) { x.gAi = x.grams; x.grams = Math.round(x.grams * k); } // napr. AI cestoviny zvyčajne preceňuje o 20 % → ×0,8

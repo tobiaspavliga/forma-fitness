@@ -43,7 +43,7 @@ function fit(){
  h.style.setProperty("--app-h",H+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
  h.classList.toggle("ram",NATIVE&&!h.classList.contains("full")&&mode=="app"); // ?app na počítači: vzhľad iPhonu 17 Pro (CSS)
- h.style.setProperty("--ph-s",Math.min(1,(innerHeight-64)/874,(innerWidth-72)/402).toFixed(3)); // + rám a tlačidlá okolo
+ h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/914,(innerWidth-32)/450).toFixed(3)); // celý telefón aj s rámom (914) a tlačidlami (450)
  // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
  h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
@@ -53,6 +53,21 @@ addEventListener("resize",fit);addEventListener("orientationchange",fit);
 window.visualViewport?.addEventListener("resize",fit);window.visualViewport?.addEventListener("scroll",fit);
 PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
 fit();
+/* ---------- status bar v ráme iPhonu (?app na počítači) ----------
+   čas ako na telefóne (09:14), signál 3 zo 4 čiarok, 5G a batéria s percentami vyrezanými z výplne (iOS).
+   Batériu berieme z počítača, ak ju prehliadač prezradí (getBattery), inak 100 %. */
+let BAT=100;
+function sbar(){const h=document.documentElement;
+ h.style.setProperty("--cas",`"${new Date().toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}"`);
+ const L=Math.max(0,Math.min(100,Math.round(BAT))),w=Math.max(2.5,23*L/100);
+ const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='74' height='14'><defs><mask id='m'><rect width='74' height='14' fill='white'/>`+
+  `<text x='49.5' y='10.6' font-family='-apple-system,Segoe UI,Arial,sans-serif' font-size='9.5' font-weight='700' text-anchor='middle' fill='black'>${L}</text></mask></defs>`+
+  `<rect x='0' y='8.5' width='3.2' height='4.5' rx='1'/><rect x='4.6' y='6.3' width='3.2' height='6.7' rx='1'/><rect x='9.2' y='4' width='3.2' height='9' rx='1'/><rect x='13.8' y='1.5' width='3.2' height='11.5' rx='1' opacity='.35'/>`+
+  `<text x='20.5' y='12.4' font-family='-apple-system,Segoe UI,Arial,sans-serif' font-size='12.5' font-weight='700'>5G</text>`+
+  `<g mask='url(#m)'><rect x='37' y='.5' width='25' height='13' rx='4.2' opacity='.4'/><rect x='38' y='1.5' width='${w}' height='11' rx='3.4'/></g><rect x='63' y='4.8' width='1.6' height='4.4' rx='.8' opacity='.4'/></svg>`;
+ h.style.setProperty("--sbi",`url("data:image/svg+xml,${encodeURIComponent(svg)}")`)}
+sbar();setInterval(sbar,15000);
+navigator.getBattery?.().then(b=>{const f=()=>{BAT=b.level*100;sbar()};f();b.addEventListener("levelchange",f)}).catch(()=>{});
 // iPhone pri spúšťaní z plochy a pri návrate z pozadia niekedy zmení výšku bez udalosti resize → prepočítame znova
 addEventListener("pageshow",fit);addEventListener("focus",fit);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){fit();setTimeout(fit,300)}});
