@@ -32,7 +32,7 @@ Object.assign(VIEWS,{
  prof:()=>{const A=ST.auth,c=defCard(),l=left();return{t:tx("prof"),h:
   sec("Účet a platby",
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:'<span class="pill no">Neprihlásený</span>')+
-   srow("plan",IC.ticket,"Permanentka",`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
+   srow("plan",IC.ticket,"Permanentka",DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Tréning a strava",
    srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, voda, kofeín")+
@@ -43,7 +43,7 @@ Object.assign(VIEWS,{
    "Údaje zo zdravia zostávajú iba v tomto telefóne.")+
   sec("Aplikácia",srow("appset",IC.sun,"Vzhľad a jazyk",`${ST.theme} · ${ST.lang} · ${ST.unit}`))+
   sec("Pomoc a informácie",
-   `<button class="rw srw" data-a="info" data-i="Podpora"><span class="sic">${IC.help}</span><span class="stx"><b>Pomoc a podpora</b><span class="mu sm">support@forma.example</span></span><span class="chev">›</span></button>`+
+   `<button class="rw srw" data-a="info" data-i="Podpora"><span class="sic">${IC.help}</span><span class="stx"><b>Pomoc a podpora</b><span class="mu sm">Časté otázky · nahlásiť problém</span></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Podmienky"><span class="sic">${IC.doc}</span><span class="stx"><b>Podmienky používania</b></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Zásady"><span class="sic">${IC.shield}</span><span class="stx"><b>Ochrana osobných údajov</b></span><span class="chev">›</span></button>`)+
   (A?`<button class="card sbig dng" data-a="logout">Odhlásiť sa</button>`:`<button class="card sbig" style="color:var(--ac)" data-a="go" data-v="account" data-i="">Prihlásiť sa</button>`)+
@@ -75,9 +75,10 @@ Object.assign(VIEWS,{
   <button class="card sbig" style="color:var(--ac)" data-a="go" data-v="suppick" data-i="">＋ Vybrať z databázy suplementov</button>
   <div class="lab">Vlastný suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:90px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>`}),
 
- notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>Pripomienky: ${k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne.")}),
+ notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>Pripomienky: ${k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne. Voda: 10:00 – 20:00 každé 2 hodiny · tréning: 17:00 v deň tréningu · suplementy: podľa času užívania. Splnené pripomienky sa vynechajú.")}),
 
- appset:()=>({t:"Vzhľad a jazyk",h:`<div class="lab">Vzhľad</div>${seg("set","theme",["Tmavý","Svetlý"],ST.theme)}<div class="lab">Jazyk</div>${seg("set","lang",["SK","EN"],ST.lang)}<div class="lab">Jednotky</div>${seg("set","unit",["kg","lbs"],ST.unit)}`})});
+ appset:()=>({t:"Vzhľad a jazyk",h:`<div class="lab">Vzhľad</div>${seg("set","theme",["Tmavý","Svetlý"],ST.theme)}<div class="lab">Jazyk</div>${seg("set","lang",["SK","EN"],ST.lang)}<div class="lab">Jednotky</div>${seg("set","unit",["kg","lbs"],ST.unit)}
+  <div class="lab">Dáta v telefóne</div><button class="card sbig dng" data-a="reset">Vymazať dáta v telefóne</button>`})}); // reset: ACT.reset v native.js
 
 /* --- kontrola karty: Luhnov algoritmus (kontrolná číslica) --- */
 const luhn=n=>{let s=0;[...n].reverse().forEach((d,i)=>{let x=+d;if(i%2){x*=2;if(x>9)x-=9}s+=x});return n.length>=13&&s%10==0};
@@ -96,8 +97,7 @@ Object.assign(ACT,{
  cdel:s=>{if(!confirm("Odstrániť túto kartu?"))return;DB.cards=DB.cards.filter(c=>c.id!=s);if(DB.cards.length&&!DB.cards.some(c=>c.def))DB.cards[0].def=true;render()},
  // kúpa permanentky: bez karty (alebo Google/Apple Pay) to nepôjde
  plan:s=>{const c=defCard();if(!c&&!ST.wallet){buy=false;toast("Najprv pridaj platobnú kartu");S[tab].push({v:"cards",p:"",bt:curT});return render("push")}
-  plan0(s);toast(`Zaplatené ${PRICES[s][1]} € · ${payLabel()} – ${PRICES[s][0]}`)},
- info:s=>toast(s=="Podpora"?"Napíš nám: support@forma.example":s=="Podmienky"?"Podmienky používania sa otvoria v prehliadači":"Zásady ochrany osobných údajov sa otvoria v prehliadači")});
+  plan0(s);toast(`Zaplatené ${PRICES[s][1]} € · ${payLabel()} – ${PRICES[s][0]}`)}});  // Pomoc, Podmienky, Zásady: src/info.js
 /* formátovanie čísla karty (po 4) a dátumu MM/RR počas písania */
 root.addEventListener("input",e=>{const t=e.target;
  if(t.id=="cnum")t.value=t.value.replace(/\D/g,"").slice(0,19).replace(/(\d{4})(?=\d)/g,"$1 ");

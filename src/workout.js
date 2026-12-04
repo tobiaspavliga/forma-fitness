@@ -140,7 +140,8 @@ Object.assign(ACT,{
  wgo:k=>{const c=$(".wcar");c?.scrollTo({left:c.children[k].offsetLeft-c.children[0].offsetLeft,behavior:"smooth"})},
  wchk:s=>{const[i,j]=pair(s),x=DB.wo.ex[i].sets[j];
   if(!x.done){x.kg=x.kg||String(x.ph[0]||0);x.r=x.r||String(x.ph[1]||"");if(!(+x.r>0))return toast("Zadaj počet opakovaní");
-   x.done=true;if(!x.w){RT.left=DB.rest;RT.run=true}}else x.done=false;   // po pracovnej sérii sa spustí oddych
+   x.done=true;if(!x.w){RT.left=DB.rest;RT.run=true;
+    DB.wo.ex[i].sets.slice(j+1).forEach(y=>{if(!y.w&&!y.done&&!y.kg&&!(+y.ph[0]))y.ph=[x.kg,x.r]})}}else x.done=false;   // po pracovnej sérii sa spustí oddych; ďalšie prázdne série dostanú rovnakú váhu ako návrh
   DB.wo.i=i;render()},
  wwarm:i=>{const e=DB.wo.ex[i],w=e.sets.filter(s=>s.w).length,top=+(e.sets.find(s=>!s.w)?.ph[0])||0;
   e.sets.splice(w,0,{w:1,kg:"",r:"",done:false,ph:[top?Math.round(top*.5/2.5)*2.5:"",10]});DB.wo.i=i;render()},  // zahrievacia ≈ 50 % váhy
@@ -160,7 +161,9 @@ Object.assign(ACT,{
   W.ex.forEach(e=>{const L=e.sets.filter(s=>s.done&&!s.w).map(s=>[+s.kg||0,+s.r||0]);if(!L.length)return;
    (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=L;const top=Math.max(...L.map(s=>s[0]));
    if(top>0){const H=(DB.sess[e.n]??=[]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],top);else H.push([d,top])}});
-  DB.done[isoOf(TD)]=W.n;const min=Math.max(1,Math.round((Date.now()-W.t0)/6e4));DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${cnt} ${cnt==1?"séria":cnt<5?"série":"sérií"} · ${min} min`)}
+  DB.done[isoOf(TD)]=W.n;const min=Math.max(1,Math.round((Date.now()-W.t0)/6e4));
+  // spálené kalórie silového tréningu ≈ MET 5 × váha (kg) × hodiny (max. 3 h) → Strava, Aktivita
+  DB.act.push({n:"Silový tréning "+W.n+" · "+min+" min",k:Math.round(5*(DB.wt.at(-1)?.[1]||75)*Math.min(min,180)/60)});DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${cnt} ${cnt==1?"séria":cnt<5?"série":"sérií"} · ${min} min`)}
 });
 
 /* ---------- vstupy bez prekreslenia (aby neskákal kurzor) ---------- */

@@ -397,3 +397,5 @@ html.plocha.full:not(.kb) .phone{top:0;bottom:0;height:auto;transform:none}
 html.gapb.m-app,html.gapb.m-app body{background:#1a1a1c}
 html.gapb.m-app[data-theme=light],html.gapb.m-app[data-theme=light] body{background:#fcfcfd}
 @media(prefers-color-scheme:light){html.gapb.m-app:not([data-theme=dark]),html.gapb.m-app:not([data-theme=dark]) body{background:#fcfcfd}}
+/* úvodná obrazovka pri prvom spustení (src/start.js): bez spodnej lišty */
+html.onb .nav{display:none}

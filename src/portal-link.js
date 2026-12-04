@@ -35,7 +35,8 @@ ACT.plan=s=>{const u0=DB.me.until;planApp(s);
 
 /* vstup cez turniket (NFC v appke) → obsadenosť v portáli */
 const nfcApp=ACT.nfc;
-ACT.nfc=()=>{nfcApp();papi("/api/app/vstup",{kod:DB.me.code}).then(d=>{if(d.ok)DB.occ=d.obsadenost;else if(d.error)toast(d.error)}).catch(()=>{})};
+ACT.nfc=()=>{const g=DB.me.gym;nfcApp();if(left()<=0||g||!PLAN_ID.length)return; // bez platnej permanentky, druhý vstup za deň a fitko mimo portálu sa neposielajú
+ papi("/api/app/vstup",{kod:DB.me.code}).then(d=>{if(d.ok)DB.occ=d.obsadenost;else if(d.error)toast(d.error)}).catch(()=>{})};
 
 /* oznamy fitka: banner navrchu Domova (max. 2, dôležité prvé) + obrazovka so všetkými.
    Domov appky len „obalíme“ – pôvodný obsah ostane pod bannerom. */

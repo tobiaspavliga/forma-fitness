@@ -8,17 +8,17 @@ Object.assign(DB,{cnt:{ai:0,vstupy:0,ranne:0}}); // počítadlá pre odznaky (ul
 
 // najlepšia váha v cviku – zahrnie aj variácie z knižnice (napr. „Bench press“ aj „Bench Press (Barbell)“)
 const liftBest=re=>Math.max(0,...Object.keys(DB.sess).filter(n=>re.test(n)).map(best));
-const trenCount=()=>DB.freq.reduce((a,b)=>a+b,0)+Object.keys(DB.done).length; // história týždňov + tréningy v appke
+const trenCount=()=>(DB.demo?DB.freq.reduce((a,b)=>a+b,0):0)+Object.keys(DB.done).length; // história týždňov + tréningy v appke
 
 function odznaky(){const W=DB.wt,bw=W.at(-1)[1],B=liftBest(/^bench press/i),D=liftBest(/^(drep|squat)/i),M=liftBest(/^(mŕtvy ťah|deadlift)/i),
  T=trenCount(),t=ton()/1000,me=SO.feed.some(f=>f.uid=="me"),mut=SO.users.filter(u=>mutual(u.id)).length,
  jedla=MEALS.filter(m=>(DB.fm[m]||[]).length).length,caf=sum("caf");
  return [
-  ["Konzistencia","🔥","Prvý týždeň","Trénuj 7 dní po sebe bez vynechania.",DB.me.streak,7,"dní"],
-  ["Konzistencia","🔥","Mesiac v kuse","Séria 30 dní.",DB.me.streak,30,"dní"],
-  ["Konzistencia","🌋","Nezastaviteľný","Séria 100 dní.",DB.me.streak,100,"dní"],
-  ["Konzistencia","📅","Štyrikrát týždenne","Aspoň 4 tréningy za posledný týždeň.",DB.freq.at(-1),4,"×"],
-  ["Konzistencia","🗓️","Dva mesiace disciplíny","8 týždňov po sebe aspoň 3 tréningy.",DB.freq.filter(x=>x>=3).length,8,"týž."],
+  ["Konzistencia","🔥","Prvý týždeň","Trénuj 7 dní po sebe bez vynechania.",streak(),7,"dní"],
+  ["Konzistencia","🔥","Mesiac v kuse","Séria 30 dní.",streak(),30,"dní"],
+  ["Konzistencia","🌋","Nezastaviteľný","Séria 100 dní.",streak(),100,"dní"],
+  ["Konzistencia","📅","Štyrikrát týždenne","Aspoň 4 tréningy za posledný týždeň.",freq8().at(-1),4,"×"],
+  ["Konzistencia","🗓️","Dva mesiace disciplíny","8 týždňov po sebe aspoň 3 tréningy.",freq8().filter(x=>x>=3).length,8,"týž."],
   ["Konzistencia","🧭","Mám plán","Zapni si rutinu – tréningy sa samé zapíšu do kalendára.",DB.rut.on?1:0,1,""],
   ["Tréningy","✅","Prvý tréning v appke","Dokonči tréning s odfajknutými sériami.",Object.keys(DB.done).length,1,""],
   ["Tréningy","🏅","10 tréningov","Spolu 10 tréningov.",T,10,""],

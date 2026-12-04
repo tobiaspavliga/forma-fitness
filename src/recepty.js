@@ -60,7 +60,7 @@ Object.assign(VIEWS,{
    <div class="lab">Tvoje hodnotenie</div><div class="card" style="text-align:center"><div class="rate">${[1,2,3,4,5].map(i=>`<button class="${my>=i?"on":""}" data-a="recRate" data-v="${esc(r.id)}" data-i="${i}" aria-label="${i} z 5">★</button>`).join("")}</div>
     <div class="mu sm">${my?"Ďakujeme! Hodnotenie môžeš kedykoľvek zmeniť.":"Ťukni na hviezdičky"}</div></div>
    <div class="lab">Zapísať do jedla</div><div class="card"><div class="row" style="gap:8px"><label class="wi" style="flex:1"><input id="rpor" inputmode="decimal" value="1" aria-label="Počet porcií"><span>porcie</span></label>
-    <select id="rmeal" style="flex:1">${MEALS.map(m=>`<option ${m==mealNow()?"selected":""}>${m}</option>`).join("")}</select></div>
+    <select id="rmeal" style="flex:1">${(d=>MEALS.map(m=>`<option ${m==d?"selected":""}>${m}</option>`).join(""))(S[tab].some(e=>e.v=="add")?ADDM:mealNow())}</select></div>
     <button class="btn big" style="width:100%;margin-top:10px" data-a="recEat" data-i="${esc(r.id)}">Zapísať</button></div>`}},
  /* nový recept / vlastné jedlo */
  recnew:()=>{RED??={n:"",por:1,items:[]};

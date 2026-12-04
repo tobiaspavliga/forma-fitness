@@ -28,7 +28,7 @@ function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)
  const tr=Object.keys(DB.done).sort().reverse().slice(0,5).map(k=>[new Date(k+"T12:00:00").toLocaleDateString("sk-SK"),DB.done[k],""]);
  return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr}}
 // jedna požiadavka na server; odpoveď = aktuálny stav (ľudia, feed, správy)
-async function soc(op,data={}){const id=myId();
+async function soc(op,data={}){if(window.ONB)return false;const id=myId();
  try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,me:id,...data})}),j=await r.json();
   if(!r.ok){if(r.status==404&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}
@@ -40,7 +40,7 @@ async function soc(op,data={}){const id=myId();
 const socIdle=()=>mode=="app"&&SOCV.includes(S[tab].at(-1).v)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&!SH?.sel?.length;
 let socWho="";
 // po spustení appky a po prihlásení/odhlásení: pošli profil a stiahni stav
-function socStart(){if(socWho==myId())return;socWho=myId();soc("profil",prof())}
+function socStart(){if(window.ONB||socWho==myId())return;socWho=myId();soc("profil",prof())} // počas úvodnej obrazovky (src/start.js) ešte nie
 // až keď sú načítané všetky skripty (ucet.js s prihlásením je za týmto súborom)
 addEventListener("DOMContentLoaded",async()=>{try{await SB?.auth.getSession()}catch(e){}socStart()});
 setInterval(()=>{if(!document.hidden&&socIdle())soc("stav")},15000);

@@ -9,6 +9,9 @@
 const OFF={s:{},p:{},h:{},q:"",st:"",r:[]};let offT;
 const brand=b=>(Array.isArray(b)?b[0]||"":b||"").replace(/^[a-z]{2}:/,"").replace(/^./,c=>c.toUpperCase()); // "xx:milka" → "Milka"
 const offName=P=>P.product_name_sk||P.product_name_cs||P.product_name||P.product_name_en||"";
+// celý názov výrobku, aby bolo jasné, čo to je: značka + názov + balenie (značku nepridáme, ak už je v názve)
+function celeMeno(n,b,q){n=String(n||"").trim().replace(/^./,c=>c.toUpperCase());if(!n)return"";
+ const t=nrm(n);return [b&&!t.includes(nrm(b))?b:"",n,q&&!t.includes(nrm(q))?q:""].filter(Boolean).join(" ")}
 
 /* Open Food Facts hľadá podľa presných slov a väčšina produktov má anglický názov
    („protein bar“ nájde tisíce, „proteínová tyčinka“ takmer nič). Bežné slovenské výrazy
@@ -19,9 +22,11 @@ const OFF_EN=[[/protein.*tyc|tyc.*protein/,"protein bar"],[/protein.*(napoj|shak
  [/slane tyc|tycinky slane/,"pretzel sticks"],[/orech|oriesk/,"nuts"],[/piskot/,"sponge fingers"],[/syr\b|syry/,"cheese"],[/dzus/,"juice"],
  [/limonad|sladen.*napoj/,"soda"],[/tyc/,"bar"]];
 async function offQuery(q){
- const r=await fetch("https://search.openfoodfacts.org/search?page_size=24&langs=sk,cs,en&fields=code,product_name,product_name_sk,product_name_cs,product_name_en,brands,quantity,image_front_small_url&q="+encodeURIComponent(q));
+ const r=await fetch("https://search.openfoodfacts.org/search?page_size=30&langs=sk,cs,en&fields=code,product_name,product_name_sk,product_name_cs,product_name_en,brands,quantity,serving_size,serving_quantity,image_front_url,image_front_small_url,nutriments&q="+encodeURIComponent(q));
  if(!r.ok)throw new Error("Open Food Facts neodpovedá");const d=await r.json();
- return (d.hits||[]).map(h=>({code:h.code,n:offName(h),b:brand(h.brands),q:h.quantity||"",img:h.image_front_small_url||""})).filter(h=>h.n&&h.code)}
+ // len výrobky s nutričnými hodnotami; živiny uložíme hneď → detail sa otvorí bez ďalšej požiadavky
+ return (d.hits||[]).map(h=>({code:h.code,n:celeMeno(offName(h),brand(h.brands),h.quantity),b:brand(h.brands),q:h.quantity||"",img:h.image_front_small_url||"",P:h}))
+  .filter(h=>h.n&&h.code&&!offP(h.P,h).nok).map(h=>{OFF.p[h.code]??=offP(h.P,h);delete h.P;return h})}
 async function offSearch(q){if(OFF.s[q])return OFF.s[q];
  const n=nrm(q),en=OFF_EN.find(([r])=>r.test(n))?.[1],seen=new Set();
  const [a,b]=await Promise.all([offQuery(q),en&&en!=n?offQuery(en):[]]);
@@ -29,9 +34,11 @@ async function offSearch(q){if(OFF.s[q])return OFF.s[q];
 
 async function offProduct(code){if(OFF.p[code])return OFF.p[code];
  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+code+"?fields=product_name,product_name_sk,product_name_cs,brands,serving_size,serving_quantity,image_front_url,image_front_small_url,nutriments");
- const d=await r.json(),P=d.product||{},N=P.nutriments||{},h=OFF.h[code]||{},v=k=>f1(+N[k+"_100g"]||0);
+ const d=await r.json();return OFF.p[code]=offP(d.product||{},OFF.h[code]||{})}
+// výrobok z Open Food Facts → záznam jedla appky (hodnoty na 100 g, porcia)
+function offP(P,h){const N=P.nutriments||{},v=k=>f1(+N[k+"_100g"]||0);
  const kcal=N["energy-kcal_100g"]??(N["energy_100g"]?N["energy_100g"]/4.184:null); // niektoré produkty majú len kJ
- return OFF.p[code]={n:offName(P)||h.n||"Produkt",c:brand(P.brands)||h.b||"Produkt",e:"🛒",img:P.image_front_url||P.image_front_small_url||h.img||"",
+ return {n:h.n||celeMeno(offName(P),brand(P.brands),P.quantity)||"Produkt",c:brand(P.brands)||h.b||"Produkt",e:"🛒",img:P.image_front_url||P.image_front_small_url||h.img||"",
   nok:kcal==null,k:Math.round(kcal||0),p:v("proteins"),s:v("carbohydrates"),f:v("fat"),fi:v("fiber"),su:v("sugars"),sa:v("salt"),
   caf:N.caffeine_100g==null?0:Math.round(+N.caffeine_100g<2?+N.caffeine_100g*1000:+N.caffeine_100g), // OFF ukladá kofeín v g/100 g → mg
   g:+P.serving_quantity>0?Math.round(+P.serving_quantity):100,u:P.serving_size||"100 g",off:true}}
@@ -52,14 +59,17 @@ function vyrFind(q){const n=nrm(q).trim(),en=OFF_EN.find(([r])=>r.test(n))?.[1],
  const sk=i=>VYR.t[i].startsWith(" "+n)?0:VYR.t[i].includes(" "+S[0][0])?1:2;
  return R.sort((a,b)=>sk(a)-sk(b)).slice(0,40).map(i=>{const x=VYR.r[i],[c,nm,b,qt,k,pr,sc,f,fi,su,so,caf,g,o]=x;
   // rovno uložíme aj živiny → detail výrobku sa otvorí hneď, bez ďalšej požiadavky
-  OFF.p[c]??={n:nm,c:b||"Produkt",e:"🛒",img:vyrImg(c,o,400),k,p:pr,s:sc,f,fi,su,sa:so,caf,g:g||100,u:g?g+" g (porcia)":"100 g",off:true};
-  return{code:c,n:nm,b,q:qt,img:vyrImg(c,o)}})}
+  const cm=celeMeno(nm,b,qt);
+  OFF.p[c]??={n:cm,c:b||"Produkt",e:"🛒",img:vyrImg(c,o,400),k,p:pr,s:sc,f,fi,su,sa:so,caf,g:g||100,u:g?g+" g (porcia)":"100 g",off:true};
+  return{code:c,n:cm,b,q:qt,img:vyrImg(c,o)}})}
 
 // zoznam nájdených produktov vo výbere jedla
 function offHTML(){if(OFF.q.length<3)return `<div class="rw mu sm">Napíš názov produktu alebo značky – napr. proteínová tyčinka, Milka, Bake Rolls, Horalky.</div>`;
  if(OFF.st=="load")return `<div class="rw mu sm">Hľadám produkty…</div>`;
  if(OFF.st=="err")return `<div class="rw mu sm">Produkty sa nepodarilo načítať (skontroluj internet).</div>`;
- return OFF.r.map(h=>{OFF.h[h.code]=h;return `<button class="rw fr" data-a="go" data-v="fdet" data-i="o${h.code}">${fimg({img:h.img,e:"🛒"})}<div style="flex:1;min-width:0"><b>${esc(h.n)}</b><div class="mu sm">${esc([h.b,h.q].filter(Boolean).join(" · "))}</div></div><span class="mu">›</span></button>`}).join("")
+ // rovnaký výrobok býva v Open Food Facts viackrát (iný kód, „100g“ / „100 g“) → ukážeme ho raz, radšej ten s fotkou
+ const U=new Map();for(const h of OFF.r){const k=nrm(h.n).replace(/[\s\-–,.()]+/g,""),x=U.get(k);if(!x||!x.img&&h.img)U.set(k,h)}
+ return [...U.values()].map(h=>{OFF.h[h.code]=h;return `<button class="rw fr" data-a="go" data-v="fdet" data-i="o${h.code}">${fimg({img:h.img,e:"🛒"})}<div style="flex:1;min-width:0"><b>${esc(h.n)}</b><div class="mu sm">${esc([h.b,h.q].filter(Boolean).join(" · "))}</div></div><span class="mu">›</span></button>`}).join("")
   ||`<div class="rw mu sm">Žiadny produkt sa nenašiel.</div>`}
 
 // po pauze v písaní vyhľadá produkty a prekreslí len ich zoznam (políčko ostane aktívne)

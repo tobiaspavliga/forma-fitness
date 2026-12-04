@@ -64,7 +64,7 @@ function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObject
 DB.aiOpr??=[];
 // nastaví jedlu z fotky potravinu p z databázy (názov, obrázok, hodnoty na 100 g)
 function sSet(x,p){if(!p)return;Object.assign(x,{n:p.n,w:p.w||"",e:p.e||"🍽️",conf:1,ed:false,per:{k:p.k,p:p.p,s:p.s,f:p.f,fi:p.fi,su:p.su,sa:p.sa,caf:p.caf}})}
-function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
+function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:S.food.some(e=>e.v=="add")?ADDM:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note,opravy:DB.aiOpr.slice(-60)})});
   // odpoveď nemusí byť JSON (napr. GitHub Pages bez servera vráti HTML chybu) → zrozumiteľná hláška namiesto chyby prehliadača
@@ -83,7 +83,9 @@ const CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="c
 
 Object.assign(VIEWS,{
  /* výber jedla do vybraného jedla dňa (raňajky…) */
- add:m=>{ADDM=m;if(!RC.st)recLoad();return{t:"Pridať: "+m,w:FK,h:`<input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo alebo produkt… (napr. rožok, Milka)" style="margin-bottom:10px">
+ add:m=>{ADDM=m;if(!RC.st)recLoad();
+  const e=S[tab].at(-1);if(e.v=="add"&&!e.o){e.o=1;OFF.q="";OFF.r=[];FK=e.fk||""} // nové otvorenie výberu = prázdne hľadanie (návrat z detailu ho nechá)
+  return{t:"Pridať: "+m,w:FK,h:`<input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo alebo produkt… (napr. rožok, Milka)" style="margin-bottom:10px">
   <button class="btn g kodb" data-a="kodOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Načítať čiarový kód</button>
   <div class="chips">${["",...["S kofeínom","Moje jedlá","Recepty"],...PKAT.map(k=>k[0])].map(c=>`<button class="btn ${FK==c?"":"g"}" data-a="fk" data-i="${c}">${c?(PKAT.find(k=>k[0]==c)?.[1]||(c=="S kofeínom"?"☕":c=="Recepty"?"📖":"⭐"))+" "+c:"Všetko"}</button>`).join("")}</div>
   <div id="lst">${foodList(OFF.q)}</div><div class="lab">🛒 Produkty a značky</div><div class="grp" id="offl">${offHTML()}</div>
@@ -123,7 +125,7 @@ Object.assign(ACT,{
  fk:s=>{FK=s;render()},
  goals:()=>{tab="prof";S.prof=[{v:"prof"},{v:"goals",bt:tx("prof")}];render("push")},
  // ＋ pri kofeíne: výber nápojov a predtréningoviek s kofeínom do aktuálneho jedla dňa
- kofAdd:()=>{FK="S kofeínom";S.food.push({v:"add",p:mealNow(),bt:tx("food")});render("push")},
+ kofAdd:()=>{S.food.push({v:"add",p:mealNow(),fk:"S kofeínom",bt:tx("food")});render("push")},
  fgq:g=>{const i=$("#fg");if(i){i.value=g;i.dispatchEvent(new Event("input",{bubbles:true}))}},
  fadd:id=>{const f=getF(id),v=parseFloat((val("fg")||"0").replace(",","."));if(!(v>0))return toast("Zadaj množstvo");
   (DB.fm[ADDM]??=[]).push(entry(f,f.por?0:v,f.por?v:0));S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},

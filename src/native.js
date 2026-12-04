@@ -96,7 +96,10 @@ function save(){
   try{d.DB={...DB,soc:{...SO,feed:SO.feed.map(f=>({...f,img:""}))}};localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){}}}
 function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
  if(!d)return;delete d.DB.users;delete d.DB.feed;delete d.DB.dm; // starý ukážkový sociál (vymyslení ľudia) sa už nenačíta
- merge(DB,d.DB);merge(ST,d.ST);planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
+ // ST.w2: simulované hodinky (Apple Watch) sú po novom predvolene vypnuté – staršie uložené nastavenie jednorazovo vypneme
+ // vlastné údaje (nie ukážka): história sa nedopĺňa z ukážkových dát Mareka – zmazané záznamy ostanú zmazané
+ if(d.DB.demo===false)for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
+ merge(DB,d.DB);merge(ST,d.ST);if(!ST.w2){ST.watch=false;ST.w2=1}planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
  // splity: merge len dopĺňa kľúče – zmazané/premenované splity treba odstrániť aj z predvolených
  if(d.DB.ex)for(const k in DB.ex)if(!(k in d.DB.ex))delete DB.ex[k];
  // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť
@@ -104,7 +107,7 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
  DB.lib.forEach(l=>{if(l[1]=="Hrudník")l[1]=/šikm|incline/i.test(l[0])?"Horný hrudník":"Dolný hrudník"});
  if(d.day!=ISO){ // nový deň → denné počítadlá od nuly, história zostáva
   DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
-  DB.water=0;DB.act=[];DB.log={};DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
+  DB.water=0;DB.act=[];DB.log={};DB.me.gym=false;DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
  document.documentElement.dataset.theme=ST.theme=="Svetlý"?"light":"dark"}
 load();
 // po každom prekreslení obrazovky uložíme stav (render je globálna funkcia z mobile.js)
