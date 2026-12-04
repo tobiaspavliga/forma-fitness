@@ -11,4 +11,5 @@ window.FORMA_SUPABASE={
 
 // adresa nášho servera (AI fotka jedla, recepty, produkty komunity, sociál) – v natívnej appke povinná,
 // na webe ostane prázdna (server je tá istá adresa). Napr. "https://forma-xxxx.onrender.com" – návod v NAVOD-TELEFON.md
-window.FORMA_API=window.FORMA_API||"";
+// Na počítači (localhost) appka používa lokálny server (natívna appka beží tiež na „localhost“, preto test Capacitoru); inde (GitHub Pages, APK, appka z plochy) server na Renderi.
+window.FORMA_API=window.FORMA_API||(/^(localhost|127.0.0.1)$/.test(location.hostname)&&!window.Capacitor?.isNativePlatform?.()?"":"https://forma-fitness-kqlx.onrender.com");

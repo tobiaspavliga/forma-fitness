@@ -42,7 +42,8 @@ function fit(){
   h.classList.toggle("gapb",S-innerHeight>20&&satPx()>0)}
  h.style.setProperty("--app-h",H+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
- h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/874,(innerWidth-32)/402).toFixed(3));
+ h.classList.toggle("ram",NATIVE&&!h.classList.contains("full")&&mode=="app"); // ?app na počítači: vzhľad iPhonu 17 Pro (CSS)
+ h.style.setProperty("--ph-s",Math.min(1,(innerHeight-64)/874,(innerWidth-72)/402).toFixed(3)); // + rám a tlačidlá okolo
  // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
  h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku

@@ -29,7 +29,7 @@ const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
    Súčet kofeínu zo všetkého, čo je dnes zapísané (káva, energeťák, predtréningovka…, aj z AI fotky).
    Denný limit DB.g2.caf: dospelí 400 mg, mladiství ~3 mg na kg hmotnosti (odporúčanie EFSA) – mení sa v Nastaveniach. */
 DB.g2.caf??=DB.me.age<18?Math.round(3*(DB.wt.at(-1)?.[1]||70)/10)*10:400;
-function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(c/L*100),col=p>100?"var(--bad)":p>=80?"#f59e0b":"var(--ac)",
+function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(c/L*100),col=p>100?"#ef4444":p>=80?"#f59e0b":"#22c55e", // limit: pod 80 % zelená, blízko oranžová, nad limitom červená
  zdroje=Object.values(DB.fm).flat().map(fe).filter(x=>x.caf>0).map(x=>`${esc(x.n)} ${Math.round(x.caf)} mg`);
  return `<div class="card"><div class="row"><b>☕ Kofeín dnes</b><span class="mu sm">${c} / ${L} mg · <b style="color:${col}">${p} %</b></span></div>
  <div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,p)}%;background:${col}"></b></div><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="kofAdd" aria-label="Pridať kávu, energeťák alebo predtréningovku">＋</button></div>
@@ -63,7 +63,9 @@ function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObject
 function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Chyba servera");
+  // odpoveď nemusí byť JSON (napr. GitHub Pages bez servera vráti HTML chybu) → zrozumiteľná hláška namiesto chyby prehliadača
+  let d;try{d=await r.json()}catch(e){throw new Error(API?`AI server odpovedal chybou (${r.status}). Skús to o chvíľu znova.`:"Na tejto stránke nebeží AI server – v src/config.js chýba adresa servera (FORMA_API).")}
+  if(!r.ok)throw new Error(d.error||"Chyba servera");
   // ak AI našla jedlo z našej databázy (match), použijeme naše hodnoty na 100 g – sú stabilnejšie
   me.items=d.items.map(x=>{const m=POTR.find(p=>p.n==x.match);return{n:m?m.n:x.name,g:Math.max(1,Math.round(x.grams)),w:m?.w||"",e:m?.e||"🍽️",conf:x.confidence,sel:true,
    per:m?{k:m.k,p:m.p,s:m.s,f:m.f,fi:m.fi,su:m.su,sa:m.sa,caf:m.caf}:{k:x.kcal,p:x.protein,s:x.carbs,f:x.fat,fi:x.fiber,su:x.sugar,sa:x.salt,caf:x.caffeine||0}}});
