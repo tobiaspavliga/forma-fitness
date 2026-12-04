@@ -24,6 +24,7 @@ AKC.clenNovy = () => formClen();
 AKC.clenUpr = el => formClen(P.cl.get(el.dataset.id));
 AKC.clenPredaj = el => formPredaj(P.cl.get(el.dataset.id));
 AKC.clenVstup = el => pipni({ id: el.dataset.id }).then(() => { location.hash = "#/recepcia" });
+AKC.clenQr = async el => { if (await potvrd("Vydať nový QR kľúč? Starý telefón člena prestane otvárať turniket, nový si kľúč vypýta pri prvom vstupe.")) { await akcia("clen.qrReset", { id: el.dataset.id }); render() } };
 AKC.clenZmraz = el => { const c = P.cl.get(el.dataset.id); formular("Zmraziť permanentku – " + c.meno, [{ k: "dni", l: "Na koľko dní", t: "number", v: 14, min: 1, max: 90, pomoc: "Napr. choroba alebo dovolenka. Dni sa pripočítajú ku koncu permanentky a člen počas nich nemôže vstúpiť." }], formAkcia("clen.zmrazit", { id: c.id }), { ok: "Zmraziť" }) };
 AKC.clenRozmraz = el => akcia("clen.rozmrazit", { id: el.dataset.id });
 AKC.clenMore = () => { P.f.climit = (P.f.climit || 50) + 100; $("#clT").innerHTML = clenTab() };
@@ -71,7 +72,7 @@ function clenDetail(id) {
   return `<button class="bk" data-go="clenovia">‹ Členovia</button>`
     + `<section class="card prof"><div class="pr1">${av(c.meno, 64)}<div><h1>${esc(c.meno)} ${pill(c._s)}</h1><p class="mu">${[c.email, c.tel, vek ? vek + " r." : "", `člen od ${dmy(c.od)}`].filter(Boolean).map(esc).join(" · ")}</p>
        <div class="tags"><span class="pill ${ZDROJ[c.zdroj]?.[1] || "mu"}">${ZDROJ[c.zdroj]?.[0] || esc(c.zdroj)}</span><span class="kod">${esc(c.kod)}</span>${c.tagy.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div></div>
-     <div class="pa">${tlac("Predať permanentku", "clenPredaj", { id })}${smie("recepcia") && aktivny(c) ? tlac("Pípnuť vstup", "clenVstup", { id, cls: "g" }) : ""}${c.zmraz ? tlac("Rozmraziť", "clenRozmraz", { id, cls: "g" }) : aktivny(c) ? tlac("Zmraziť", "clenZmraz", { id, cls: "g" }) : ""}${tlac("Upraviť", "clenUpr", { id, cls: "g" })}</div></section>`
+     <div class="pa">${tlac("Predať permanentku", "clenPredaj", { id })}${smie("recepcia") && aktivny(c) ? tlac("Pípnuť vstup", "clenVstup", { id, cls: "g" }) : ""}${c.zmraz ? tlac("Rozmraziť", "clenRozmraz", { id, cls: "g" }) : aktivny(c) ? tlac("Zmraziť", "clenZmraz", { id, cls: "g" }) : ""}${c.qr && smie("recepcia") ? tlac("Nový QR kľúč", "clenQr", { id, cls: "g", title: "Člen má nový telefón – appka si vypýta nový kľúč na vstup" }) : ""}${tlac("Upraviť", "clenUpr", { id, cls: "g" })}</div></section>`
     + `<div class="kpis">${kpi("Permanentka", esc(c.planN || "žiadna"), c.do ? `platí do ${dmy(c.do)}${zd >= 0 ? ` · ešte ${zd} ${tvar(zd, "deň", "dni", "dní")}` : ` · vypršala pred ${-zd} dňami`}${c.vstupyZost != null ? ` · ${c.vstupyZost} vstupov` : ""}${c.zmraz ? ` · zmrazená do ${dmy(c.zmraz.do)}` : ""}` : "")}
       ${kpi("Návštevy za 30 dní", cis(c._n30), c._posl ? `posledná ${casPred(c._posl)}` : "zatiaľ žiadna")}
       ${kpi("Riziko odchodu", aktivny(c) ? `${r.s}<small> / 100</small>` : "–", r.d.length ? esc(r.d.join(", ")) : aktivny(c) ? "chodí pravidelne 👍" : "", { extra: aktivny(c) ? bar(r.s, r.s >= 60 ? "no" : r.s >= 30 ? "wa" : "ok") : "" })}

@@ -14,7 +14,9 @@
    PREPOJENIE S APPKOU (bez prihlásenia majiteľa – volá ju mobilná appka):
    GET  /api/app/fitko   → názov, cenník (ceny z portálu!), obsadenosť, oznam
    POST /api/app/nakup   → kúpa permanentky v appke → hneď sa zobrazí v portáli
-   POST /api/app/vstup   → pípnutie na turnikete cez appku
+   POST /api/app/kluc    → kľúč člena na podpisovanie QR (vydá sa raz)
+   POST /api/app/vstup   → vstup cez QR fitka alebo NFC nálepku (server/vstup.js)
+   /api/turniket/*       → ovládač turniketu: čakanie na „otvor“ a QR člena z čítačky
    Cenu berie server z cenníka – appka posiela len id permanentky, takže sa nedá podvrhnúť.
    V ostrej verzii: platba cez platobnú bránu (Stripe webhook) a prihlásenie cez Supabase.
 
@@ -100,11 +102,11 @@ const json = (res, code, data) => { res.writeHead(code, { "Content-Type": "appli
 
 /* ---------- role a práva ----------
    Každá akcia patrí do sekcie portálu. Rola smie len sekcie zo svojho zoznamu. */
-const SEKCIE = ["prehlad", "recepcia", "oznamy", "clenovia", "cennik", "rozvrh", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "import", "predplatne", "nastavenia"];
+const SEKCIE = ["prehlad", "recepcia", "turnikety", "oznamy", "clenovia", "cennik", "rozvrh", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "import", "predplatne", "nastavenia"];
 const PRAVA = {
   majitel: SEKCIE,
   manazer: SEKCIE.filter(s => !["vyplaty", "nastavenia", "predplatne"].includes(s)),
-  recepcia: ["prehlad", "recepcia", "oznamy", "clenovia", "rozvrh", "stroje", "shop"],
+  recepcia: ["prehlad", "recepcia", "turnikety", "oznamy", "clenovia", "rozvrh", "stroje", "shop"],
   trener: ["prehlad", "rozvrh", "clenovia", "stroje"]
 };
 const ROLY = { majitel: "Majiteľ", manazer: "Manažér", recepcia: "Recepcia", trener: "Tréner" };
@@ -246,6 +248,8 @@ function dataPre(u, g) {
   if (smie(u, "analytika") || smie(u, "financie")) out.tx = g.tx;
   out.agg = agregaty(g);
   Object.assign(out, FIRMA.dataFirma(u, g, smie)); // predplatné, pobočky, oznamy, plocha (server/portal-firma.js)
+  if (out.clenovia) out.clenovia = out.clenovia.map(({ qk, qt, ...c }) => ({ ...c, qr: !!qk })); // tajný kľúč člena neopustí server
+  if (smie(u, "turnikety")) Object.assign(out, VSTUP.dataVstup(g, smie(u, "nastavenia"))); // turnikety a NFC nálepky
   return out;
 }
 
@@ -261,6 +265,8 @@ function zapis(g, u, a) { g.log.push({ t: Date.now(), u: u ? u.meno : "Appka FOR
 const H = { iso, plusDni, novyId, predaj, vypocitajMzdu, hodinyMesiac, r2, PLANY0 }; // pomocníci pre generátor ukážkových dát
 // predplatné, pobočky, oznamy, import a AI asistent – samostatný modul, dostane pomocné funkcie odtiaľto
 const FIRMA = require("./portal-firma")({ db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln: g => require("./portal-demo").napln(g, H) });
+// vstup cez QR a NFC: podpisy, turnikety, NFC nálepky – samostatný modul
+const VSTUP = require("./vstup")({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, uloz, citaj, json, appFitko });
 const najdi = (L, id, co = "Záznam") => { const x = L.find(x => x.id === id); if (!x) throw chyba(co + " neexistuje", 404); return x };
 const ulozDo = (L, d, novy) => { const x = d.id ? najdi(L, d.id) : (L.push({ id: novyId() }), L.at(-1)); Object.assign(x, novy); return x };
 const AKCIE = {
@@ -296,7 +302,7 @@ const AKCIE = {
   } },
   /* --- recepcia / turniket --- */
   "vstup.prichod": { s: "recepcia", f(g, d) {
-    const kod = txt(d.kod, 30).toUpperCase(), c = d.id ? najdi(g.clenovia, d.id, "Člen") : g.clenovia.find(c => c.kod === kod);
+    const kod = txt(d.kod, 30).toUpperCase(), c = d.id ? najdi(g.clenovia, d.id, "Člen") : VSTUP.clenZQR(g, d.kod) || g.clenovia.find(c => c.kod === kod); // aj QR z appky (čítačka na recepcii)
     if (!c) throw chyba("Neznámy kód – člen neexistuje", 404);
     prichod(g, c, 90); return "Vstup (recepcia): " + c.meno;
   } },
@@ -449,6 +455,7 @@ const AKCIE = {
     db().users.splice(db().users.indexOf(x), 1); for (const k in db().sessions) if (db().sessions[k].uid === x.id) delete db().sessions[k];
     return "Odobratý prístup: " + x.meno;
   } },
+  ...VSTUP.AKCIE, // turnikety, NFC nálepky, nový QR kľúč člena (server/vstup.js)
   ...FIRMA.AKCIE, // predplatné, karty, pobočky, oznamy, import (server/portal-firma.js)
   "heslo.zmenit": { s: "*", f(g, d, u) { if (!overHeslo(String(d.stare || ""), u.hash)) throw chyba("Pôvodné heslo nesedí", 403); u.hash = hashHesla(heslo(d.nove)); return "Zmena hesla: " + u.meno } }
 };
@@ -472,15 +479,17 @@ function appFitko(kod) {
    ============================================================ */
 async function handle(req, res, url) {
   const p = url.pathname, POST = req.method === "POST";
-  if (!p.startsWith("/api/portal/") && !p.startsWith("/api/app/")) return false;
+  if (!p.startsWith("/api/portal/") && !p.startsWith("/api/app/") && !p.startsWith("/api/turniket/")) return false;
   try {
+    if (await VSTUP.handle(req, res, url)) return true; // kľúč člena, vstup QR/NFC, ovládač turniketu
     /* ----- appka cvičenca ----- */
     if (p === "/api/app/fitko") {
       const g = appFitko(url.searchParams.get("gym")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
-      json(res, 200, { nazov: g.nazov, kod: g.kod, kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g),
+      json(res, 200, { cas: Date.now(), nazov: g.nazov, kod: g.kod, kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g),
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
         oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
-        oznamy: FIRMA.oznamyApp(g) }); // oznamy z portálu → banner na Domove v appke
+        oznamy: FIRMA.oznamyApp(g), // oznamy z portálu → banner na Domove v appke
+        clen: url.searchParams.get("sig") ? VSTUP.clenApp(g, url.searchParams) : null }); // moja permanentka (podpísaná požiadavka)
       return true;
     }
     if (p === "/api/app/nakup" && POST) {
@@ -494,17 +503,10 @@ async function handle(req, res, url) {
         g.clenovia.push(c);
       }
       const t = predaj(g, c, pl, { kanal: "app", platba: ["karta", "applepay", "googlepay"].includes(b.platba) ? b.platba : "karta" });
+      const kluc = c.qk ? undefined : (c.qk = crypto.randomBytes(32).toString("hex")); // kľúč na vstup dostane telefón, ktorý kúpil
       zapis(g, null, `Nákup v appke: ${c.meno} – ${pl.n} (${eur(t.suma)})`); uloz();
       vysielaj(g, { typ: "nakup", text: `${c.meno} si v appke kúpil(a) ${pl.n} za ${eur(t.suma)}`, clen: c.id });
-      json(res, 200, { ok: true, plan: pl.n, do: c.do, suma: t.suma, fitko: g.nazov });
-      return true;
-    }
-    if (p === "/api/app/vstup" && POST) {
-      const b = await citaj(req, 1e4), g = appFitko(b.gym), c = g.clenovia.find(c => c.kod === txt(b.kod, 24).toUpperCase());
-      if (!c) throw chyba("Člen nie je v databáze fitka", 404);
-      prichod(g, c, 90); zapis(g, null, "Vstup cez appku: " + c.meno); uloz();
-      vysielaj(g, { typ: "vstup", text: `${c.meno} prišiel(a) do fitka (appka)`, clen: c.id });
-      json(res, 200, { ok: true, obsadenost: vnutri(g).length });
+      json(res, 200, { ok: true, plan: pl.n, do: c.do, suma: t.suma, fitko: g.nazov, kluc, kod: g.kod });
       return true;
     }
 
@@ -542,6 +544,10 @@ async function handle(req, res, url) {
     if (p === "/api/portal/ja") return json(res, 200, { meno: u.meno, email: u.email, rola: u.rola, rolaN: ROLY[u.rola], prava: PRAVA[u.rola], fitko: g.nazov }), true;
     // ?cast=zivo → len živé čísla (obsadenosť, vstupy) – po každom pípnutí turniketu netreba posielať všetko
     if (p === "/api/portal/data") return json(res, 200, url.searchParams.get("cast") === "zivo" ? { agg: agregaty(g) } : dataPre(u, g)), true;
+    if (p === "/api/portal/turniket-qr") { // QR fitka na tablet pri pulte – mení sa každých 30 s
+      if (!smie(u, "turnikety")) throw chyba("Na toto nemáš oprávnenie", 403);
+      return json(res, 200, VSTUP.qrPreTablet(g, url.searchParams.get("id"))), true;
+    }
     if (p === "/api/portal/clen") { // návštevy jedného člena (kalendár v detaile)
       if (!smie(u, "clenovia")) throw chyba("Na toto nemáš oprávnenie", 403);
       const id = url.searchParams.get("id");

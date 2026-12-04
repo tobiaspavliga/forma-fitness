@@ -41,7 +41,7 @@ Object.assign(ACT,{
   const vcera=new Date(TD);vcera.setDate(vcera.getDate()-1);
   const ini=n.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase(),kod="FRM-"+String(Math.floor(1e4+Math.random()*9e4))+"-"+ini;
   Object.assign(DB.me,{name:n,user:nrm(n).replace(/[^a-z0-9]+/g,".").replace(/^\.|\.$/g,"")||"clen",age:a,h,sex:z?"z":"m",
-   plan:"Bez permanentky",until:isoOf(vcera),code:kod,streak:0,note:"",img:"",gym:false});
+   plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:n,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
   for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
   for(const m in DB.fm)DB.fm[m]=[];

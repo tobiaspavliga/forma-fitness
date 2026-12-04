@@ -19,6 +19,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- NFC nálepka FORMA pri turnikete (odkaz na appku) → Android otvorí rovno FORMA (MainActivity.java) -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" android:host="tobiaspavliga.github.io" android:pathPrefix="/forma-fitness" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -36,4 +42,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- vibrácie pre haptiku (koniec oddychu medzi sériami) -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- NFC: vstup do fitka priložením telefónu k nálepke (nie je povinné – appka ide aj bez NFC) -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 </manifest>

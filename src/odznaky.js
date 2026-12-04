@@ -62,5 +62,5 @@ Object.assign(ACT,{
  odz:i=>{const a=odznaky()[i];toast(`${a[1]} ${a[2]} – ${a[3]}${a[4]>=a[5]?" ✓ Odomknuté!":` (${a[4]}/${a[5]}${a[6]?" "+a[6]:""})`}`)}
 });
 // počítadlá: jedlá zapísané z AI fotky a vstupy do fitka (aj ranné)
-{const sadd0=ACT.sadd;ACT.sadd=()=>{const n=SCAN?SCAN.items.filter(x=>x.sel&&x.g>0).length:0;sadd0();if(!SCAN)DB.cnt.ai+=n};
- const nfc0=ACT.nfc;ACT.nfc=(...a)=>{DB.cnt.vstupy++;if(new Date().getHours()<7)DB.cnt.ranne++;nfc0(...a)}}
+{const sadd0=ACT.sadd;ACT.sadd=()=>{const n=SCAN?SCAN.items.filter(x=>x.sel&&x.g>0).length:0;sadd0();if(!SCAN)DB.cnt.ai+=n};}
+// vstupy do fitka počíta vstupOk() v src/vstup.js

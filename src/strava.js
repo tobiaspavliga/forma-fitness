@@ -97,7 +97,7 @@ Object.assign(VIEWS,{
   const R=[["Energia",f.k+" kcal"],["Bielkoviny",f.p+" g"],["Sacharidy",f.s+" g"],["z toho cukry",f.su+" g"],["Tuky",f.f+" g"],["Vláknina",f.fi+" g"],["Soľ",f.sa+" g"],...(f.caf?[["Kofeín",Math.round(f.caf)+" mg"]]:[])];
   return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}${f.caf&&f.u?` · ☕ ${Math.round(f.caf*f.g/100)} mg kofeínu v dávke`:""}</div>
    ${f.z?`<div class="lab">Zloženie · ${esc(f.u)}</div><div class="card sm">${esc(f.z)}<div class="mu" style="font-size:11.5px;margin-top:8px">Podľa etikety výrobcu – receptúry sa menia, platí údaj na balení.</div></div>`:""}
-   <div class="lab">${f.por?"Na 1 "+esc(f.u):"Na 100 "+(f.c.includes("nápoje")?"ml":"g")}</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
+   <div class="lab">${f.por?"Na "+(/^\d/.test(f.u)?"":"1 ")+esc(f.u):"Na 100 "+(f.c.includes("nápoje")?"ml":"g")}</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
    ${f.r?`<div class="lab">Suroviny</div><div class="card sm">${esc(f.i)}</div><div class="lab">Postup</div><div class="card sm">${esc(f.r)}</div>`:""}
    <div class="lab">${f.por?"Koľko porcií":"Koľko si zjedol"}</div><div class="card">
     <div class="row" style="gap:10px"><label class="wi" style="flex:1"><input id="fg" inputmode="decimal" value="${v}" aria-label="Množstvo"><span>${f.por?"porcie":"g"}</span></label></div>

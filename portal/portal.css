@@ -198,3 +198,8 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 }
 @media(max-width:560px){.heat{gap:2px}.hc{min-height:0;border-radius:3px}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kv{font-size:21px}.kpi.big .kv{font-size:24px}h1{font-size:23px}.card{padding:14px}.scanin{flex-direction:column}.gs{max-width:none}.simr{grid-template-columns:1fr 1fr}.fp.pol{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* turnikety: QR na tablet pri pulte (celá obrazovka, bez menu) */
+.shell:has(.tabqr) .side,.shell:has(.tabqr) .top,body:has(.tabqr) .aibtn{display:none}.shell:has(.tabqr){grid-template-columns:1fr}
+.tabqr{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.tabqr h1{font-size:40px;margin:0}.tabqr p{font-size:20px;margin:0}
+pre.kod{display:block;padding:10px 12px;margin:8px 0;overflow:auto}

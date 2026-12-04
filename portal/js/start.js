@@ -3,8 +3,8 @@
    živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku FORMA (web.js).
    Načítava sa ako posledný skript.
    ============================================================ */
-const NAV = [["Prevádzka", ["prehlad", "recepcia", "oznamy", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
-const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", oznamy: "Oznamy pre členov", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
+const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
+const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");

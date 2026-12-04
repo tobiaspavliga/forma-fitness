@@ -52,7 +52,7 @@ http.createServer((req, res) => {
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   }
   // portál majiteľa (prihlásenie, dáta fitka) a prepojenie s appkou (nákup permanentky, vstup)
-  if (url.pathname.startsWith("/api/portal/") || url.pathname.startsWith("/api/app/")) return void portal.handle(req, res, url);
+  if (/^\/api\/(portal|app|turniket)\//.test(url.pathname)) return void portal.handle(req, res, url);
   if (url.pathname === "/api/jedlo-foto" && req.method === "POST") {
     let body = "", size = 0;
     req.on("data", c => { size += c.length; if (size > 8e6) { json(res, 413, { error: "Fotka je príliš veľká" }); req.destroy(); } else body += c; });

@@ -2,7 +2,7 @@
    PREPOJENIE APPKY S PORTÁLOM MAJITEĽA FITKA (server/portal.js, web /portal/)
    - cenník: ceny permanentiek sa načítajú z portálu – majiteľ ich mení tam, appka ich hneď ukáže
    - kúpa permanentky v appke → POST /api/app/nakup → okamžite v portáli (Prehľad, člen, Financie)
-   - vstup cez turniket (NFC) → POST /api/app/vstup → živá obsadenosť v portáli
+   - vstup cez turniket (QR / NFC, podpísaný) → src/vstup.js → POST /api/app/vstup → živá obsadenosť v portáli
    - oznam fitka (kampaň poslaná z portálu) sa v appke ukáže ako upozornenie
    - OZNAMY z portálu (sekcia Oznamy) → banner navrchu Domova + obrazovka „Oznamy fitka“ (DB.oznamy)
    Existujúce akcie appky len „obalíme“ – ak server nebeží, appka funguje ďalej po starom.
@@ -15,13 +15,18 @@ const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"applicat
 
 /* cenník, obsadenosť a oznam z portálu (pri štarte a potom každú minútu) */
 async function portalSync(){
- try{const d=await papi("/api/app/fitko"+(GYM?"?gym="+encodeURIComponent(GYM):""));
+ try{const q=new URLSearchParams();if(GYM)q.set("gym",GYM);
+  if(DB.me.qk&&typeof vPodpis=="function"){const t=vOkno();q.set("kod",DB.me.code);q.set("t",t);q.set("sig",vPodpis(t))} // podpísaná požiadavka → stav mojej permanentky
+  const d=await papi("/api/app/fitko"+(q.size?"?"+q:""));
   if(!d.cennik){if(DB.fit.on){DB.fit.on=false;if(mode=="app")render()}return} // fitko nie je v portáli (404)
-  const z0=!DB.fit.on;Object.assign(DB.fit,{on:true,n:d.nazov||"Fitko",prof:Array.isArray(d.hodiny)});
+  const z0=!DB.fit.on;Object.assign(DB.fit,{on:true,n:d.nazov||"Fitko",prof:Array.isArray(d.hodiny),kod:d.kod||"",dt:d.cas?d.cas-Date.now():0}); // dt = o koľko idú hodiny servera inak (QR podpis)
   if(d.hodiny){DB.hours.length=0;DB.hourly.length=0;for(let h=6;h<22;h++){DB.hours.push(String(h));DB.hourly.push(d.hodiny[h])}} // obvyklá obsadenosť 6:00 – 21:00
   const novy=d.cennik.map(p=>[p.n,p.cena,p.dni]),zmena=JSON.stringify(novy)!=JSON.stringify(PRICES);
   PRICES.length=0;PRICES.push(...novy);PLAN_ID.length=0;PLAN_ID.push(...d.cennik.map(p=>p.id)); // PRICES je const – meníme obsah
   if(typeof d.obsadenost=="number"){DB.occ=d.obsadenost;DB.cap=d.kapacita||DB.cap}
+  if(d.clen?.zlyKluc){DB.me.qk="";vKluc()} // kľúč obnovili na recepcii → vypýtame nový
+  else if(d.clen){const pl=d.clen.do?d.clen.plan:"Bez permanentky",z=DB.me.until!=d.clen.do||DB.me.plan!=pl; // permanentka podľa fitka (nie podľa telefónu)
+   if(d.clen.do){Object.assign(DB.me,{until:d.clen.do,plan:pl});Object.assign(DB.members[0],{1:pl,2:d.clen.do})}if(z&&mode=="app")render()}
   if(d.oznam&&ST.oznam!=d.oznam.id){ST.oznam=d.oznam.id;toast("📣 "+d.nazov+": "+d.oznam.n)}
   const oz=JSON.stringify(d.oznamy||[])!=JSON.stringify(DB.oznamy);if(oz){DB.oznamy.length=0;DB.oznamy.push(...(d.oznamy||[]))}
   if((zmena||z0||tab=="home")&&mode=="app")render()}
@@ -34,12 +39,9 @@ const planApp=ACT.plan;
 ACT.plan=s=>{const u0=DB.me.until;planApp(s);
  if(DB.me.until==u0||!PLAN_ID[s])return; // nákup neprebehol (chýba karta) alebo cenník nie je z portálu
  papi("/api/app/nakup",{planId:PLAN_ID[s],platba:defCard()?"karta":"applepay",clen:{meno:DB.members[0][0],kod:DB.me.code,email:ST.auth?.email||""}})
-  .then(d=>{if(d.ok){DB.me.until=d.do;DB.members[0][2]=d.do;render()}else toast(d.error||"Portál fitka nákup neprijal")}).catch(()=>{})};
+  .then(d=>{if(d.ok){DB.me.until=d.do;DB.members[0][2]=d.do;if(d.kluc){DB.me.qk=d.kluc;DB.fit.kod=d.kod}render()}else toast(d.error||"Portál fitka nákup neprijal")}).catch(()=>{})};
 
-/* vstup cez turniket (NFC v appke) → obsadenosť v portáli */
-const nfcApp=ACT.nfc;
-ACT.nfc=()=>{const g=DB.me.gym;nfcApp();if(left()<=0||g||!PLAN_ID.length)return; // bez platnej permanentky, druhý vstup za deň a fitko mimo portálu sa neposielajú
- papi("/api/app/vstup",{kod:DB.me.code}).then(d=>{if(d.ok)DB.occ=d.obsadenost;else if(d.error)toast(d.error)}).catch(()=>{})};
+/* vstup cez turniket (QR a NFC) – src/vstup.js */
 
 /* oznamy fitka: banner navrchu Domova (max. 2, dôležité prvé) + obrazovka so všetkými.
    Domov appky len „obalíme“ – pôvodný obsah ostane pod bannerom. */
