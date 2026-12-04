@@ -9,22 +9,57 @@
    Ak sú oba, použije sa Gemini (alebo AI_PROVIDER=claude). Bez kľúča vráti ukážkový výsledok.
    ============================================================ */
 const fs = require("fs"), path = require("path");
+const UCENIE = require("./ai-ucenie"); // opravy od používateľov → poučenie pre AI a kalibrácia gramov
 
 // názvy našich potravín – AI ich použije, keď jedlo zodpovedá niektorému z nich
 const src = f => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
 const POTR = new Function(src("potraviny.js") + ";" + src("kofein.js") + ";return POTR")();
 
-const SYSTEM = `Si nutričný analytik vo fitness appke. Na fotke je jedlo alebo nápoj, ktoré chce používateľ zapísať.
+/* Pokyny pre AI. Presnosť zvyšujú tri veci:
+   1) AI najprv popíše, čo vidí (tvar, farba, textúra, rozmery) a až potom jedlo pomenuje – menej domýšľania,
+   2) príručka na rozlíšenie podobných jedál a tabuľka bežných hmotností,
+   3) celá naša databáza aj s kategóriou a bežnou porciou – AI vyberá z nej a gramy porovná s porciou. */
+const ROZLIS = `ROZLÍŠENIE PODOBNÝCH JEDÁL – rozhoduj podľa TVARU a TEXTÚRY, nie len podľa farby:
+- Cestoviny vs. rizoto vs. ryža: cestoviny sú tvarované kúsky cesta (penne = rúrky so šikmým koncom, fusilli = špirály, farfalle = mašličky, kolienka, špagety = dlhé tenké vlákna, tagliatelle = ploché pásy), hladký matný povrch, kúsky 1–5 cm. Rizoto sú drobné oválne zrnká ryže (asi 5 mm) zliate v krémovej hmote. Ryža sú sypké samostatné zrnká. Keď vidíš tvarované kúsky cesta, je to cestovina, NIKDY rizoto ani ryža.
+- Cestoviny s omáčkou: ak je omáčka zjavná (paradajková, smotanová, syrová, pesto), a v databáze je hotové jedlo (Špagety bolonské, carbonara…), použi ho; inak "Cestoviny varené" + omáčka ako samostatná zložka.
+- Kuskus (guľôčky 1–2 mm, sypký, svetložltý) vs. bulgur (hranatejšie, hnedastý) vs. quinoa (guľôčky s bielym krúžkom) vs. pohánka (hnedé trojhranné zrnká) vs. jáhly (žlté guľôčky).
+- Halušky (nepravidelné mäkké kúsky) vs. gnocchi (pravidelné valčeky s ryhami) vs. knedľa (plátky s pórovitým rezom).
+- Zemiaky varené (hladké kúsky) vs. zemiaková kaša (hladká hmota) vs. hranolky (tyčinky) vs. opekané zemiaky (kocky s chrumkavými okrajmi) vs. batáty (oranžová dužina).
+- Mäso: kuracie prsia (svetlé, vláknité) vs. bravčové (ružovkasté) vs. hovädzie (tmavé) vs. ryba (lupienková; losos oranžovoružový). Vyprážané = strúhanka, zlatistá kôrka; grilované = tmavé pruhy.
+- Mliečne: biely jogurt (hladký, lesklý) vs. tvaroh (hrudkovitý) vs. skyr / grécky jogurt (hustý, drží tvar).
+- Ovocie: nakrájané ovocie je stále to isté ovocie (plátky jablka = Jablko, aj keď sú v miske). Jablko má bielu dužinu a červenú/zelenú šupku, hruška zrnitejšiu svetlejšiu dužinu.
+- Pri žltom alebo slabom svetle posudzuj tvar a štruktúru, farby môžu byť skreslené.`;
+const GRAMY = `ODHAD HMOTNOSTI – postupuj takto:
+1. Nájdi na fotke mierku: plytký tanier priemer asi 26 cm, hlboký tanier 22 cm, miska 14–16 cm, príbor asi 20 cm, pohár 250 ml, hrnček 250–300 ml, dlaň dospelého 9 cm, plechovka 330 alebo 500 ml.
+2. Odhadni rozmery jedla v cm (dĺžka × šírka × výška kopčeka) a z nich objem.
+3. Objem vynásob hustotou: varené cestoviny a ryža 0,6–0,7 g/cm³ (voľne nasypané), kaša a rizoto 0,9–1, mäso 1,0, nakrájané ovocie v miske 0,55–0,65, listový šalát 0,1–0,15, polievka a omáčka 1,0.
+4. Výsledok porovnaj s bežnými hmotnosťami a bežnou porciou z databázy; ak sa veľmi líši, prepočítaj ho.
+Bežné hmotnosti: stredné jablko 150–180 g, banán bez šupky 120 g, pomaranč (jedlá časť) 150 g, vajce bez škrupiny 55 g, rožok 40 g, krajec chleba 40–50 g, plátok syra 15–20 g, plátok šunky 15 g, kuracie prsia celý filet 150–250 g, rezeň 120–180 g.
+Varené cestoviny: kopček na polovici plytkého taniera 150–200 g, plný plytký tanier 300–400 g, hlboký tanier 250–350 g. Varená ryža: hrnček 180 g, kopček veľkosti päste 150 g.
+Plná miska nakrájaného ovocia (priemer 15 cm) 200–300 g. Polievka v tanieri 300 ml, v miske 250 ml.`;
+
+// databáza po kategóriách aj s bežnou porciou – napr. „Cestoviny varené (200 g)“
+const DATABAZA = Object.entries(POTR.reduce((a, p) => ((a[p.c] ??= []).push(`${p.n} (${p.g} g)`), a), {}))
+  .map(([c, L]) => `${c}: ${L.join("; ")}`).join("\n");
+
+const SYSTEM = `Si skúsený nutričný analytik vo fitness appke. Na fotke je jedlo alebo nápoj, ktoré chce používateľ zapísať. Pracuj presne a dôkladne.
 1. Rozpoznaj každú samostatnú zložku (hlavné jedlo, prílohy, omáčky, dresingy, pečivo, nápoje). Ak je zjavne použitý olej alebo maslo, uveď ho ako samostatnú zložku s odhadom gramov.
    Hotové jedlo, ktoré je v databáze ako celok (napr. Špagety bolonské, Bryndzové halušky, Segedínsky guláš), uveď ako JEDNU položku s celkovou hmotnosťou – nerozdeľuj ho na suroviny, aby sa nič nezarátalo dvakrát. Samostatne uveď len to, čo je na tanieri zjavne oddelené (príloha vedľa, pečivo, šalát, nápoj).
-2. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu a kostí). Na odhad veľkosti použi predmety na fotke: plytký tanier má priemer asi 26 cm, hlboký asi 22 cm, príbor asi 20 cm, pohár asi 250 ml, dlaň dospelého asi 9 cm. Zohľadni výšku a hustotu jedla.
-3. Pre každú zložku uveď hodnoty na 100 g v stave, v akom je na fotke (varené, pečené, vyprážané): kcal, bielkoviny, sacharidy, tuky, vláknina, cukry a soľ v gramoch a kofeín v miligramoch (káva, energetický nápoj, predtréningovka; inak 0).
-4. Ak zložka zodpovedá potravine z databázy nižšie, do "match" napíš presne jej názov z databázy. Inak daj prázdny reťazec.
-5. "confidence" je číslo 0 až 1: aká istá je identifikácia aj gramáž spolu.
-6. Ak na fotke nie je jedlo, vráť prázdny zoznam "items" a do "note" stručne napíš prečo. Inak môže byť "note" prázdne alebo krátka rada (napr. že omáčka môže mať viac kalórií).
+2. Pri každej zložke NAJPRV vyplň "popis": čo presne vidíš – tvar a veľkosť kúskov, farbu, textúru, spôsob úpravy a rozmery kopčeka v cm voči mierke. Až potom podľa popisu zvoľ názov. Pomôž si príručkou nižšie.
+3. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu, kostí, šupky) podľa postupu nižšie.
+4. Pre každú zložku uveď hodnoty na 100 g v stave, v akom je na fotke (varené, pečené, vyprážané): kcal, bielkoviny, sacharidy, tuky, vláknina, cukry a soľ v gramoch a kofeín v miligramoch (káva, energetický nápoj, predtréningovka; inak 0).
+5. Ak zložka zodpovedá potravine z databázy nižšie, do "match" napíš presne jej názov z databázy (bez gramov v zátvorke). Inak daj prázdny reťazec.
+6. Do "alternativy" daj 0 až 3 iné názvy z databázy, ktoré by na fotke mohli byť namiesto tvojej voľby (najpravdepodobnejšie prvé). Ak si istý, nechaj prázdne.
+7. "confidence" je číslo 0 až 1: aká istá je identifikácia aj gramáž spolu.
+8. Ak na fotke nie je jedlo, vráť prázdny zoznam "items" a do "note" stručne napíš prečo. Inak môže byť "note" prázdne alebo krátka rada (napr. že omáčka môže mať viac kalórií).
 Názvy píš po slovensky, stručne (napr. "Kuracie prsia grilované"). Poznámka od používateľa, ak je, má prednosť pred tvojím odhadom.
 
-Databáza potravín: ${POTR.map(p => p.n).join("; ")}`;
+${ROZLIS}
+
+${GRAMY}
+
+DATABÁZA POTRAVÍN (názov a v zátvorke bežná porcia):
+${DATABAZA}`;
 
 // pevný tvar odpovede – AI musí vrátiť presne takýto JSON
 const num = { type: "number" };
@@ -33,8 +68,9 @@ const SCHEMA = {
   properties: {
     note: { type: "string" },
     items: { type: "array", items: { type: "object", additionalProperties: false,
-      required: ["name", "match", "grams", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine", "confidence"],
-      properties: { name: { type: "string" }, match: { type: "string" }, grams: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num, confidence: num } } }
+      // "popis" je prvý – AI najprv opíše, čo vidí, až potom jedlo pomenuje (presnejšie výsledky)
+      required: ["popis", "name", "match", "alternativy", "grams", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine", "confidence"],
+      properties: { popis: { type: "string" }, name: { type: "string" }, match: { type: "string" }, alternativy: { type: "array", items: { type: "string" } }, grams: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num, confidence: num } } }
   }
 };
 
@@ -46,7 +82,8 @@ const DEMO = { demo: true, note: "", items: [
   { name: "Olivový olej", match: "Olivový olej", grams: 5, kcal: 884, protein: 0, carbs: 0, fat: 100, fiber: 0, sugar: 0, salt: 0, caffeine: 0, confidence: 0.4 }] };
 
 const chyba = (msg, code) => Object.assign(new Error(msg), { code });
-const text = note => note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj jedlo na fotke.";
+// text k fotke: poznámka používateľa + poučenie z predchádzajúcich opráv
+const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj jedlo na fotke.", UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
 // ktorá AI sa použije (podľa kľúčov v .env)
 const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : process.env.ANTHROPIC_API_KEY ? "claude" : "demo");
 
@@ -55,11 +92,15 @@ const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? 
 const GEMINI_MODELY = [process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
 async function gemini(system, input, schema) {
   let r, d, model;
-  for (model of [...new Set(GEMINI_MODELY)]) {
+  // dve kolá: keď sú všetky modely preťažené, po 3 s skúsime celý rad ešte raz
+  const RAD = [...new Set(GEMINI_MODELY)], POKUSY = [...RAD, ...RAD];
+  for (let i = 0; i < POKUSY.length; i++) {
+    model = POKUSY[i];
+    if (i == RAD.length) await new Promise(ok => setTimeout(ok, 3000));
     try {
       r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        signal: AbortSignal.timeout(40000), // dlhšie ako 40 s nečakáme – skúsime ďalší model
+        signal: AbortSignal.timeout(30000), // dlhšie ako 30 s nečakáme – skúsime ďalší model
         headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY, "Api-Revision": "2026-05-20" },
         body: JSON.stringify({
           model,
@@ -69,7 +110,7 @@ async function gemini(system, input, schema) {
           store: false // Google si túto požiadavku neuloží do histórie
         })
       });
-    } catch (e) { console.warn("Gemini", model, "neodpovedal včas – skúšam ďalší"); continue; }
+    } catch (e) { console.warn("Gemini", model, "neodpovedal včas – skúšam ďalší"); r = null; continue; }
     d = await r.json().catch(() => ({}));
     if (r.status === 503 || r.status === 429) { console.warn("Gemini", model, r.status, "– skúšam ďalší model"); continue; }
     break;
@@ -118,12 +159,24 @@ async function claude(system, content, schema) {
   }
 }
 
-async function analyzujJedlo({ img, type = "image/jpeg", note = "" }) {
+// po odpovedi AI: alternatívy len z našej databázy a gramy podľa kalibrácie z opráv používateľov
+const MENA = new Set(POTR.map(p => p.n));
+function dolad(r, opravy) {
+  const K = UCENIE.kalibracia(opravy);
+  for (const x of r.items || []) {
+    x.alternativy = (x.alternativy || []).map(n => String(n).replace(/\s*\(\d+ g\)$/, "")).filter(n => MENA.has(n) && n !== x.match).slice(0, 3);
+    const k = K[x.match || x.name];
+    if (k) { x.gAi = x.grams; x.grams = Math.round(x.grams * k); } // napr. AI cestoviny zvyčajne preceňuje o 20 % → ×0,8
+  }
+  return r;
+}
+
+async function analyzujJedlo({ img, type = "image/jpeg", note = "", opravy = [] }) {
   if (!img || typeof img !== "string") throw chyba("Chýba fotka", 400);
   if (!["image/jpeg", "image/png", "image/webp"].includes(type)) throw chyba("Nepodporovaný formát fotky", 400);
-  const p = provider();
-  if (p === "gemini") return gemini(SYSTEM, [{ type: "image", data: img, mime_type: type }, { type: "text", text: text(note) }], SCHEMA);
-  if (p === "claude") return claude(SYSTEM, [{ type: "image", source: { type: "base64", media_type: type, data: img } }, { type: "text", text: text(note) }], SCHEMA);
+  const p = provider(), t = text(note, opravy);
+  if (p === "gemini") return dolad(await gemini(SYSTEM, [{ type: "image", data: img, mime_type: type }, { type: "text", text: t }], SCHEMA), opravy);
+  if (p === "claude") return dolad(await claude(SYSTEM, [{ type: "image", source: { type: "base64", media_type: type, data: img } }, { type: "text", text: t }], SCHEMA), opravy);
   await new Promise(ok => setTimeout(ok, 1200)); return DEMO;
 }
 

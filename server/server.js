@@ -24,6 +24,7 @@ try {
   }
 } catch (e) {} // súbor .env nemusí existovať
 const { analyzujJedlo, provider } = require("./ai-jedlo");
+const UCENIE = require("./ai-ucenie"); // opravy výsledkov AI fotky od používateľov
 const recepty = require("./recepty");
 const social = require("./social");
 const produkty = require("./produkty");
@@ -58,6 +59,16 @@ http.createServer((req, res) => {
     req.on("end", async () => {
       try { json(res, 200, await analyzujJedlo(JSON.parse(body || "{}"))); }
       catch (e) { console.error("AI jedlo:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri rozpoznávaní jedla" }); }
+    });
+    return;
+  }
+  // oprava výsledku AI od používateľa (iné jedlo alebo gramy) → AI sa z nej učí (server/ai-ucenie.js)
+  if (url.pathname === "/api/jedlo-oprava" && req.method === "POST") {
+    let body = "";
+    req.on("data", c => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on("end", () => {
+      try { const L = [].concat(JSON.parse(body || "[]")).slice(0, 10); json(res, 200, { ok: L.filter(UCENIE.uloz).length }); }
+      catch (e) { json(res, 400, { error: "Zlé údaje" }); }
     });
     return;
   }

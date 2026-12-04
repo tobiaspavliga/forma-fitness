@@ -42,11 +42,11 @@ async function kamStart(K){
  catch(e){if(KAM==K)kamMsg(K.mode=="kod"?"Kamera nie je povolená – ťukni na 123 a napíš číslo.":"Kamera nie je povolená – ťukni na ⋯ a vyber fotku.");return}
  if(K.mode=="kod")kodCitaj(K)}
 
-/* foto: aktuálny obraz z kamery → max. 1024 px JPEG → AI */
+/* foto: aktuálny obraz z kamery → max. 1280 px JPEG → AI */
 function kamFoto(){const v=KAM?.video;if(!v||!v.videoWidth)return toast("Kamera sa ešte spúšťa");
- const s=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");
+ const s=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");
  c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
- kamClose();scanData(c.toDataURL("image/jpeg",.82))}
+ kamClose();scanData(c.toDataURL("image/jpeg",.85))}
 function kamGaleria(){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>scanFile(i.files[0]);i.click()}
 
 /* kód: knižnicu ZXing načítame len raz a len keď treba */

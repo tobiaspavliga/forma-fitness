@@ -54,20 +54,26 @@ const ftot=(f,v)=>{const e=entry(f,f.por?0:v,f.por?v:0);return `<div class="ftot
 let SCAN=null; // {img, st:"load"|"ok"|"err", items:[{n,g,per,w,e,conf,sel}], note, meal, demo, msg}
 const scanTot=()=>SCAN.items.filter(x=>x.sel).reduce((a,x)=>a+Math.round(x.per.k*x.g/100),0);
 const scanLine=x=>{const e=entry({...x.per,n:x.n},x.g);return `${e.k} kcal · B ${e.p} · S ${e.s} · T ${e.f} g`};
-// fotka → zmenšenie na max. 1024 px (JPEG) → server → zoznam jedál
+// fotka → zmenšenie na max. 1280 px (JPEG) → server → zoznam jedál
 function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObjectURL(file);
- img.onload=()=>{const s=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);scanData(c.toDataURL("image/jpeg",.82))};
+ img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);scanData(c.toDataURL("image/jpeg",.85))};
  img.onerror=()=>toast("Fotku sa nepodarilo načítať");img.src=u}
 // hotová fotka (JPEG ako dataURL – z galérie alebo z kamery v paneli, kamera.js) → obrazovka výsledku a AI
+// AI fotka: zoznam mojich opráv (posiela sa s fotkou – AI sa z nich učí, server/ai-ucenie.js)
+DB.aiOpr??=[];
+// nastaví jedlu z fotky potravinu p z databázy (názov, obrázok, hodnoty na 100 g)
+function sSet(x,p){if(!p)return;Object.assign(x,{n:p.n,w:p.w||"",e:p.e||"🍽️",conf:1,ed:false,per:{k:p.k,p:p.p,s:p.s,f:p.f,fi:p.fi,su:p.su,sa:p.sa,caf:p.caf}})}
 function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
 async function analyze(){SCAN.st="load";const me=SCAN;
- try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note})});
+ try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note,opravy:DB.aiOpr.slice(-60)})});
   // odpoveď nemusí byť JSON (napr. GitHub Pages bez servera vráti HTML chybu) → zrozumiteľná hláška namiesto chyby prehliadača
   let d;try{d=await r.json()}catch(e){throw new Error(API?`AI server odpovedal chybou (${r.status}). Skús to o chvíľu znova.`:"Na tejto stránke nebeží AI server – v src/config.js chýba adresa servera (FORMA_API).")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");
   // ak AI našla jedlo z našej databázy (match), použijeme naše hodnoty na 100 g – sú stabilnejšie
-  me.items=d.items.map(x=>{const m=POTR.find(p=>p.n==x.match);return{n:m?m.n:x.name,g:Math.max(1,Math.round(x.grams)),w:m?.w||"",e:m?.e||"🍽️",conf:x.confidence,sel:true,
+  // ai = čo AI povedala (názov, gramy pred kalibráciou) – pri zápise to porovnáme s tým, čo používateľ potvrdil
+  me.items=d.items.map(x=>{const m=POTR.find(p=>p.n==x.match),g=Math.max(1,Math.round(x.grams));return{n:m?m.n:x.name,g,w:m?.w||"",e:m?.e||"🍽️",conf:x.confidence,sel:true,
+   ai:{n:m?m.n:x.name,g:Math.round(x.gAi||g)},alt:(x.alternativy||[]).filter(n=>POTR.some(p=>p.n==n)),
    per:m?{k:m.k,p:m.p,s:m.s,f:m.f,fi:m.fi,su:m.su,sa:m.sa,caf:m.caf}:{k:x.kcal,p:x.protein,s:x.carbs,f:x.fat,fi:x.fiber,su:x.sugar,sa:x.salt,caf:x.caffeine||0}}});
   me.demo=!!d.demo;me.msg=d.note||"";me.st="ok"}
  catch(e){me.st="err";me.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
@@ -103,7 +109,10 @@ Object.assign(VIEWS,{
    ${s.st=="ok"?`${s.demo?'<div class="card sm" style="border-color:var(--ac)">🧪 <b>Ukážka</b> – AI ešte nie je zapnutá (na serveri chýba API kľúč), toto sú vzorové hodnoty.</div>':""}
     ${s.items.length?`<div class="lab">Na fotke · vyber, čo zapísať, a uprav gramy</div><div class="grp">${s.items.map((x,i)=>`<div class="rw sitem ${x.sel?"":"off"}"><button class="sck ${x.sel?"on":""}" data-a="ssel" data-i="${i}" aria-label="Vybrať">✓</button>
       ${fimg(x)}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b>${x.conf<.6?' <span class="pill wa">odhad</span>':""}<div class="mu sm" id="sk${i}">${scanLine(x)}</div></div>
-      <label class="wi sg"><input data-sg="${i}" inputmode="numeric" value="${x.g}" aria-label="Gramy: ${esc(x.n)}"><span>g</span></label></div>`).join("")}</div>
+      <label class="wi sg"><input data-sg="${i}" inputmode="numeric" value="${x.g}" aria-label="Gramy: ${esc(x.n)}"><span>g</span></label></div>
+      <div class="salt">${x.ed?`<input data-sn="${i}" list="potrl" placeholder="Napíš správne jedlo…" aria-label="Iné jedlo">`
+       :`${x.alt.length?'<span class="mu">Možno:</span>':'<span class="mu">Nie je to ono?</span>'}${x.alt.map((n,j)=>`<button class="btn g" data-a="salt" data-i="${i}" data-v="${j}">${esc(n)}</button>`).join("")}<button class="btn g" data-a="sed" data-i="${i}">Iné…</button>`}</div>`).join("")}</div>
+     <datalist id="potrl">${POTR.map(p=>`<option value="${esc(p.n)}">`).join("")}</datalist>
      <div class="row" style="margin:4px 4px 12px"><span class="mu">Spolu vybrané</span><b id="stot">${scanTot()} kcal</b></div>`
      :`<div class="card"><b>Nenašiel som jedlo</b><div class="mu sm">${esc(s.msg||"Skús fotku zhora a bližšie.")}</div></div>`}
     <div class="lab">Upresnenie pre AI (nepovinné)</div><div class="row" style="gap:8px;margin-bottom:12px"><input id="snote" value="${esc(s.note)}" placeholder="napr. smažené na oleji, ryža 150 g"><button class="btn g" data-a="sre">Znova</button></div>
@@ -121,7 +130,12 @@ Object.assign(ACT,{
  /* fotoaparát: panel s kamerou zdola – ACT.foto je v kamera.js */
  sre:()=>{SCAN.note=val("snote");render();analyze()},
  ssel:i=>{SCAN.items[i].sel=!SCAN.items[i].sel;render()},
+ // oprava jedla: iná potravina z našej databázy (gramy ostanú, hodnoty na 100 g sa zmenia)
+ salt:(i,t)=>{const x=SCAN.items[i],n=x.alt[+t.dataset.v];x.alt[+t.dataset.v]=x.n;sSet(x,POTR.find(p=>p.n==n));render()},
+ sed:i=>{SCAN.items[i].ed=true;render();$(`[data-sn="${i}"]`)?.focus()},
  sadd:()=>{const m=val("smeal")||SCAN.meal,L=SCAN.items.filter(x=>x.sel&&x.g>0);if(!L.length)return toast("Vyber aspoň jedno jedlo");
+  const O=L.filter(x=>x.ai).map(x=>({ai:x.ai.n,ok:x.n,gAi:x.ai.g,g:x.g}));DB.aiOpr.push(...O);DB.aiOpr.splice(0,DB.aiOpr.length-200);
+  fetch(API+"/api/jedlo-oprava",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(O)}).catch(()=>{});
   L.forEach(x=>(DB.fm[m]??=[]).push(entry({...x.per,n:x.n,w:x.w,e:x.e},x.g)));SCAN=null;S.food=[{v:"food"}];render("pop");toast(`Zapísané do: ${m} · ${L.length} ${L.length==1?"jedlo":L.length<5?"jedlá":"jedál"}`)}
 });
 
@@ -130,4 +144,5 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.id=="q"&&S.food.at(-1)?.v=="add"){setT("lst",foodList(t.value),1);offFind(t.value)}
  if(t.id=="fg"){const top=S[tab].at(-1);if(top.v=="fdet")setT("ftot",ftot(getF(top.p),parseFloat(t.value.replace(",","."))||0),1)}
  if(t.dataset.sg&&SCAN){const x=SCAN.items[+t.dataset.sg];x.g=Math.max(0,parseFloat(t.value)||0);setT("sk"+t.dataset.sg,scanLine(x));setT("stot",scanTot()+" kcal")}
- if(t.id=="snote"&&SCAN)SCAN.note=t.value});
+ if(t.id=="snote"&&SCAN)SCAN.note=t.value;
+ if(t.dataset.sn&&SCAN){const p=POTR.find(p=>p.n==t.value);if(p){sSet(SCAN.items[+t.dataset.sn],p);render()}}});
