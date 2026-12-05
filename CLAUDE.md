@@ -55,7 +55,7 @@ Projekt na SOČ: fitness platforma. Cieľ: **mobilná appka pre Android a iOS** 
 
 ## Ukážka pre fitko M GYM (`ukazka.html`)
 - Samostatná stránka s celou appkou na predvádzanie v M GYM Fitness Madaras (Spišská Nová Ves) – neoficiálna, označená ako ukážka. Vyrába ju `node scripts/ukazka-html.js` z `index.html` (**spusti po každej zmene `index.html`**, ručne neupravovať).
-- `src/ukazka-api.js` (načíta sa hneď po `config.js`): `window.FORMA_UKAZKA`, vlastné úložisko `FORMA_KLUC="forma.ukazka.v1"`, údaje fitka a cenník `UK` (jednorazový 5 €, mesačná študent 30 / dospelý 40, 10-dňová 15 / 20), fotky posilňovne z Wikimedia Commons (licencie v „O ukážke“), vlastné SVG profilovky `UK.avatar`, vymyslení ľudia s príspevkami, splitmi a správami (`ukSocial`). Zachytí `fetch` na `/api/social` (lokálne cez `SOCJ`, uložené v `forma.ukazka.social`) a `/api/app/*`; ostatné ide na skutočný server.
+- `src/ukazka-api.js` (načíta sa hneď po `config.js`): `window.FORMA_UKAZKA`, vlastné úložisko `FORMA_KLUC="forma.ukazka.v1"`, údaje fitka a cenník `UK` (jednorazový 5 €, mesačná študent 30 / dospelý 40, 10-dňová rovnako ako mesačná 30 / 40), fotky posilňovne z Wikimedia Commons (licencie v „O ukážke“), vlastné SVG profilovky `UK.avatar`, vymyslení ľudia s príspevkami, splitmi a správami (`ukSocial`). Zachytí `fetch` na `/api/social` (lokálne cez `SOCJ`, uložené v `forma.ukazka.social`) a `/api/app/*`; ostatné ide na skutočný server.
 - `src/social-jadro.js` – logika Gym sociálu spoločná pre server (`server/social.js` len číta/zapisuje súbor) aj ukážku v prehliadači (`window.SOCJ`).
 - `src/ukazka.js` (pred `main.js`): permanentka M GYM, každý deň zapísané jedlo a voda, obrazovka Nastavenia → „O ukážke“ (`VIEWS.ukazka`, reset `ukReset`).
 

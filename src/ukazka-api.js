@@ -16,7 +16,7 @@ const UK = {
   // údaje o fitku: verejné informácie (adresa, plocha, otváracie hodiny), ceny podľa zadania ukážky
   fitko: { n: "M GYM Fitness Madaras", kod: "MGYM-SNV", adresa: "Mlynská 39, OC Madaras, Spišská Nová Ves", kap: 180, m2: 2000,
     hod: "Po – Pi 6:00 – 22:00 · So – Ne 7:00 – 21:00", stroje: "Panatta, Hoist, Hes" },
-  cennik: [["Jednorazový vstup", 5, 1], ["Mesačná – študent", 30, 30], ["Mesačná – dospelý", 40, 30], ["10-dňová – študent", 15, 10], ["10-dňová – dospelý", 20, 10]],
+  cennik: [["Jednorazový vstup", 5, 1], ["Mesačná – študent", 30, 30], ["Mesačná – dospelý", 40, 30], ["10-dňová – študent", 30, 10], ["10-dňová – dospelý", 40, 10]],
   // fotky posilňovne (Wikimedia Commons): [adresa, autor, licencia, stránka súboru]
   foto: [
     ["5/55/Gym_Fitness_Center_%2822370915258%29.jpg", "Carl Lender", "CC BY 2.0"],
