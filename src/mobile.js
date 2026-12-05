@@ -11,7 +11,21 @@ const ico=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke
 const ST={theme:"Tmavý",lang:"SK",unit:"kg",n:{voda:true,tréningy:true,suplementy:false},watch:false,del:false}; // watch: hodinky sú zatiaľ simulované (skutočné cez Apple Zdravie / Health Connect až v natívnej appke)
 const TX={SK:{home:"Domov",train:"Tréningy",food:"Strava",prog:"Progres",prof:"Nastavenia"},EN:{home:"Home",train:"Workouts",food:"Nutrition",prog:"Progress",prof:"Settings"}};
 const tx=k=>TX[ST.lang][k],wt=kg=>ST.unit=="kg"?f1(kg)+" kg":Math.round(kg*2.2046)+" lb";
-const NAV=[["home","home",'<path d="M4 11l8-7 8 7v9H4z"/>'],["train","train",'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],["food","food",'<circle cx="12" cy="14" r="7"/><path d="M12 7c0-2 1-3 3-3"/>'],["prog","prog",'<path d="M4 18l5-6 4 3 7-9"/>'],["prof","prof",'<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.3 2.7-.7.6 2.7 2.7.6-.7 2.7 2.3 1.6-2.3 1.6.7 2.7-2.7.6-.6 2.7-2.7-.7L12 21.5l-1.6-2.3-2.7.7-.6-2.7-2.7-.6.7-2.7L2.5 12l2.3-1.6-.7-2.7 2.7-.6.6-2.7 2.7.7z"/>']]; // ozubené koliesko = Nastavenia
+/* Spodná lišta – vlastné minimalistické ikony v štýle Apple (mriežka 24×24, zaoblené ťahy):
+   [kľúč, text, obrys (nevybraná), vyplnená (vybraná záložka)]. Ozubené koliesko sa vyrába funkciou kolieskoP(). */
+const kolieskoP=(()=>{let d="";for(let i=0;i<8;i++){const a=i*45,p=(r,u)=>{const t=(a+u-90)*Math.PI/180;return(12+r*Math.cos(t)).toFixed(2)+" "+(12+r*Math.sin(t)).toFixed(2)};
+ d+=(i?"L":"M")+p(7.3,-16)+"L"+p(9.6,-9)+"L"+p(9.6,9)+"L"+p(7.3,16)}return d+"Z"})(),
+ KRUH3="M15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0z",
+ DOM="M4 10.3 12 4l8 6.3V19a1.2 1.2 0 0 1-1.2 1.2H15v-5.3H9v5.3H5.2A1.2 1.2 0 0 1 4 19z",
+ CINKA='<rect x="2.6" y="9" width="2.6" height="6" rx="1.1"/><rect x="5.7" y="6.5" width="3" height="11" rx="1.3"/><rect x="15.3" y="6.5" width="3" height="11" rx="1.3"/><rect x="18.8" y="9" width="2.6" height="6" rx="1.1"/>',
+ JABLKO="M12 7.6c-1.5-1.2-5.6-1.7-6.7 1.9-1.1 3.5.7 8 3.1 9.9 1.2.9 2.4.7 3.6.1 1.2.6 2.4.8 3.6-.1 2.4-1.9 4.2-6.4 3.1-9.9C17.6 5.9 13.5 6.4 12 7.6z",LIST='<path fill="none" d="M12 7.6c0-1.9.9-3.3 2.8-3.9"/>',
+ STLPCE='<rect x="4" y="13" width="4" height="7" rx="1.4"/><rect x="10" y="9" width="4" height="11" rx="1.4"/><rect x="16" y="4.5" width="4" height="15.5" rx="1.4"/>';
+const NAV=[["home","home",`<path d="${DOM}"/>`,`<path d="${DOM}"/>`],
+ ["train","train",CINKA+'<path d="M8.7 12h6.6"/>',CINKA+'<rect x="8.7" y="11" width="6.6" height="2" rx=".6"/>'],
+ ["food","food",`<path d="${JABLKO}"/>${LIST}`,`<path d="${JABLKO}"/>${LIST}`],
+ ["prog","prog",STLPCE,STLPCE],
+ ["prof","prof",`<path d="${kolieskoP}"/><path d="${KRUH3}"/>`,`<path fill-rule="evenodd" d="${kolieskoP}${KRUH3}"/>`]]; // ozubené koliesko = Nastavenia
+const icoF=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; // vyplnená ikona
 /* --- dáta --- */
 Object.assign(DB.me,{user:"marek.fit",age:17,h:181});
 DB.lib=[["Bench press","Dolný hrudník"],["Šikmý bench","Horný hrudník"],["Incline Dumbbell Bench Press","Horný hrudník"],["Tlaky na ramená","Ramená"],["Upažovanie","Ramená"],["Mŕtvy ťah","Chrbát"],["Zhyby","Chrbát"],["Veslovanie","Chrbát"],["Biceps","Biceps"],["Kladivové zdvihy","Biceps"],["Dipy","Triceps"],["Francúzsky tlak","Triceps"],["Plank","Core"],["Drep","Nohy"],["Rumunský mŕtvy ťah","Nohy"],["Lýtka","Nohy"],["Výpady","Nohy"],["Leg press","Nohy"],["Hamstringy","Nohy"]];
@@ -207,23 +221,53 @@ selDay=WD[TD.getDay()];let selDt=new Date(TD);selDt.setHours(12,0,0,0);
    ============================================================ */
 /* posun obsahu: pri prekreslení tej istej obrazovky ostane, pri prechode na inú obrazovku, záložku
    alebo okno (V.w, napr. Splity/Rutiny) začneme hore. lastV = naposledy zobrazená obrazovka. */
-let lastV="",navA={od:-1,na:-1,t:0}; // navA = posledný presun sklenenej bubliny v lište (odkiaľ, kam, kedy začal)
-function render(anim){const ni=NAV.findIndex(n=>n[0]==tab);if(navA.na<0)navA.na=ni;if(ni!=navA.na)navA={od:navA.na,na:ni,t:performance.now()};const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
+let lastV="";
+function render(anim){const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
  $("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
   ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button><b class="tt">${esc(V.t)}</b><span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl" style="--ni:${ni}"></i>${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}${tx(n[1])}</button>`).join("")}</nav>${sheetHTML()}</div>`;
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${tab==n[0]?icoF(n[3]):ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;
  $(".scr").scrollTop=V.end?1e6:sc;
- navLens();
+ navSync(ni);
  V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}
-/* Liquid Glass: sklenená bublina vybranej záložky sa z pôvodnej záložky presunie na novú s pružným dobehom
-   a cestou sa nafúkne a zosvetlí (ako lišta v App Store na iOS 26/27). Web Animations API: keď sa obrazovka
-   počas presunu prekreslí (napr. prídu dáta sociálu), animácia pokračuje od času, kde bola (currentTime). */
-const NAV_MS=550;
-function navLens(){const L=$(".navl"),uz=performance.now()-navA.t;if(!L||navA.od<0||uz>=NAV_MS||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
- const a=L.animate([{translate:navA.od*100+"% 0"},{translate:navA.na*100+"% 0"}],{duration:NAV_MS,easing:"cubic-bezier(.3,1.35,.45,1)"}),
-  b=L.animate([{scale:"1"},{scale:"1.22 1.32",filter:"brightness(1.35)",offset:.35},{scale:".97 .95",offset:.7},{scale:"1"}],{duration:NAV_MS,easing:"ease-out"});
- const c=$(".nav .on svg")?.animate([{scale:"1"},{scale:"1.18",offset:.4},{scale:"1"}],{duration:450,easing:"ease-out"}); // ikona „poskočí“
- a.currentTime=b.currentTime=uz;if(c)c.currentTime=Math.min(uz,449)}
+/* ============================================================
+   LIQUID GLASS – sklenená šošovka v spodnej lište (ako App Store na iOS 26/27)
+   Vybraná záložka má sivú kapsulu. Pri ťuknutí na inú záložku sa kapsula „zdvihne“ – zväčší sa nad lištu,
+   zmení sa na číre sklo s dúhovým okrajom, ikony pod ňou zväčší a zafarbí (.navm) – a pružne prejde na novú
+   záložku (pri rýchlom pohybe sa natiahne), tam sa zmenší späť na kapsulu. Šošovku sa dá aj chytiť a ťahať prstom.
+   Pohyb počíta pružina (fyzika: zrýchlenie = tuhosť × vzdialenosť − tlmenie × rýchlosť) v requestAnimationFrame;
+   stav NL prežije aj prekreslenie obrazovky, každý snímok si lištu nájde nanovo.
+   ============================================================ */
+const NL={x:null,v:0,lift:0,ni:0,hore:0,tah:null,raf:0,last:0,bezKlik:false};
+const navGeo=()=>{const n=$(".phone>.nav");if(!n)return null;const b=n.querySelector(".navb"),w=b.clientWidth,h=b.clientHeight;return{n,b,m:n.querySelector(".navm"),L:n.querySelector(".navl"),c:w/NAV.length,h}};
+function navSync(ni){const g=navGeo();if(!g)return;if(NL.x===null)NL.x=ni*g.c;
+ if(ni!=NL.ni){NL.ni=ni;NL.hore=performance.now()+260}   // nová záložka → šošovka sa na chvíľu zdvihne
+ navDraw();navRun()}
+function navRun(){if(!NL.raf){NL.last=performance.now();NL.raf=requestAnimationFrame(navStep)}}
+function navStep(t){NL.raf=0;const g=navGeo();if(!g)return;const dt=Math.min(.032,(t-NL.last)/1000);NL.last=t;
+ const ciel=NL.tah?NL.tah.x:NL.ni*g.c,k=NL.tah?900:340,c=2*Math.sqrt(k)*(NL.tah?.9:.62); // tuhosť a tlmenie (pod 1 = mierny prekmit)
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches){NL.x=ciel;NL.v=0;NL.lift=0}
+ else{NL.v+=(k*(ciel-NL.x)-c*NL.v)*dt;NL.x+=NL.v*dt;
+  const lt=NL.tah||t<NL.hore?1:0;NL.lift+=(lt-NL.lift)*Math.min(1,dt*(lt?16:9))}
+ navDraw();
+ const pokoj=Math.abs(ciel-NL.x)<.3&&Math.abs(NL.v)<6&&NL.lift<.004&&!NL.tah&&t>=NL.hore;
+ if(pokoj){NL.x=ciel;NL.v=0;NL.lift=0;navDraw()}else navRun()}
+function navDraw(){const g=navGeo();if(!g||NL.x===null)return;const l=NL.lift,rv=Math.abs(NL.v),
+  sx=1+.34*l+Math.min(.3,rv/2600),sy=1+.42*l-Math.min(.12,rv/7000),cx=NL.x+g.c/2,cy=g.h/2,rx=g.c/2*sx,ry=g.h/2*sy;
+ g.L.style.width=g.c+"px";g.L.style.transform=`translateX(${NL.x}px) scale(${sx},${sy})`;g.L.style.setProperty("--lift",l.toFixed(3));
+ // pod zdvihnutou šošovkou: pôvodné ikony sa vystrihnú (maska) a namiesto nich sú zväčšené farebné (.navm)
+ const on=l>.02;g.m.style.opacity=on?Math.min(1,l*4):0;
+ g.m.style.clipPath=on?`ellipse(${rx}px ${ry}px at ${cx}px ${cy}px)`:"none";g.m.style.transformOrigin=`${cx}px ${cy}px`;g.m.style.transform=`scale(${1+.16*l})`;
+ const mk=on?`radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px,transparent 94%,#000 100%)`:"none";g.b.style.maskImage=g.b.style.webkitMaskImage=mk}
+// ťahanie prstom po lište: šošovka ide za prstom, po pustení sa vyberie najbližšia záložka
+document.addEventListener("pointerdown",e=>{const n=e.target.closest?.(".phone>.nav");if(!n||mode!="app")return;NL.stlac={x0:e.clientX,id:e.pointerId}});
+document.addEventListener("pointermove",e=>{const s=NL.stlac;if(!s||s.id!=e.pointerId)return;const g=navGeo();if(!g)return;
+ if(!NL.tah&&Math.abs(e.clientX-s.x0)<8)return;
+ const r=g.b.getBoundingClientRect();NL.tah={x:Math.max(0,Math.min((NAV.length-1)*g.c,e.clientX-r.left-g.c/2))};navRun()});
+const navPusti=e=>{const s=NL.stlac;if(!s||s.id!=e.pointerId)return;NL.stlac=null;if(!NL.tah)return;
+ const g=navGeo(),i=Math.max(0,Math.min(NAV.length-1,Math.round(NL.tah.x/g.c)));NL.tah=null;NL.bezKlik=true;setTimeout(()=>NL.bezKlik=false,350);
+ NL.hore=performance.now()+120;if(NAV[i][0]!=tab)ACT.tab(NAV[i][0]);else navRun()};
+document.addEventListener("pointerup",navPusti);document.addEventListener("pointercancel",navPusti);
+document.addEventListener("click",e=>{if(NL.bezKlik&&e.target.closest?.(".phone>.nav")){e.stopPropagation();e.preventDefault();NL.bezKlik=false}},true); // po ťahaní nie je ťuknutie
 const mobile=()=>render();
 function toast(m,beep){const p=$(".phone");if(!p)return;$(".toast")?.remove();const t=el(`<div class="toast" role="status">${esc(m)}</div>`);p.appendChild(t);setTimeout(()=>t.remove(),3500);
  if(beep)try{navigator.vibrate&&navigator.vibrate([200,100,200]);const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch(e){}}
