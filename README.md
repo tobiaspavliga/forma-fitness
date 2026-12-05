@@ -28,7 +28,7 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
 1. Nainštaluj [Node.js](https://nodejs.org) (verzia 20 alebo novšia).
 2. V priečinku projektu spusti `npm install` (iba prvýkrát).
 3. `npm start` → otvor http://localhost:3000
-   - http://localhost:3000/?app → ukážka, ako to vyzerá v telefóne (celá obrazovka, bez dashboardu)
+   - http://localhost:3000/?app → ukážka, ako to vyzerá v telefóne (celá obrazovka, bez hornej lišty)
 
 ## 1b. Portál majiteľa fitka (samostatná web stránka)
 1. `npm start` → otvor **http://localhost:3000/portal/** – najprv sa ukáže webstránka FORMA (funkcie, cenník, kalkulačka).

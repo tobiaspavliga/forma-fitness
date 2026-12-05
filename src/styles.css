@@ -14,6 +14,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .logo{font:700 20px -apple-system,"SF Pro Display",sans-serif}.logo i{color:var(--ac);font-style:normal}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
 .seg button{background:none;border:0;padding:8px 16px;border-radius:99px;color:var(--mu)}
+.seg a{padding:8px 16px;border-radius:99px;color:var(--mu);text-decoration:none} /* Majiteľ (web) = odkaz na portál */
 .seg button.on{background:var(--ac);color:var(--acx);font-weight:700}
 .card{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
 .mu{color:var(--mu)}.sm{font-size:12.5px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -76,14 +77,9 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .telo i{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}.telo.f{overflow:hidden;height:100%;width:auto}
 .up{letter-spacing:.06em;font-size:11.5px}.btn.big{border-radius:99px;padding:13px 22px;font-size:16px}.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font-size:20px;flex:none}
 .bar b{transition:width .5s,background-color .5s}.dng{color:var(--bad)}.exp{width:38px;height:38px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:18px}
-/* ===== Dashboard ===== */
-.dash{display:grid;grid-template-columns:210px 1fr;gap:18px;max-width:1180px;margin:0 auto;padding:0 20px 30px}
-.side button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:12px;color:var(--mu);margin-bottom:4px}.side button.on{background:var(--card);color:var(--ac)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}.kpis .card{margin:0}.kpis h2{font-size:28px}
+/* ===== Tabuľky a pomocné triedy ===== */
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--mu);font-weight:600;font-size:13px}
-.scanres{border-radius:var(--r);padding:30px;text-align:center;font:700 26px -apple-system,"SF Pro Display",sans-serif;transition:background .3s}
 .hide{display:none!important}
-@media(max-width:760px){.dash{grid-template-columns:1fr}.side{display:flex;overflow-x:auto}.side button{white-space:nowrap;width:auto}}
 /* ===== Gym sociál: rad používateľov s poznámkami ===== */
 :root{--bub:#2c2c2e}:root[data-theme=light]{--bub:#fff}
 .ib{background:none;border:0;color:var(--tx);padding:4px;display:grid;place-items:center}

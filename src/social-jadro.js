@@ -67,7 +67,7 @@ function akcia(d, b) {
     const id = s(b.id, 64);
     if (!d.users[id] || id == me) throw chyba("Neznámy používateľ", 404);
     M.fol = M.fol.includes(id) ? M.fol.filter(x => x != id) : [...M.fol, id];
-  } else if (b.op == "post" || b.op == "oznam") {             // nový príspevok; oznam = príspevok fitka (z dashboardu)
+  } else if (b.op == "post" || b.op == "oznam") {             // nový príspevok; oznam = príspevok fitka (z portálu majiteľa)
     if (b.op == "oznam" && me != "fitko") throw chyba("Oznamy píše len fitko", 403); // ostrá verzia: overí sa prihlásenie majiteľa
     const txt = s(b.txt, b.op == "oznam" ? 500 : 200), img = obr(b.img), uid = me;
     if (b.op == "post" ? !img : !txt) throw chyba(b.op == "post" ? "Príspevok musí mať fotku" : "Napíš text oznamu", 400); // text bez fotky = poznámka

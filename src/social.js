@@ -2,7 +2,7 @@
    3b) GYM SOCIÁL – skutoční ľudia z appky + oznamy fitka
    Dáta sú na serveri (/api/social, server/social.js) – čo pridám ja, uvidí aj kamarát.
    Nikto vymyslený: v rade hore som ja a ľudia, ktorých sledujem; nových nájdeš cez lupu.
-   Oznamy píše fitko z dashboardu majiteľa a vidí ich každý.
+   Oznamy píše fitko v portáli majiteľa (/portal/, sekcia Oznamy) a vidí ich každý.
    Súkromie: split, tréningy, zoznam sledovaných a správy pošle server len pri
    VZÁJOMNOM sledovaní (ja sledujem jeho a on mňa).
    Panely zdola (komentáre, zdieľanie, menu „+“, QR) = SH + SHEETS.

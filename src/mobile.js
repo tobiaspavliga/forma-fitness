@@ -127,7 +127,7 @@ const ring=(v,max,txt,sub)=>{const c=2*Math.PI*42,p=Math.max(0,Math.min(1,v/max)
 const seg=(a,key,opts,cur)=>`<div class="seg w">${opts.map(o=>`<button class="${o==cur?"on":""}" data-a="${a}" data-i="${key?key+":":""}${o}">${o}</button>`).join("")}</div>`;
 const sw=(k,on)=>`<button class="sw ${on?"on":""}" role="switch" aria-checked="${on}" data-a="tg" data-i="${k}"></button>`;
 /* obsadenosť fitka: koľko ľudí je práve vo fitku podľa pípnutí turniketu cez appku (DB.occ – rovnaký údaj
-   vidí majiteľ v dashboarde). Vstupy za hotovosť a jednorazové vstupy sa nerátajú. Farba karty plynule od
+   vidí majiteľ v portáli). Vstupy za hotovosť a jednorazové vstupy sa nerátajú. Farba karty plynule od
    zelenej (voľno) cez oranžovú po červenú (plno) – bez percent. Najlepší čas = hodina s najnižšou obvyklou
    obsadenosťou do konca dňa podľa priemeru z databázy (DB.hourly pre hodiny DB.hours). */
 // skutočné fitko z portálu FORMA (src/portal-link.js): on = prepojené, n = názov, prof = máme históriu vstupov pre graf
@@ -295,7 +295,7 @@ const ACT={
  set:s=>{const[k,v]=s.split(":");ST[k]=v;if(k=="theme")document.documentElement.dataset.theme=v=="Svetlý"?"light":"dark";render()},
  // nfc a vstupQR (vstup do fitka) sú v src/vstup.js
  renew:()=>{buy=!buy;render()}, // vstup: ostatní uvidia zelenú bodku „vo fitku“
- plan:s=>{const p=PRICES[s],b=new Date(Math.max(new Date(DB.me.until),TD));b.setDate(b.getDate()+p[2]);const u=b.toISOString().slice(0,10);Object.assign(DB.me,{until:u,plan:p[0]});Object.assign(DB.members[0],{1:p[0],2:u,3:true});DB.tx.unshift([DB.members[0][0],p[0],p[1],ISO]);buy=false;render();toast("Zakúpené: "+p[0]+" – zapísané aj v dashboarde majiteľa")},
+ plan:s=>{const p=PRICES[s],b=new Date(Math.max(new Date(DB.me.until),TD));b.setDate(b.getDate()+p[2]);const u=b.toISOString().slice(0,10);Object.assign(DB.me,{until:u,plan:p[0]});Object.assign(DB.members[0],{1:p[0],2:u,3:true});DB.tx.unshift([DB.members[0][0],p[0],p[1],ISO]);buy=false;render();toast("Zakúpené: "+p[0]+" – zapísané aj v portáli fitka")},
  take:s=>{DB.supps[s].done=!DB.supps[s].done;render()},
  mfold:m=>{(ST.mo??={})[m]=!ST.mo[m];render()}, // šípka pri jedle dňa: skryť / ukázať zjedené
  wtadd:()=>{const v=f1(num("nw")/(ST.unit=="kg"?1:2.2046));if(!(v>30&&v<300))return toast("Zadaj váhu v kg (napr. 78.5)"); // váha (pôvodne „wadd“ – kolidovalo s pridaním série v tréningu)

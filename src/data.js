@@ -21,4 +21,4 @@ const DB={
 };
 const $=(s,r=document)=>r.querySelector(s), el=(h)=>{const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild};
 const f1=n=>Math.round(n*10)/10;
-let mode="app",tab="home",dtab="analytics",selDay="Po";
+let mode="app",tab="home",selDay="Po";

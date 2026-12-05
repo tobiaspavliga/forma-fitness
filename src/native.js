@@ -30,7 +30,7 @@ function satPx(){const d=document.createElement("div");d.style.cssText="position
 function fit(){
  const h=document.documentElement,vv=window.visualViewport,H=Math.round(vv?vv.height:innerHeight);
  h.classList.toggle("full",REAL||PHONE.matches&&TOUCH.matches);
- h.classList.toggle("m-app",mode=="app"); // dashboard sa normálne posúva, appka nie
+ h.classList.toggle("m-app",mode=="app"); // appka sa neposúva celá (posúva sa obsah obrazovky)
  if(innerWidth!=lastW){lastW=innerWidth;maxH=0} // otočenie / iný displej → nová referenčná výška
  maxH=Math.max(maxH,H);
  const kb=H<maxH*.75; // výška klesla o štvrtinu → otvorila sa klávesnica

@@ -1,7 +1,11 @@
 /* ============================================================
-   5) PREPÍNAČ POHĽADOV
+   5) SPUSTENIE APPKY + ODKAZ NA PORTÁL MAJITEĽA
    ============================================================ */
-function show(m){mode=m;clearInterval(wI);$("#bApp").classList.toggle("on",m=="app");$("#bDash").classList.toggle("on",m!="app");m=="app"?mobile():dashboard();fit()} // fit() z native.js – celá obrazovka podľa displeja
-$("#bApp").onclick=()=>show("app");$("#bDash").onclick=()=>show("dash");
-// na mobile je horná lišta skrytá – dashboard otvorí adresa s ?dash
-show(/[?&]dash\b/.test(location.search)?"dash":"app"); // v natívnej appke je prepínač skrytý (CSS .native) – cvičenec vidí len svoju appku
+// starý dashboard v appke je preč – majiteľ fitka má vlastný web /portal/ (prihlásenie, členovia, financie…)
+// portál potrebuje server: lokálne ten istý, inde (GitHub Pages, appka z plochy) zverejnený server na Render
+const PORTAL=(window.FORMA_API||"")+(window.FORMA_API?"/portal/":"portal/");
+$("#bDash").href=PORTAL;
+if(/[?&]dash\b/.test(location.search))location.replace(PORTAL); // staré odkazy s ?dash vedú do portálu
+function show(){mode="app";clearInterval(wI);mobile();fit()} // fit() z native.js – celá obrazovka podľa displeja
+$("#bApp").onclick=()=>show();
+show(); // v natívnej appke je horná lišta skrytá (CSS .native) – cvičenec vidí len svoju appku

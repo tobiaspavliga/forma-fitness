@@ -2,7 +2,7 @@
    GYM SOCIÁL – skutoční používatelia appky a oznamy fitka
    Všetko je uložené na serveri (server/data/social.json), takže príspevok, ktorý pridám ja,
    hneď uvidí aj kamarát na svojom telefóne. Žiadni vymyslení ľudia – len tí, čo appku používajú,
-   a účet fitka „fitko“, ktorý píše oznamy z dashboardu majiteľa.
+   a účet fitka „fitko“, ktorý píše oznamy z portálu majiteľa.
    Súkromie stráži SERVER (nie appka): split, tréningy, zoznam sledovaných a správy
    pošle len pri vzájomnom sledovaní.
    API (jedna adresa, pole op = čo sa má urobiť):

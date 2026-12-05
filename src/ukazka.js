@@ -12,7 +12,7 @@
   // permanentka: pri prvom spustení (alebo keď medzitým skončila) mesačná – dospelý ešte na 17 dní
   if (!DB.ukPerm || DB.me.until < ISO) { DB.ukPerm = 1; Object.assign(DB.me, { name: "Marek", plan: "1-mesačná", until: plusDni(17) }) }
   Object.assign(DB.members[0], { 0: "Marek Novák", 1: DB.me.plan, 2: DB.me.until, 3: true });
-  // ostatní členovia a tržby v dashboarde majiteľa: názvy permanentiek podľa cenníka M GYM
+  // ostatní členovia a tržby v ukážkových dátach: názvy permanentiek podľa cenníka M GYM
   // aj staršie názvy z predošlej verzie ukážky (uložené v telefóne)
   const NOVE = { "Mesačná Premium": "1-mesačná", "Mesačná Basic": "1-mesačná zľavnená", "Ročná": "Ročná", "10-vstupová": "10-vstupová", "Jednorazový vstup": "Jednorazový vstup",
     "Mesačná – dospelý": "1-mesačná", "Mesačná – študent": "1-mesačná zľavnená", "10-dňová – dospelý": "10-vstupová", "10-dňová – študent": "10-vstupová zľavnená" };
