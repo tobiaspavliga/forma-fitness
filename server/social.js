@@ -8,6 +8,7 @@
    API (jedna adresa, pole op = čo sa má urobiť):
    POST /api/social {op, me, …} → odpoveď je vždy aktuálny stav pre používateľa me
      op: stav · profil · fol · post · pdel · like · cm · cml · msg · oznam
+     op prezyvka {u, n} → {volna, navrhy} (kontrola prezývky, nič neukladá)
    V ostrej verzii: tabuľky v Supabase a používateľ overený prihlásením (auth.uid()).
    ============================================================ */
 const fs = require("fs"), path = require("path");
@@ -26,7 +27,7 @@ const save = () => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.w
 // jedna požiadavka: zmena podľa op, potom uloženie a aktuálny stav pre používateľa
 function akcia(b) {
   const r = J.akcia(load(), b);
-  if (b.op != "stav") save();
+  if (b.op != "stav" && b.op != "prezyvka") save(); // čítanie nič nemení
   return r;
 }
 

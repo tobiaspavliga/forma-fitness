@@ -112,7 +112,7 @@ window.fetch = (u, o = {}) => {
     try {
       if (!UKD) UKD = ukSocial(b.me);
       if (!UKD.users[b.me]) { const D = ukSocial(b.me); UKD = D } // nové id telefónu → nová ukážka
-      const r = SOCJ.akcia(UKD, b); if (b.op != "stav") ukUloz(); return ukOdp(r);
+      const r = SOCJ.akcia(UKD, b); if (b.op != "stav" && b.op != "prezyvka") ukUloz(); return ukOdp(r);
     } catch (e) { return ukOdp({ error: e.message }, e.code || 500) }
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),

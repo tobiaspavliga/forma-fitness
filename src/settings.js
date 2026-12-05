@@ -82,8 +82,8 @@ Object.assign(VIEWS,{
  /* profil: meno, priezvisko a prezývka (prezývku vidia ostatní v Gym sociáli, meno len na profile) */
  menoset:()=>{const[fn,...ln]=(DB.me.name||"").split(" ");return{t:"Profil",h:
   pfotoKarta()+
-  sec("Profil",`<div class="rw"><span style="flex:1">Meno</span>${obTxt("pm_n","Tobiáš","given-name")}</div><div class="rw"><span style="flex:1">Priezvisko</span>${obTxt("pm_p","Novák","family-name")}</div><div class="rw"><span style="flex:1">Prezývka</span>${obInp("pm_u",150,"tobi.fit","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"')}</div>`,
-   "Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej (3 – 24 znakov: písmená bez diakritiky, čísla, bodka, podčiarkovník). Meno a priezvisko je len na tvojom profile pod prezývkou.")+
+  sec("Profil",`<div class="rw"><span style="flex:1">Meno</span>${obTxt("pm_n","Tobiáš","given-name")}</div><div class="rw"><span style="flex:1">Priezvisko</span>${obTxt("pm_p","Novák","family-name")}</div><div class="rw"><span style="flex:1">Prezývka</span>${obInp("pm_u",150,"tobi.fit","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"')}</div>`)+
+  `<div id="pm_uh" class="prezh"></div><p class="mu sm snote">Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej (3 – 24 znakov: písmená bez diakritiky, čísla, bodka, podčiarkovník). Meno a priezvisko je len na tvojom profile pod prezývkou.</p>`+
   `<button class="btn big" style="width:100%" data-a="menoset">Uložiť</button>`,
   after:()=>{const v=(i,x)=>{const e=document.getElementById(i);if(e&&!e.value)e.value=x};v("pm_n",DB.me.fn||fn||"");v("pm_p",DB.me.ln||ln.join(" "));v("pm_u",DB.me.user||"")}}},
 
@@ -112,6 +112,7 @@ Object.assign(ACT,{
  menoset:async()=>{const n=val("pm_n").trim(),pr=val("pm_p").trim(),u=nrm(val("pm_u").trim()).replace(/^@/,"");
   if(!n||!pr)return toast("Napíš meno aj priezvisko");
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
+  const k=await prezKontrola("pm_u");if(k&&!k.volna)return toast("Táto prezývka je obsadená – vyber si inú"); // bez internetu k = null
   const cele=n+" "+pr;Object.assign(DB.me,{name:cele,fn:n,ln:pr,user:u});DB.members[0][0]=cele;
   if(AU.user)SB.auth.updateUser({data:{full_name:cele}}).catch(()=>{}); // prihlásený účet: rovnaké meno aj v Supabase
   popN(1);const ok=await soc("profil",prof());

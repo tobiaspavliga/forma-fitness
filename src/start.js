@@ -24,6 +24,7 @@ VIEWS.vitaj=()=>({t:"Vitaj vo FORMA",nohd:1,h:`<div style="text-align:center;mar
   ${fld("Meno",obTxt("ob_n","Tobiáš","given-name"))}
   ${fld("Priezvisko",obTxt("ob_p","Novák","family-name"))}
   ${fld("Prezývka",obInp("ob_u",150,"tobi.fit","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"'))}</div>
+ <div id="ob_uh" class="prezh"></div>
  <p class="mu sm" style="margin:6px 4px 0">Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej. Meno a priezvisko je len na tvojom profile pod prezývkou.</p>
  <div class="lab">Telo</div><div class="grp">
   ${fld("Pohlavie",`<span class="row" style="gap:6px">${sel("ob_s",["Muž","Žena"],0,"96px")}<span style="width:24px"></span></span>`)}
@@ -43,9 +44,10 @@ function ciele(){const w=+DB.wt.at(-1)[1],a=DB.me.age,h=DB.me.h,z=DB.me.sex=="z"
  DB.waterGoal=Math.round(w*35/250)*250;DB.glass=250;return{kcal,p}}
 
 Object.assign(ACT,{
- vitaj:()=>{const n=val("ob_n").trim(),pr=val("ob_p").trim(),u=nrm(val("ob_u").trim()).replace(/^@/,""),a=num("ob_a"),h=num("ob_h"),w=num("ob_w"),z=val("ob_s")=="1";
+ vitaj:async()=>{const n=val("ob_n").trim(),pr=val("ob_p").trim(),u=nrm(val("ob_u").trim()).replace(/^@/,""),a=num("ob_a"),h=num("ob_h"),w=num("ob_w"),z=val("ob_s")=="1";
   if(!n)return toast("Napíš svoje meno");if(!pr)return toast("Napíš svoje priezvisko");
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
+  const k=await prezKontrola("ob_u");if(k&&!k.volna)return toast("Táto prezývka je obsadená – vyber si inú"); // bez internetu k = null
   if(!(a>=10&&a<=100))return toast("Zadaj vek (10 – 100 rokov)");
   if(!(h>=120&&h<=230))return toast("Zadaj výšku v cm (120 – 230)");if(!(w>=30&&w<=250))return toast("Zadaj váhu v kg (30 – 250)");
   // prázdna história – objekty len vyprázdnime (vedú na ne odkazy)

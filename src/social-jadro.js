@@ -31,9 +31,26 @@ function stav(d, me) {
   return { me: pub(M), users: Object.values(d.users).filter(u => u.id != me).map(pub), feed, dm };
 }
 
+/* je prezývka voľná? + návrhy podobných voľných prezývok (z prezývky a mena, bez náhodných dlhých čísel) */
+const PREZ = /^[a-z0-9._]{3,24}$/;
+const bezDiak = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9._ ]/g, "");
+function prezyvka(d, me, b) {
+  const u = bezDiak(b.u).replace(/\s/g, ""), obsad = x => Object.values(d.users).some(y => y.id != me && y.u == x);
+  if (!PREZ.test(u)) return { volna: false, zla: true, navrhy: [] };
+  const [m = "", ...pr] = bezDiak(b.n).split(/\s+/).filter(Boolean), p = pr.join("");
+  // základ bez čísla a bez fitness koncovky na konci (z „marek.fit7“ je „marek“), nech nevznikne „marek.fit.fit“; rok „26“
+  const z = u.replace(/[._]?\d+$/, "").replace(/^the[._]/, "").replace(/[._](fit|gym|lifts|sk|official)$/, "") || u, r = String(new Date().getFullYear()).slice(2);
+  const mp = m && p ? [m + "." + p, m + "_" + p, m[0] + "." + p, m + "." + p + ".fit"] : [];  // z mena a priezviska
+  const kand = [mp[0], z + ".fit", mp[2], z + "_gym", z + ".lifts", mp[1], "the." + z, mp[3], z + "." + r, z + "_" + r, z + ".sk", z + "_official"];
+  for (let i = 2; i < 100; i++) kand.push(z + i);                    // posledná možnosť: krátke číslo
+  const navrhy = [...new Set(kand)].filter(x => x && PREZ.test(x) && x != u && !obsad(x)).slice(0, 4);
+  return { volna: !obsad(u), navrhy };
+}
+
 function akcia(d, b) {
   const me = s(b.me, 64);
   if (!/^[\w-]{5,64}$/.test(me)) throw chyba("Chýba používateľ", 400);
+  if (b.op == "prezyvka") return prezyvka(d, me, b);          // kontrola pred uložením (aj počas úvodnej obrazovky)
   let M = d.users[me];
   if (b.op == "profil") {                                    // založenie / úprava môjho profilu
     M ??= d.users[me] = { id: me, fol: [] };

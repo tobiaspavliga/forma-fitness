@@ -400,3 +400,7 @@ html.gapb.m-app[data-theme=light],html.gapb.m-app[data-theme=light] body{backgro
 @media(prefers-color-scheme:light){html.gapb.m-app:not([data-theme=dark]),html.gapb.m-app:not([data-theme=dark]) body{background:#fcfcfd}}
 /* úvodná obrazovka pri prvom spustení (src/start.js): bez spodnej lišty */
 html.onb .nav{display:none}
+/* kontrola prezývky: obsadená = červené políčko, voľná = zelené; návrhy ako tlačidlá (social.js prezKontrola) */
+input.zla{border-color:#ff453a;background:rgba(255,69,58,.14)}input.okp{border-color:#30d158}
+.prezh{margin:8px 4px 0;font-size:13px;line-height:1.45}.prezh:empty{display:none}
+.pzn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pzn button{background:var(--line);color:var(--ac);border:1px solid var(--ac);border-radius:16px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600}

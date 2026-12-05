@@ -186,6 +186,20 @@ root.addEventListener("keydown",e=>{const t=e.target;if(mode=="app"&&e.key=="Ent
 /* hľadanie: ľudia (Nájsť) a kamaráti v zdieľaní */
 root.addEventListener("input",e=>{const t=e.target;if(t.id=="fq")setT("fl",findL(t.value),1);
  if(t.id=="shq"){const q=nrm(t.value.trim());document.querySelectorAll(".shu").forEach(b=>b.classList.toggle("hide",!b.dataset.n.includes(q)))}});
+/* kontrola prezývky pri písaní (úvod ob_u, Nastavenia → Profil pm_u): obsadená = červené políčko + voľné návrhy.
+   Server nič neukladá (op prezyvka); bez internetu sa nekontroluje a obsadenú prezývku server pri uložení doplní číslom. */
+async function prezKontrola(id){const e=document.getElementById(id),h=document.getElementById(id+"h");if(!e||!h)return null;
+ const u=nrm(e.value.trim()).replace(/^@/,""),n=(id=="ob_u"?["ob_n","ob_p"]:["pm_n","pm_p"]).map(val).join(" "),zly=(c,html)=>{e.classList.toggle("zla",c=="zla");e.classList.toggle("okp",c=="okp");h.innerHTML=html};
+ if(!u){zly("","");return null}
+ if(!/^[a-z0-9._]{3,24}$/.test(u)){zly("zla","Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník.");return{volna:false,zla:true}}
+ let r=null;try{const x=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"prezyvka",me:myId(),u,n})});if(x.ok)r=await x.json()}catch(err){}
+ if(nrm(e.value.trim()).replace(/^@/,"")!=u)return r;   // medzitým písal ďalej – výsledok už neplatí
+ if(!r)zly("","");else if(r.volna)zly("okp",`<span style="color:#30d158">✓ @${esc(u)} je voľná</span>`);
+ else zly("zla",`<b style="color:#ff453a">@${esc(u)} už má niekto iný.</b> Vyber si voľnú:<div class="pzn">${r.navrhy.map(x=>`<button data-a="prezPick" data-v="${id}" data-i="${esc(x)}">@${esc(x)}</button>`).join("")}</div>`);
+ return r}
+let prezT;
+root.addEventListener("input",e=>{const t=e.target;if(t.id=="ob_u"||t.id=="pm_u"){clearTimeout(prezT);prezT=setTimeout(()=>prezKontrola(t.id),400)}});
+ACT.prezPick=(x,b)=>{const e=document.getElementById(b.dataset.v);if(e){e.value=x;prezKontrola(b.dataset.v)}};
 /* výber fotky: profilovka alebo príspevok */
 root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target,file=t.files&&t.files[0];if(!file)return;
  if(t.id=="avf")shrink(file,400,d=>{DB.me.img=d;SH=null;render();soc("profil",prof())});
