@@ -3,8 +3,8 @@
    živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku FORMA (web.js).
    Načítava sa ako posledný skript.
    ============================================================ */
-const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
-const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
+const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
+const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", hudba: "Hudba vo fitku", pravne: "Právne dokumenty", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -50,7 +50,7 @@ function trasa() { const [, v = "", prm = ""] = location.hash.split("/"); return
 function render() {
   if (!P.g) return;
   let [v, prm] = trasa();
-  if (!VIEWS[v] || !smie(v)) { v = P.ja.prava[0]; prm = "" }
+  if (!VIEWS[v] || (!smie(v) && v !== "pravne")) { v = P.ja.prava[0]; prm = "" }
   GRAFY = []; P.cakat = false;
   const kluc = v + "/" + prm, sc = P._v === kluc ? scrollY : 0; P._v = kluc;
   let html; try { html = VIEWS[v].h(prm) } catch (e) { console.error(e); html = karta("Chyba pri zobrazení", `<p class="bad">${esc(e.message)}</p>`) }

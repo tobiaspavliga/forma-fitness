@@ -40,6 +40,18 @@ AKC.timNovy = () => formular("Nový prístup do portálu", [{ k: "meno", l: "Men
 AKC.timDel = async el => { if (await potvrd("Odobrať tomuto používateľovi prístup do portálu?", "Odobrať")) akcia("tim.zmazat", { id: el.dataset.id }) };
 AKC.heslo = () => formular("Zmena hesla", [{ k: "stare", l: "Súčasné heslo", t: "password", req: true, ac: "current-password" }, { k: "nove", l: "Nové heslo (min. 8 znakov, písmeno aj číslo)", t: "password", req: true, ac: "new-password" }], formAkcia("heslo.zmenit"));
 AKC.prepojApp = () => akcia("fitko.app");
+// ochrana údajov: doba uchovávania bývalých členov, export a zmazanie celého účtu
+// doba uchovávania: kratšia doba hneď nevratne anonymizuje bývalých členov → najprv počet a potvrdenie (rovnaké pravidlo ako retencia() na serveri)
+document.addEventListener("change", async e => {
+  if (!e.target.matches?.("[data-uch]")) return;
+  const N = +e.target.value, hr = plusDni(P.dnes, -Math.round(N * 30.44));
+  const n = N ? P.g.clenovia.filter(c => !c.anon && c.do && c.do < hr && stavC(c) === "expirovany").length : 0;
+  if (n && !(await potvrd(`Pri dobe ${N} mesiacov sa hneď nevratne vymažú osobné údaje ${n} ${tvar(n, "bývalého člena", "bývalých členov", "bývalých členov")} (meno, e-mail, telefón). Platby a vstupy ostanú bez mena. Pokračovať?`, "Áno, anonymizovať"))) { e.target.value = P.g.nast.uchovavanie; return }
+  akcia("nast.uchovavanie", { mesiace: N });
+});
+AKC.ucetZmaz = () => formular("Zmazať účet a všetky údaje", [{ k: "heslo", l: "Vaše heslo", t: "password", req: true, ac: "current-password" }, { k: "potvrdenie", l: "Pre potvrdenie napíšte ZMAZAŤ", req: true }],
+  async v => { await api("/api/portal/akcia", { a: "ucet.zmazat", d: v }); toast("Účet bol zmazaný", "ok"); setTimeout(() => { location.hash = "#/"; location.reload() }, 900) },
+  { ok: "Nevratne zmazať", uvod: "Zmažú sa všetky vaše fitká, členovia, platby, zamestnanci aj prístupy kolegov. <b>Nedá sa to vrátiť.</b> Predtým si stiahnite export. Faktúry od FORMA uchovávame 10 rokov podľa zákona o účtovníctve." });
 AKC.demo = async () => { if (await potvrd("Nahradiť všetky údaje fitka (členov, platby, zamestnancov…) ukážkovými dátami? Účty a nastavenia ostanú.", "Načítať ukážkové dáta")) akcia("fitko.demo") };
 VIEWS.nastavenia = {
   t: "Nastavenia",
@@ -47,7 +59,7 @@ VIEWS.nastavenia = {
     const g = P.g, S = g.nast.sadzby, R = { majitel: "Majiteľ", manazer: "Manažér", recepcia: "Recepcia", trener: "Tréner" };
     const riad = (l, v) => `<div class="rw"><span class="mu">${l}</span><span>${v}</span></div>`;
     return hlava("Nastavenia", "Profil fitka, prepojenie s appkou, prístupy pre tím a sadzby pre výplaty.")
-      + `<div class="g2">${karta("Profil fitka", `<div class="grp">${riad("Názov", esc(g.nazov))}${riad("Adresa", esc([g.adresa, g.mesto].filter(Boolean).join(", ") || "–"))}${riad("IČO", esc(g.ico || "–"))}${riad("Kontakt", esc([g.tel, g.email].filter(Boolean).join(" · ") || "–"))}${riad("Kapacita", cis(g.kapacita) + " ľudí naraz")}${riad("Plocha", cis(g.m2 || 0) + " m²")}${riad("Otváracie hodiny", g.nast.otv.map((o, i) => `${DN[i]} ${o.join("–")}`).slice(0, 7).join("<br>"))}</div>`, { r: tlac("Upraviť", "fitko", { cls: "g sm2" }) })}
+      + `<div class="g2">${karta("Profil fitka", `<div class="grp">${riad("Názov", esc(g.nazov))}${riad("Adresa", esc((g.mesto && !(g.adresa || "").includes(g.mesto) ? [g.adresa, g.mesto] : [g.adresa || g.mesto]).filter(Boolean).join(", ") || "–"))}${riad("IČO", esc(g.ico || "–"))}${riad("Kontakt", esc([g.tel, g.email].filter(Boolean).join(" · ") || "–"))}${riad("Kapacita", cis(g.kapacita) + " ľudí naraz")}${riad("Plocha", cis(g.m2 || 0) + " m²")}${riad("Otváracie hodiny", g.nast.otv.map((o, i) => `${DN[i]} ${o.join("–")}`).slice(0, 7).join("<br>"))}</div>`, { r: tlac("Upraviť", "fitko", { cls: "g sm2" }) })}
          ${karta(`${IKO.app} Prepojenie s appkou FORMA`, `<div class="grp">${riad("Stav", g.app ? '<span class="pill ok">Prepojené</span>' : '<span class="pill wa">Appka používa iné fitko</span>')}${riad("Kód fitka", `<span class="kod">${esc(g.kod)}</span>`)}</div>
             <ul class="lst calc"><li><span>Cenník v appke<small class="mu">appka načíta permanentky s fajkou „Predávať v appke“</small></span><b>GET /api/app/fitko</b></li><li><span>Nákup permanentky<small class="mu">objaví sa hneď v Prehľade, u člena aj vo Financiách</small></span><b>POST /api/app/nakup</b></li><li><span>Vstup cez turniket (NFC/QR)<small class="mu">zvýši obsadenosť naživo</small></span><b>POST /api/app/vstup</b></li></ul>
             ${g.app ? "" : tlac("Prepojiť appku s týmto fitkom", "prepojApp")}`, { sub: "Cena sa vždy berie z portálu – appka posiela len výber permanentky, takže sa nedá podvrhnúť." })}</div>`
@@ -55,6 +67,12 @@ VIEWS.nastavenia = {
          ${karta("Odvody, daň a odpisy", `<div class="grp">${riad("Zamestnanec: sociálne + zdravotné", `${S.zamSP} % + ${S.zamZP} %`)}${riad("Zamestnávateľ: sociálne + zdravotné", `${S.zavSP} % + ${S.zavZP} %`)}${riad("Daň z príjmu", S.dan + " %")}${riad("Nezdaniteľná časť / mesiac", eur2(S.nczd))}${riad("Odpisy strojov", g.nast.odpisRoky + " rokov")}</div>`, { r: tlac("Upraviť", "sadzby", { cls: "g sm2" }), sub: "Orientačné sadzby SR – pred použitím overte u účtovníka." })}</div>`
       + `<div class="g2">${karta("Môj účet", `<div class="grp">${riad("Meno", esc(P.ja.meno))}${riad("E-mail", esc(P.ja.email))}${riad("Rola", esc(P.ja.rolaN))}</div><div class="pa">${tlac("Zmeniť heslo", "heslo", { cls: "g" })}${tlac("Odhlásiť sa", "odhlasit", { cls: "g dng" })}</div>`)}
          ${karta("Ukážkové dáta", `<p class="mu sm">Na vyskúšanie a prezentáciu: vygeneruje realistické fitko (členovia, 15 mesiacov platieb, vstupy, zamestnanci, stroje…). V ukážkovom fitku ľudia počas otváracích hodín sami prichádzajú a odchádzajú.</p>${tlac("Načítať ukážkové dáta", "demo", { cls: "g dng" })}`)}</div>`
+      + `<div class="g2">${karta(`${IKO.pravne} Ochrana údajov (GDPR)`, `<ul class="lst"><li><span>Bývalí členovia<small class="mu">osobné údaje sa po tejto dobe od konca permanentky automaticky anonymizujú</small></span><select data-uch aria-label="Doba uchovávania">${[[12, "12 mesiacov"], [24, "24 mesiacov"], [36, "36 mesiacov"], [60, "5 rokov"], [0, "nemazať automaticky"]].map(([m, t]) => `<option value="${m}" ${(g.nast.uchovavanie ?? 24) === m ? "selected" : ""}>${t}</option>`).join("")}</select></li>
+           ${P.ja.rola === "majitel" ? `<li><span>Export všetkých údajov<small class="mu">JSON so všetkými fitkami, členmi a platbami (prenosnosť údajov)</small></span><a class="btn g sm2" href="/api/portal/export/ucet.json" download>${IKO.dl}Stiahnuť</a></li>
+           <li><span>Zmazať účet<small class="mu">nevratne odstráni všetky údaje</small></span>${tlac("Zmazať účet", "ucetZmaz", { cls: "g dng sm2" })}</li>` : ""}
+           <li><span>Cookies<small class="mu">mapa OpenStreetMap a prehrávač Spotify len so súhlasom</small></span><button class="btn g sm2" data-a="cookieNast">Nastavenia cookies</button></li></ul>
+           <p class="mu sm">Export a výmaz údajov jedného člena nájdete v jeho detaile. Nevkladajte do poznámok údaje o zdraví bez písomného súhlasu člena.</p>`)}
+         ${karta("Právne dokumenty", `<div class="pdok vert">${Object.entries(DOK).map(([k, x]) => `<a data-go="pravne/${k}">${x.n}</a>`).join("")}</div>${g.firma?.suhlasy?.length ? `<p class="mu sm">Prijali ste: ${g.firma.suhlasy.map(x => `${x.dok === "vop" ? "Obchodné podmienky" : "Zmluva o spracúvaní"} (verzia ${esc(x.verzia)}, ${dmy(iso(x.t))})`).join(" · ")}</p>` : ""}`)}</div>`
       + karta("História zmien", tabulka(["Kedy", "Kto", "Čo"], (g.log || []).slice(-150).reverse().map(x => `<tr><td class="nw">${dmy(iso(x.t))} ${hm(x.t)}</td><td>${esc(x.u)}</td><td>${esc(x.a)}</td></tr>`)), { sub: "Každá zmena cien, predaj, výplata či úprava dát – kto a kedy ju urobil." });
   }
 };

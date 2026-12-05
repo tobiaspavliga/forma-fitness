@@ -27,6 +27,10 @@ function asistent() {
     if (por.length) L.push({ w: 8, ic: "pozor", t: `${por.length} ${tvar(por.length, "stroj je", "stroje sú", "strojov je")} mimo prevádzky`, d: por.map(s => s.n).join(", "), go: "stroje", btn: "Stroje" });
     if (po.length) L.push({ w: 6, ic: "stroje", t: `${po.length} ${tvar(po.length, "stroj je", "stroje sú", "strojov je")} po termíne servisu`, d: po.map(s => s.n).join(", "), go: "stroje", btn: "Naplánovať" });
   }
+  // hudba: bez licencií SOZA / SLOVGRAM sa vo fitku hrať nesmie; pripomenúť aj blížiaci sa koniec platnosti
+  if (g.hudba && smie("hudba")) { const l = g.hudba.licencie || {}, chyba = ["soza", "slovgram"].filter(k => !l[k]?.cislo || (l[k].do && l[k].do < P.dnes)), konci = ["soza", "slovgram"].filter(k => l[k]?.do && l[k].do >= P.dnes && l[k].do <= plusDni(P.dnes, 30));
+    if (chyba.length) L.push({ w: 6, ic: "hudba", t: "Hudba vo fitku bez platnej licencie", d: `Chýba alebo vypršala licencia ${chyba.map(k => k.toUpperCase()).join(" a ")}. Verejné prehrávanie hudby v prevádzke bez nej porušuje autorský zákon.`, go: "hudba", btn: "Licencie" });
+    else if (konci.length) L.push({ w: 5, ic: "hudba", t: `Licencia ${konci.map(k => k.toUpperCase()).join(" a ")} končí do 30 dní`, d: "Predĺžte ju včas, aby hudba mohla hrať bez prerušenia.", go: "hudba", btn: "Licencie" }) }
   if (g.produkty) { const nm = g.produkty.filter(p => p.min && p.sklad < p.min); if (nm.length) L.push({ w: 6, ic: "shop", t: `Doplniť sklad: ${nm.length} ${tvar(nm.length, "položka", "položky", "položiek")}`, d: nm.map(p => `${p.n} (${p.sklad} ks)`).join(", "), go: "shop", btn: "Shop" }) }
   if (g.vyplaty) { const m = mesiace(2)[0], nv = g.vyplaty.filter(v => v.m === m && !v.vypl); if (nv.length) L.push({ w: 7, ic: "vyplaty", t: `Výplaty za ${mesN(m)} čakajú na vyplatenie`, d: `${nv.length} zamestnancov · cena práce ${eur(sum(nv.map(v => v.cena)))}`, go: "vyplaty", btn: "Výplaty" }) }
   if (g.tx && g.rozpocet) {

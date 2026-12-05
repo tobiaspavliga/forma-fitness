@@ -8,7 +8,7 @@ const ZDROJ = { app: ["📱 Appka", "in"], recepcia: ["Recepcia", "mu"], web: ["
 function formClen(c = {}) {
   formular(c.id ? "Upraviť člena" : "Nový člen", [
     { k: "meno", l: "Meno a priezvisko", v: c.meno, req: true }, { k: "email", l: "E-mail", t: "email", v: c.email, pol: 1 }, { k: "tel", l: "Telefón", t: "tel", v: c.tel, pol: 1 },
-    { k: "nar", l: "Rok narodenia", t: "number", v: c.nar || "", min: 1920, max: 2020, pol: 1 }, { k: "poh", l: "Pohlavie", t: "select", v: c.poh, o: [["", "–"], ["M", "Muž"], ["Z", "Žena"]], pol: 1 },
+    { k: "nar", l: "Rok narodenia (nepovinné – štatistika)", t: "number", v: c.nar || "", min: 1920, max: 2020, pol: 1 }, { k: "poh", l: "Pohlavie (nepovinné)", t: "select", v: c.poh, o: [["", "–"], ["M", "Muž"], ["Z", "Žena"]], pol: 1 },
     { k: "tagy", l: "Štítky (oddelené čiarkou)", v: (c.tagy || []).join(", "), ph: "študent, PT klient" }, { k: "pozn", l: "Poznámka", t: "textarea", v: c.pozn }
   ], async v => { v.tagy = v.tagy.split(",").map(x => x.trim()).filter(Boolean); await formAkcia("clen.ulozit", { id: c.id })(v); if (!c.id) { const n = P.g.clenovia.at(-1); if (n) location.hash = "#/clenovia/" + n.id } },
   c.id ? { zmaz: async () => { if (await akcia("clen.zmazat", { id: c.id })) location.hash = "#/clenovia" }, zmazOtazka: `Zmazať člena ${c.meno} aj s históriou? Platby vo financiách zostanú.` } : { uvod: "Kód na vstup (QR v appke) sa vytvorí automaticky." });
@@ -27,6 +27,8 @@ AKC.clenVstup = el => pipni({ id: el.dataset.id }).then(() => { location.hash = 
 AKC.clenQr = async el => { if (await potvrd("Vydať nový QR kľúč? Starý telefón člena prestane otvárať turniket, nový si kľúč vypýta pri prvom vstupe.")) { await akcia("clen.qrReset", { id: el.dataset.id }); render() } };
 AKC.clenZmraz = el => { const c = P.cl.get(el.dataset.id); formular("Zmraziť permanentku – " + c.meno, [{ k: "dni", l: "Na koľko dní", t: "number", v: 14, min: 1, max: 90, pomoc: "Napr. choroba alebo dovolenka. Dni sa pripočítajú ku koncu permanentky a člen počas nich nemôže vstúpiť." }], formAkcia("clen.zmrazit", { id: c.id }), { ok: "Zmraziť" }) };
 AKC.clenRozmraz = el => akcia("clen.rozmrazit", { id: el.dataset.id });
+AKC.clenGdprExport = el => { location.href = "/api/portal/export/clen.json?id=" + encodeURIComponent(el.dataset.id) }; // stiahne JSON s údajmi člena
+AKC.clenGdprVymaz = async el => { const c = P.cl.get(el.dataset.id); if (await potvrd(`Vymazať osobné údaje člena ${c.meno}? Meno, e-mail, telefón a poznámky sa nevratne odstránia. Platby a vstupy ostanú bez mena (zákon o účtovníctve, štatistiky).`, "Vymazať údaje")) akcia("clen.anonymizovat", { id: c.id }) };
 AKC.clenMore = () => { P.f.climit = (P.f.climit || 50) + 100; $("#clT").innerHTML = clenTab() };
 
 /* ---------- zoznam členov ---------- */
@@ -77,7 +79,7 @@ function clenDetail(id) {
       ${kpi("Návštevy za 30 dní", cis(c._n30), c._posl ? `posledná ${casPred(c._posl)}` : "zatiaľ žiadna")}
       ${kpi("Riziko odchodu", aktivny(c) ? `${r.s}<small> / 100</small>` : "–", r.d.length ? esc(r.d.join(", ")) : aktivny(c) ? "chodí pravidelne 👍" : "", { extra: aktivny(c) ? bar(r.s, r.s >= 60 ? "no" : r.s >= 30 ? "wa" : "ok") : "" })}
       ${P.g.tx ? kpi("Hodnota člena (LTV)", eur(ltv), `${T.length} ${tvar(T.length, "platba", "platby", "platieb")} · ${mesOd} mes. · ${eur(ltv / mesOd)} / mes.`) : ""}</div>`
-    + `<div class="g21">${karta("Návštevy (posledných 20 týždňov)", `<div id="clV">${prazdne("Načítavam…", "⏳")}</div>`)}${karta("Poznámka", c.pozn ? `<p style="white-space:pre-wrap">${esc(c.pozn)}</p>` : '<p class="mu">Bez poznámky. Pridáte ju cez „Upraviť“.</p>')}</div>`
+    + `<div class="g21">${karta("Návštevy (posledných 20 týždňov)", `<div id="clV">${prazdne("Načítavam…", "⏳")}</div>`)}${karta("Ochrana údajov (GDPR)", `<p class="mu sm">Na žiadosť člena mu pošlite jeho údaje alebo ich vymažte. ${c.anon ? `Údaje boli anonymizované ${dmy(c.anon)}.` : ""}</p><div class="pa">${tlac("Export údajov člena", "clenGdprExport", { id, cls: "g sm2", ic: "dl" })}${c.anon ? "" : tlac("Vymazať osobné údaje", "clenGdprVymaz", { id, cls: "g dng sm2" })}</div>`)}${karta("Poznámka", c.pozn ? `<p style="white-space:pre-wrap">${esc(c.pozn)}</p>` : '<p class="mu">Bez poznámky. Pridáte ju cez „Upraviť“.</p>')}</div>`
     + (P.g.tx ? karta("Platby", tabulka(["Dátum", "Položka", "Kanál", "Platba", "Suma €"], T.map(t => `<tr><td>${dmy(t.d)}</td><td>${esc(t.popis)}</td><td>${t.kanal === "app" ? "📱 Appka" : esc(t.kanal || "–")}</td><td>${esc(PLATBA[t.platba] || t.platba || "–")}</td><td class="r"><b>${eur2(t.suma)}</b></td></tr>`), { prazdne: "Zatiaľ žiadne platby (alebo staršie ako 15 mesiacov)." })) : "");
 }
 const PLATBA = { karta: "Karta", hotovost: "Hotovosť", prevod: "Prevod", applepay: "Apple Pay", googlepay: "Google Pay" };

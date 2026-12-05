@@ -5,6 +5,9 @@
      cena = 19 € + 2,6 × m²^0,62  → väčšie fitko je drahšie, ale lacnejšie na 1 m²
      (150 m² ≈ 77 €, 500 m² ≈ 142 €, 1 000 m² ≈ 207 €, 2 500 m² ≈ 352 € mesačne)
    Sieť fitiek: 2–3 fitká −10 %, 4–9 −15 %, 10+ −20 %. Ročná platba = 10 mesiacov (2 zadarmo).
+   Ceny sú BEZ DPH (zákazníci sú firmy). DPH sa pripočíta vždy viditeľne – v kalkulačke,
+   pred platbou aj na faktúre (žiadne skryté poplatky). Sadzba DPH v SR je 23 % (od 1. 1. 2025).
+   Žiadne ďalšie poplatky: zriadenie, import dát, počet členov ani zrušenie sa neplatia.
    ============================================================ */
 (function (E) {
   const BALIKY = [
@@ -18,6 +21,10 @@
   const cenaFitka = m2 => Math.round(19 + 2.6 * Math.pow(Math.max(80, +m2 || 0), 0.62)); // mesačne za 1 fitko
   const zlavaSiet = n => n >= 10 ? 0.2 : n >= 4 ? 0.15 : n >= 2 ? 0.1 : 0;
   const MESIACE_ROCNE = 10; // pri ročnej platbe sa platí 10 mesiacov
+  const DPH = 0.23;          // sadzba DPH (SR) – ak by prevádzkovateľ nebol platiteľ DPH, nastaví sa 0
+  const sDph = x => r2(x * (1 + DPH)), dph = x => r2(x * DPH);
+  // čo sa NEPLATÍ – zobrazuje web aj registrácia
+  const BEZ_POPLATKOV = ["Bez poplatku za zriadenie", "Bez poplatku za počet členov", "Bez poplatku za import starej databázy", "Bez poplatku za zrušenie – zrušíte jedným klikom", "Bez viazanosti pri mesačnej platbe"];
   // výpočet pre zoznam fitiek [{m2}] a obdobie "mesacne" | "rocne"
   function vypocet(fitka, obdobie) {
     const F = (fitka || []).filter(f => +f.m2 > 0), z = zlavaSiet(F.length);
@@ -26,7 +33,8 @@
     const rocne = obdobie === "rocne";
     return { polozky, sucet, zlava: z, mesacne, m2, naM2: m2 ? r2(mesacne / m2) : 0, obdobie: rocne ? "rocne" : "mesacne",
       platba: rocne ? r2(mesacne * MESIACE_ROCNE) : mesacne, // suma jednej platby
-      mesacneEfektivne: rocne ? r2(mesacne * MESIACE_ROCNE / 12) : mesacne, usporaRok: rocne ? r2(mesacne * (12 - MESIACE_ROCNE)) : 0 };
+      mesacneEfektivne: rocne ? r2(mesacne * MESIACE_ROCNE / 12) : mesacne, usporaRok: rocne ? r2(mesacne * (12 - MESIACE_ROCNE)) : 0,
+      platbaDph: dph(rocne ? mesacne * MESIACE_ROCNE : mesacne), platbaSDph: sDph(rocne ? mesacne * MESIACE_ROCNE : mesacne) }; // čo sa naozaj zaplatí
   }
-  E.FORMA_CENNIK = { BALIKY, balik, cenaFitka, zlavaSiet, vypocet, MESIACE_ROCNE };
+  E.FORMA_CENNIK = { BALIKY, balik, cenaFitka, zlavaSiet, vypocet, MESIACE_ROCNE, DPH, sDph, dph, BEZ_POPLATKOV };
 })(typeof module !== "undefined" ? module.exports : window);

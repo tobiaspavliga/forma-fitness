@@ -49,7 +49,7 @@ async function api(url, body) {
 }
 // akcia na serveri (uloženie, predaj…) → po úspechu načíta nové dáta a prekreslí
 async function akcia(a, d = {}, ticho) {
-  try { const r = await api("/api/portal/akcia", { a, d }); if (!ticho) toast(r.text, "ok"); await nacitaj(); return true }
+  try { const r = await api("/api/portal/akcia", { a, d }); if (!ticho) toast(r.text, "ok"); await nacitaj(); render(); return true } // vlastnú zmenu server cez SSE nevráti – prekreslíme hneď
   catch (e) { toast(e.message, "bad"); return false }
 }
 async function nacitaj(cast) {
@@ -244,7 +244,7 @@ function formular(nadpis, polia, ulozit, o = {}) {
   };
   d.innerHTML = `<form method="dialog" class="dlgf"><div class="dhd"><h3>${esc(nadpis)}</h3><button type="button" class="x" data-zavri aria-label="Zavrieť">✕</button></div>
    ${o.uvod ? `<div class="duv">${o.uvod}</div>` : ""}<div class="fg">${polia.map(pole).join("")}</div><div class="fchyba" role="alert"></div>
-   <div class="dft">${o.zmaz ? `<button type="button" class="btn g dng" data-zmaz>${esc(o.zmazT || "Zmazať")}</button>` : ""}<span style="flex:1"></span><button type="button" class="btn g" data-zavri>Zrušiť</button><button class="btn" type="submit">${esc(o.ok || "Uložiť")}</button></div></form>`;
+   <div class="dft">${o.zmaz ? `<button type="button" class="btn g dng" data-zmaz>${esc(o.zmazT || "Zmazať")}</button>` : ""}<span style="flex:1"></span><button type="button" class="btn g" data-zavri>${esc(o.spat || "Zrušiť")}</button><button class="btn" type="submit">${esc(o.ok || "Uložiť")}</button></div></form>`;
   const f = $("form", d);
   f.onsubmit = async e => {
     e.preventDefault(); const v = {};
@@ -292,6 +292,8 @@ const IKO = {
   analytika: ik('<path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/>'),
   marketing: ik('<path d="M3 10v4l11 5V5z"/><path d="M14 8.5a4 4 0 0 1 0 7M7 15.5l1.5 4.5h3L10 16.5"/>'),
   oznamy: ik('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'),
+  hudba: ik('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+  pravne: ik('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   import: ik('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
   predplatne: ik('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>'),
   ai: ik('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),

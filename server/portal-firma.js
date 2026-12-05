@@ -12,7 +12,10 @@
 const { FORMA_CENNIK: C } = require("../portal/js/cennik-forma.js");
 
 module.exports = function firma(X) {
-  const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln } = X;
+  const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln, overHeslo } = X;
+  const MAPA = require("./fitka-mapa"); // fitká na mape pri registrácii (src/fitka.js + súradnice)
+  // verzia právnych dokumentov (portal/js/pravne.js) – pri registrácii sa uloží, s ktorou zákazník súhlasil
+  const VERZIA_DOK = "2026-12-05";
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); // bez diakritiky
 
   /* ============================================================
@@ -30,15 +33,16 @@ module.exports = function firma(X) {
     const l4 = String(k?.l4 || ""), exp = String(k?.exp || ""), m = exp.match(/^(\d{2})\/(\d{2})$/);
     if (!/^\d{4}$/.test(l4)) throw chyba("Neplatná karta");
     if (!m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1], 1) <= new Date()) throw chyba("Karta je po platnosti alebo zlý dátum (MM/RR)");
-    return { id: novyId(), brand: ["Visa", "Mastercard", "Amex"].includes(k.brand) ? k.brand : "Karta", l4, exp, meno: txt(k.meno, 60), def: true };
+    return { id: novyId(), brand: ["Visa", "Mastercard", "Amex"].includes(k.brand) ? k.brand : "Karta", l4, exp, def: true }; // meno na karte netreba – neukladáme
   }
   const WALLET = { applepay: "Apple Pay", googlepay: "Google Pay" };
   // simulovaná platba predvolenou kartou (alebo Apple/Google Pay) → faktúra
-  function zaplat(u, suma, popis) {
+  function zaplat(u, zaklad, popis, typ = "predplatne") {
     const F = u.firma, k = F.karty.find(k => k.def) || F.karty[0];
     if (!k && !F.wallet) throw chyba("Najprv pridajte platobnú kartu", 402);
     const D = db(); D.cisloFaktury = (D.cisloFaktury || 0) + 1;
-    const f = { id: novyId(), cislo: `FO-${iso().slice(0, 4)}-${String(D.cisloFaktury).padStart(5, "0")}`, d: iso(), suma: r2(suma), popis, stav: "zaplatená", platba: k ? `${k.brand} •••• ${k.l4}` : WALLET[F.wallet] };
+    const f = { id: novyId(), cislo: `FO-${iso().slice(0, 4)}-${String(D.cisloFaktury).padStart(5, "0")}`, d: iso(), typ, zaklad: r2(zaklad), dph: C.dph(zaklad), suma: C.sDph(zaklad), sadzba: C.DPH,
+      popis, stav: "zaplatená", platba: k ? `${k.brand} •••• ${k.l4}` : WALLET[F.wallet] };
     F.faktury.push(f); return f;
   }
   const obdobieN = o => o === "rocne" ? "ročne" : "mesačne", dalsia = (d, o) => plusDni(d, o === "rocne" ? 365 : 30);
@@ -47,14 +51,15 @@ module.exports = function firma(X) {
     const P = u.firma?.predplatne; if (!P || P.stav === "zrusene") return;
     let n = 0;
     while (P.do && P.do <= iso() && n++ < 12) {
-      if (P.stav === "skusobne" || !P.auto) { P.stav = P.stav === "skusobne" ? "skusobne" : "neuhradene"; return }
+      if (P.stav === "skusobne") return;
+      if (!P.auto) { P.stav = "zrusene"; return } // zákazník zrušil – nič sa nestrhne
       try { const v = prepocitaj(u); zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(P.obdobie)}) ${P.do} – ${dalsia(P.do, P.obdobie)}`); P.do = dalsia(P.do, P.obdobie); P.stav = "aktivne" }
       catch (e) { P.stav = "neuhradene"; return }
     }
   }
   // staré účty (registrované pred predplatným): 14 dní skúšobne, plocha odhadnutá z kapacity
   function migruj(D) {
-    for (const g of D.gyms) { g.m2 ??= Math.round((g.kapacita || 80) * 6); g.oznamy ??= [] }
+    for (const g of D.gyms) { g.m2 ??= Math.round((g.kapacita || 80) * 6); g.oznamy ??= []; g.hudba ??= { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie ??= 24 }
     for (const u of D.users) if (u.rola === "majitel") {
       u.gyms ??= [u.gym];
       u.firma ??= { nazov: D.gyms.find(g => g.id === u.gym)?.nazov || "", ico: "", karty: [], wallet: "", faktury: [],
@@ -66,16 +71,99 @@ module.exports = function firma(X) {
   function registruj(b, { mail, meno, hash }) {
     const F = (Array.isArray(b.fitka) && b.fitka.length ? b.fitka : [b.fitko || {}]).slice(0, 30);
     const obdobie = b.obdobie === "rocne" ? "rocne" : "mesacne";
+    // súhlas s obchodnými podmienkami a zmluvou o spracúvaní osobných údajov (čl. 28 GDPR) – uložíme verziu a čas ako dôkaz
+    if (!b.suhlasy?.vop || !b.suhlasy?.dpa) throw chyba("Na registráciu treba súhlasiť s Obchodnými podmienkami a Zmluvou o spracúvaní osobných údajov");
     const k = b.wallet ? null : karta(b.karta), w = b.wallet ? (WALLET[b.wallet] ? b.wallet : (() => { throw chyba("Neznámy spôsob platby") })()) : "";
-    const G = F.map((f, i) => { const g = noveFitko(f, mail); g.m2 = Math.round(cislo(f.m2 || 400, 30, 50000, "Plocha fitka (m²)")); g.oznamy = []; if (i) g.app = false; return g });
+    const G = F.map((f, i) => {
+      const z = f.fitId ? MAPA.najdi(String(f.fitId)) : null; // fitko vybrané na mape
+      if (f.fitId && !z) throw chyba("Vybrané fitko sa nenašlo – obnovte stránku");
+      if (z && db().gyms.some(x => x.fitId === z.id)) throw chyba(`${z.n} už má účet vo FORMA – prihláste sa, alebo napíšte podpore`, 409);
+      const g = noveFitko(z ? { nazov: z.n, mesto: "", kapacita: f.kapacita } : f, mail);
+      g.m2 = Math.round(cislo(f.m2 || 400, 30, 50000, "Plocha fitka (m²)")); g.oznamy = []; g.hudba = { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie = 24;
+      if (z) MAPA.prisposob(g, z, novyId); // portál sa prispôsobí: adresa, hodiny, cenník, vybavenie, konkurencia
+      if (i) g.app = false; return g;
+    });
     const u = { id: novyId(), email: mail, meno, hash, gym: G[0].id, gyms: G.map(g => g.id), rola: "majitel", at: iso(),
+      suhlasy: ["vop", "dpa"].map(dok => ({ dok, verzia: VERZIA_DOK, t: Date.now() })),
       firma: { nazov: txt(b.firma?.nazov, 80) || G[0].nazov, ico: txt(b.firma?.ico, 12), karty: k ? [k] : [], wallet: w, faktury: [],
         predplatne: { obdobie, od: iso(), do: dalsia(iso(), obdobie), stav: "aktivne", auto: true } } };
     const v = C.vypocet(G.map(g => ({ m2: g.m2 })), obdobie);
     Object.assign(u.firma.predplatne, { mesacne: v.mesacne, platba: v.platba });
     zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(obdobie)}) – ${G.length} ${G.length === 1 ? "fitko" : "fitká"}, ${v.m2} m²`);
-    if (b.demo) napln(G[0]);
+    if (b.demo) { // ukážkové dáta, ale skutočný názov, hodiny a cenník fitka z mapy
+      const g = G[0], z = { n: g.nazov, pl: g.plany, otv: g.nast.otv }; napln(g);
+      if (g.fitId) {
+        g.nazov = z.n; g.nast.otv = z.otv;
+        // ukážkové permanentky prevezmú názov a cenu skutočných (rovnaký typ) – id ostanú, takže história platieb sedí
+        const volne = [...z.pl], par = d => { const i = volne.findIndex(r => r.typ === d.typ && (!d.hot || r.hot)); return i >= 0 ? i : volne.findIndex(r => r.typ === d.typ) };
+        for (const d of g.plany) { const i = par(d); // odporúčaná ukážková → odporúčaná skutočná, inak prvá rovnakého typu
+          if (i >= 0) { const r = volne.splice(i, 1)[0]; Object.assign(d, { n: r.n, cena: r.cena, dni: r.dni, vstupy: r.vstupy, popis: r.popis, hot: r.hot }) } else { d.app = false; d.aktivny = false } }
+        g.plany.push(...volne); // ostatné skutočné permanentky
+        for (const c of g.clenovia) { const p = g.plany.find(p => p.id === c.planId); if (p) c.planN = p.n }
+      }
+    }
     return { u, G };
+  }
+
+  /* ---------- zrušenie predplatného a vrátenie peňazí (Podmienky vrátenia peňazí, portal/js/pravne.js) ----------
+     1) do 14 dní od prvej platby: vrátime všetky platby (záruka spokojnosti, raz na zákazníka)
+     2) ročné predplatné: vrátime nevyčerpané celé mesiace (pomerne z poslednej ročnej platby)
+     3) mesačné: nič sa nevracia, predplatné platí do konca zaplateného mesiaca a ďalej sa nestrhne */
+  const dniMedzi = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+  const dmy = s => String(s || "").split("-").reverse().map(Number).join(". "); // 2027-01-04 → 4. 1. 2027
+  function nahladZrusenia(u) {
+    const F = u.firma, P = F?.predplatne, d = iso(); if (!P) return null;
+    if (P.stav === "skusobne") return { suma: 0, typ: "skusobne", koniec: d, text: "Skúšobné obdobie je zadarmo – nič sa neplatilo ani nevracia." };
+    if (P.stav === "zrusene" || !P.auto) return { suma: 0, typ: "zrusene", koniec: P.do, text: `Predplatné je už zrušené – platí do ${dmy(P.do)}.` };
+    const platby = F.faktury.filter(f => f.typ !== "dobropis" && f.suma > 0), prva = platby.map(f => f.d).sort()[0];
+    if (prva && dniMedzi(prva, d) <= 14 && !F.zarukaPouzita)
+      return { suma: r2(platby.reduce((a, f) => a + f.suma, 0)), typ: "zaruka", koniec: d, text: "Ste do 14 dní od prvej platby – vrátime všetky platby (záruka vrátenia peňazí)." };
+    const posl = platby.filter(f => (f.typ || "predplatne") === "predplatne").sort((a, b) => b.d.localeCompare(a.d))[0];
+    if (P.obdobie === "rocne" && P.do > d && posl) {
+      const mes = Math.floor(dniMedzi(d, P.do) / 30.44), k = new Date(P.do + "T12:00:00Z");
+      k.setUTCMonth(k.getUTCMonth() - mes); // vrátené mesiace sa odrátajú od konca – rozbehnutý mesiac ešte platí
+      const koniec = k.toISOString().slice(0, 10) > d ? k.toISOString().slice(0, 10) : d;
+      return { suma: r2(posl.suma * mes / 12), typ: "rocne", mesiace: mes, koniec, text: mes ? `Vrátime ${mes} nevyčerpaných celých mesiacov z ročnej platby. Predplatné platí do konca zaplateného mesiaca (${dmy(koniec)}).` : `Do konca ročného obdobia zostáva menej ako celý mesiac – predplatné platí do ${dmy(P.do)}, potom sa už nič nestrhne.` };
+    }
+    return { suma: 0, typ: "mesacne", koniec: P.do, text: `Mesačné predplatné platí do ${dmy(P.do)}, potom sa už nič nestrhne. Za začatý mesiac sa peniaze nevracajú.` };
+  }
+
+  /* ---------- GDPR: výmaz (anonymizácia) člena, automatické mazanie bývalých členov, export ---------- */
+  // osobné údaje preč, štatistiky (vstupy, platby bez mena) ostanú – platby musí fitko uchovávať podľa zákona o účtovníctve
+  function anonymizuj(c, g) {
+    const stare = [c.meno, c.email, c.tel].filter(x => x && String(x).length > 2), nove = "Anonymizovaný člen " + c.id.slice(0, 4).toUpperCase();
+    Object.assign(c, { meno: nove, email: "", tel: "", nar: null, poh: "", pozn: "", tagy: ["anonymizovaný"], kod: "ANON-" + c.id.toUpperCase(), anon: iso() });
+    delete c.qk; delete c.qt; // tajný kľúč na vstup (server/vstup.js)
+    // meno, e-mail ani telefón nesmú ostať ani v histórii zmien
+    for (const l of g?.log || []) for (const x of stare) if (l.a.includes(x)) l.a = l.a.split(x).join(nove);
+  }
+  // bývalí členovia: po N mesiacoch od skončenia permanentky sa ich osobné údaje automaticky anonymizujú
+  function retencia(g) {
+    const N = g.nast.uchovavanie; if (!N) return 0;
+    const hranica = plusDni(iso(), -Math.round(N * 30.44)); let n = 0;
+    for (const c of g.clenovia) if (!c.anon && c.do && c.do < hranica && stav(c) === "expirovany") { anonymizuj(c, g); n++ }
+    if (n) g.log.push({ t: Date.now(), u: "Systém", a: `Ochrana údajov: anonymizovaných ${n} bývalých členov (permanentka skončila pred viac ako ${N} mesiacmi)` });
+    return n;
+  }
+  const BEZ = new Set(["hash", "qk", "qt", "tajny", "secret", "kluc"]); // tajné kľúče a heslá do exportu nepatria
+  const bezTajnych = x => JSON.parse(JSON.stringify(x, (k, v) => BEZ.has(k) ? undefined : v));
+  // export všetkých údajov účtu (prenosnosť, čl. 20 GDPR) – majiteľ dostane JSON so všetkými fitkami
+  function exportUcet(u) {
+    return bezTajnych({ exportovane: new Date().toISOString(), ucet: { meno: u.meno, email: u.email, rola: u.rola, od: u.at, suhlasy: u.suhlasy || [], firma: u.firma }, fitka: fitkaFirmy(u) });
+  }
+  // export údajov jedného člena (právo na prístup, čl. 15 GDPR) – fitko ho pošle členovi, ktorý oň požiada
+  function exportClen(g, id) {
+    const c = g.clenovia.find(c => c.id === id); if (!c) throw chyba("Člen neexistuje", 404);
+    return bezTajnych({ exportovane: new Date().toISOString(), fitko: { nazov: g.nazov, adresa: [g.adresa, g.mesto].filter(Boolean).join(", "), email: g.email },
+      clen: c, platby: g.tx.filter(t => t.clen === id).map(({ d, popis, suma, kanal, platba }) => ({ d, popis, suma, kanal, platba })),
+      vstupy: g.vstupy.filter(v => v.c === id).map(v => ({ prichod: new Date(v.i).toISOString(), odchod: v.o ? new Date(v.o).toISOString() : null })) });
+  }
+
+  /* ---------- hudba vo fitku: playlisty Spotify, plán počas dňa, licencie SOZA / SLOVGRAM ---------- */
+  // odkaz zo Spotify (https://open.spotify.com/playlist/… alebo spotify:playlist:…) → typ a id
+  function spotify(u) {
+    const m = String(u || "").trim().match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|artist)[/:]([A-Za-z0-9]{22})/);
+    if (!m) throw chyba("Vložte odkaz na playlist zo Spotify (Zdieľať → Kopírovať odkaz)"); return { typ: m[1], sid: m[2] };
   }
 
   /* ============================================================
@@ -351,7 +439,10 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
       const f = zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(P.obdobie)}) ${od} – ${dalsia(od, P.obdobie)}`);
       Object.assign(P, { do: dalsia(od, P.obdobie), stav: "aktivne", auto: true }); return `Zaplatené predplatné ${eur(f.suma)} – platí do ${P.do}`;
     } },
-    "predplatne.auto": { s: "predplatne", f(g, d, u) { jeMajitel(u); const P = u.firma.predplatne; P.auto = !!d.auto; if (P.stav === "zrusene" && P.auto) P.stav = "aktivne"; return P.auto ? "Automatická platba zapnutá" : `Automatická platba vypnutá – predplatné skončí ${P.do}` } },
+    "predplatne.auto": { s: "predplatne", f(g, d, u) { jeMajitel(u); const P = u.firma.predplatne;
+      // skončené predplatné sa nezapne potichu (bez skrytého strhnutia) – obnoví sa len platbou, ktorú zákazník vidí a potvrdí
+      if (d.auto && (P.stav === "zrusene" || P.do <= iso())) throw chyba("Predplatné už skončilo – obnovte ho tlačidlom Zaplatiť (suma sa zobrazí pred platbou)");
+      P.auto = !!d.auto; return P.auto ? "Automatická platba zapnutá" : `Automatická platba vypnutá – predplatné skončí ${P.do}` } },
     "firma.ulozit": { s: "predplatne", f(g, d, u) { jeMajitel(u); u.firma.nazov = txt(d.nazov, 80); u.firma.ico = txt(d.ico, 12); u.firma.dic = txt(d.dic, 14); u.firma.adresa = txt(d.adresa, 120); return "Fakturačné údaje uložené" } },
     "karta.pridat": { s: "predplatne", f(g, d, u) { jeMajitel(u); const k = karta(d); u.firma.karty.forEach(x => x.def = false); u.firma.karty.push(k); return `Karta ${k.brand} •••• ${k.l4} pridaná a nastavená ako predvolená` } },
     "karta.predvolit": { s: "predplatne", f(g, d, u) { jeMajitel(u); const k = u.firma.karty.find(k => k.id === d.id); if (!k) throw chyba("Karta neexistuje", 404); u.firma.karty.forEach(x => x.def = x === k); return `Predvolená karta: ${k.brand} •••• ${k.l4}` } },
@@ -369,17 +460,68 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
     } },
     "oznam.zmazat": { s: "oznamy", f(g, d) { const o = (g.oznamy || []).find(o => o.id === d.id); if (!o) throw chyba("Oznam neexistuje", 404); doSocialu(g, o, true); g.oznamy.splice(g.oznamy.indexOf(o), 1); return "Zmazaný oznam: " + o.nadpis } }
   };
+  Object.assign(AKCIE, {
+    /* --- zrušenie predplatného (podľa Podmienok vrátenia peňazí) --- */
+    "predplatne.zrusit": { s: "predplatne", f(g, d, u) {
+      jeMajitel(u); const F = u.firma, P = F.predplatne, n = nahladZrusenia(u);
+      if (!n || ["skusobne", "zrusene"].includes(n.typ)) throw chyba(n?.text || "Predplatné nie je aktívne");
+      P.auto = false; P.zrusene = iso(); P.dovod = txt(d.dovod, 200);
+      let t = `Predplatné zrušené – platí do ${dmy(n.koniec)}`;
+      if (n.suma > 0) { // dobropis: vrátenie peňazí na pôvodnú kartu
+        const D = db(); D.cisloFaktury = (D.cisloFaktury || 0) + 1;
+        F.faktury.push({ id: novyId(), cislo: `DB-${iso().slice(0, 4)}-${String(D.cisloFaktury).padStart(5, "0")}`, d: iso(), typ: "dobropis", zaklad: -r2(n.suma / (1 + C.DPH)), dph: -r2(n.suma - n.suma / (1 + C.DPH)), suma: -n.suma, sadzba: C.DPH,
+          popis: n.typ === "zaruka" ? "Dobropis – záruka vrátenia peňazí do 14 dní" : `Dobropis – nevyčerpané mesiace ročného predplatného (${n.mesiace})`, stav: "vrátené na kartu do 14 dní", platba: F.faktury.at(-1)?.platba || "" });
+        if (n.typ === "zaruka") F.zarukaPouzita = true;
+        t += ` · vrátime ${eur(n.suma)}`;
+      }
+      P.do = n.koniec; if (n.koniec <= iso()) P.stav = "zrusene"; // po vrátení peňazí platí len zaplatené obdobie
+      return t;
+    } },
+    /* --- účet: zmazanie všetkých údajov (právo na výmaz) – vyžaduje heslo --- */
+    "ucet.zmazat": { s: "*", f(g, d, u) {
+      jeMajitel(u); if (!overHeslo(String(d.heslo || ""), u.hash)) throw chyba("Nesprávne heslo", 403);
+      if (String(d.potvrdenie || "").trim().toUpperCase() !== "ZMAZAŤ") throw chyba("Pre potvrdenie napíšte ZMAZAŤ");
+      const D = db(), ids = new Set(u.gyms || [u.gym]), meno = u.meno;
+      D.gyms = D.gyms.filter(x => !ids.has(x.id));
+      const prec = new Set(D.users.filter(x => x === u || ids.has(x.gym)).map(x => x.id));
+      D.users = D.users.filter(x => !prec.has(x.id));
+      for (const k in D.sessions) if (prec.has(D.sessions[k].uid)) delete D.sessions[k];
+      return `Účet ${meno} a všetky jeho údaje boli zmazané`;
+    } },
+    /* --- členovia: výmaz osobných údajov na žiadosť člena, doba uchovávania --- */
+    "clen.anonymizovat": { s: "clenovia", f(g, d) { const c = g.clenovia.find(c => c.id === d.id); if (!c) throw chyba("Člen neexistuje", 404); anonymizuj(c, g); return `Osobné údaje vymazané (anonymizované): ${c.meno}` } },
+    "nast.uchovavanie": { s: "nastavenia", f(g, d) { g.nast.uchovavanie = [0, 12, 24, 36, 60].includes(+d.mesiace) ? +d.mesiace : 24; const n = retencia(g); return `Bývalých členov uchovávať ${g.nast.uchovavanie ? g.nast.uchovavanie + " mesiacov" : "bez automatického mazania"}${n ? ` · anonymizovaných ${n}` : ""}` } },
+    /* --- hudba --- */
+    "hudba.pridat": { s: "hudba", f(g, d) {
+      const { typ, sid } = spotify(d.url), H = g.hudba; if (H.playlisty.some(p => p.sid === sid)) throw chyba("Tento playlist už v knižnici máte");
+      if (H.playlisty.length >= 40) throw chyba("Najviac 40 playlistov");
+      H.playlisty.push({ id: novyId(), typ, sid, n: txt(d.n, 60) || "Playlist zo Spotify", zona: txt(d.zona, 30), pridal: iso() }); return "Hudba: pridaný playlist " + (txt(d.n, 60) || sid);
+    } },
+    "hudba.zmazat": { s: "hudba", f(g, d) { const H = g.hudba, p = H.playlisty.find(p => p.id === d.id); if (!p) throw chyba("Playlist neexistuje", 404); H.playlisty.splice(H.playlisty.indexOf(p), 1); H.plan = H.plan.filter(x => x.p !== p.id); return "Hudba: odobratý playlist " + p.n } },
+    "hudba.plan": { s: "hudba", f(g, d) {
+      const L = (Array.isArray(d.plan) ? d.plan : []).slice(0, 12).map(x => ({ od: X.cas(x.od), do: X.cas(x.do), p: txt(x.p, 20) })).filter(x => g.hudba.playlisty.some(p => p.id === x.p));
+      g.hudba.plan = L.sort((a, b) => a.od.localeCompare(b.od)); return `Hudba: plán počas dňa (${L.length} blokov)`;
+    } },
+    "hudba.licencie": { s: "hudba", f(g, d) {
+      const l = { soza: { cislo: txt(d.soza, 40), do: d.sozaDo ? datum(d.sozaDo) : "" }, slovgram: { cislo: txt(d.slovgram, 40), do: d.slovgramDo ? datum(d.slovgramDo) : "" }, sluzba: txt(d.sluzba, 60) };
+      g.hudba.licencie = l; return "Hudba: licencie uložené";
+    } }
+  });
   for (const k in IMPORT) AKCIE["import." + k] = { s: "import", f(g, d) { const o = davka(d, x => IMPORT[k](g, x)); return { text: `Import ${IMPN[k]}: ${o.pridane} nových, ${o.upravene} aktualizovaných${o.preskocene ? `, ${o.preskocene} preskočených` : ""}${o.chybyN ? `, ${o.chybyN} chýb` : ""}`, ...o } } };
 
   /* dáta pre portál (pridajú sa k dataPre v portal.js) */
   function dataFirma(u, g, smie) {
-    const out = { m2: g.m2, oznamy: smie(u, "oznamy") ? g.oznamy || [] : undefined };
+    if (g.clenovia) retencia(g); // automatické mazanie bývalých členov podľa nastavenej doby
+    const out = { m2: g.m2, oznamy: smie(u, "oznamy") ? g.oznamy || [] : undefined, hudba: smie(u, "hudba") ? g.hudba : undefined,
+      // údaje z mapy fitiek (ak si fitko vybralo pri registrácii) – AI cenový poradca z nich vychádza
+      fitId: g.fitId || "", web: g.web || "", lat: g.lat, lon: g.lon, mestoTyp: g.mestoTyp || "", vybavenie: g.vybavenie || [], typFitka: g.typFitka || "", konkurencia: g.konkurencia || [], cennikZdroj: g.cennikZdroj || "", multisport: !!g.multisport };
     if (u.rola === "majitel" && u.firma) {
       obnov(u); const v = vypocetFirmy(u), F = u.firma;
       out.fitka = fitkaFirmy(u).map(x => ({ id: x.id, nazov: x.nazov, mesto: x.mesto, m2: x.m2, kapacita: x.kapacita, cena: C.cenaFitka(x.m2), balik: C.balik(x.m2).n }));
-      out.firma = { nazov: F.nazov, ico: F.ico, dic: F.dic || "", adresa: F.adresa || "", karty: F.karty, wallet: F.wallet, faktury: F.faktury.slice(-36).reverse(), predplatne: F.predplatne, vypocet: v, rocne: vypocetFirmy(u, "rocne") };
+      out.firma = { nazov: F.nazov, ico: F.ico, dic: F.dic || "", adresa: F.adresa || "", karty: F.karty, wallet: F.wallet, faktury: F.faktury.slice(-36).reverse(), predplatne: F.predplatne, vypocet: v, rocne: vypocetFirmy(u, "rocne"),
+        zrusenie: nahladZrusenia(u), suhlasy: u.suhlasy || [], zarukaPouzita: !!F.zarukaPouzita };
     }
     return out;
   }
-  return { AKCIE, registruj, migruj, dataFirma, oznamyApp, ai, prepocitaj, obnov };
+  return { AKCIE, registruj, migruj, dataFirma, oznamyApp, ai, prepocitaj, obnov, exportUcet, exportClen, mapa: () => MAPA.zoznam(db().gyms) };
 };

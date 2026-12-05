@@ -44,9 +44,18 @@ AKC.aiAkcia = el => {
 const SLUZBY_N = [["sauna", "Sauna / wellness"], ["lekcie", "Skupinové lekcie v cene"], ["nonstop", "Otvorené 24/7"], ["treneri", "Tréner na sále v cene"], ["parkovanie", "Parkovanie zadarmo"], ["bazen", "Bazén"], ["funkcna", "Funkčná / CrossFit zóna"], ["novevybavenie", "Nové vybavenie (do 3 rokov)"], ["detsky", "Detský kútik"]];
 const MESTA = [["bratislava", "Bratislava"], ["krajske", "Krajské mesto (Košice, Žilina…)"], ["okresne", "Okresné mesto"], ["male", "Menšie mesto / obec"]];
 AKC.aiCena = () => cenovyPoradca();
+// predvyplnenie z mapy fitiek (registrácia): typ mesta, služby podľa vybavenia a skutočné ceny konkurencie v meste
+function cenaZMapy() {
+  const g = P.g, v = bezD((g.vybavenie || []).join(" ") + " " + (g.typFitka || "")), nonstop = g.nast.otv.every(o => o[0] === "00:00" && o[1] >= "23:59");
+  const sl = [["sauna", /saun|wellness/], ["lekcie", /skupinov|lekci/], ["treneri", /trener|tréner/], ["parkovanie", /parkov/], ["funkcna", /crossfit|funkcn/], ["bazen", /bazen/]].filter(([, r]) => r.test(v)).map(([k]) => k);
+  if (nonstop) sl.push("nonstop");
+  const K = (g.konkurencia || []).filter(k => k.cena).slice(0, 5).map(k => ({ n: k.n, cena: k.cena }));
+  while (K.length < 3) K.push({ n: "", cena: "" });
+  return { mesto: g.mestoTyp || "krajske", m2: g.m2 || 400, sluzby: sl, konk: K };
+}
 function cenovyPoradca() {
   if (!smie("cennik")) return toast("Cenového poradcu môže použiť majiteľ alebo manažér", "bad");
-  const d = $("#dlg"), V = P.cenaVstup || { mesto: "krajske", m2: P.g.m2 || 400, sluzby: [], konk: [{ n: "", cena: "" }, { n: "", cena: "" }, { n: "", cena: "" }] };
+  const d = $("#dlg"), V = P.cenaVstup || cenaZMapy();
   d.innerHTML = `<form class="dlgf cp" id="cpF"><div class="dhd"><h3>${IKO.ai} AI cenový poradca</h3><button type="button" class="x" data-zavri aria-label="Zavrieť">✕</button></div>
    <p class="mu sm">Vypočítam najvýhodnejšie ceny permanentiek pre vaše fitko. Čím viac údajov o konkurencii zadáte, tým presnejší výsledok.</p>
    <div class="fg"><div class="fp pol"><label for="cpM">Kde je fitko</label><select id="cpM">${MESTA.map(([k, n]) => `<option value="${k}" ${V.mesto === k ? "selected" : ""}>${n}</option>`).join("")}</select></div><div class="fp pol"><label for="cpA">Plocha (m²)</label><input id="cpA" type="number" min="30" value="${V.m2}"></div></div>
