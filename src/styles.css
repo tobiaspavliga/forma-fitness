@@ -404,3 +404,4 @@ html.onb .nav{display:none}
 input.zla{border-color:#ff453a;background:rgba(255,69,58,.14)}input.okp{border-color:#30d158}
 .prezh{margin:8px 4px 0;font-size:13px;line-height:1.45}.prezh:empty{display:none}
 .pzn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pzn button{background:var(--line);color:var(--ac);border:1px solid var(--ac);border-radius:16px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600}
+.pill.ms{background:#e6007e22;color:#e6007e;margin:3px 0 1px;font-size:11px;padding:1px 8px}

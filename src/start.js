@@ -15,7 +15,8 @@ if(window.ONB){S.home.length=0;S.home.push({v:"vitaj"});document.documentElement
 const sel=(id,L,v,w="")=>`<select id="${id}" style="${w?"width:"+w:"flex:1"}">${L.map((x,i)=>`<option value="${i}" ${i==v?"selected":""}>${x}</option>`).join("")}</select>`;
 const fld=(n,h)=>`<div class="rw"><span style="flex:1">${n}</span>${h}</div>`;
 // políčko s pevnou šírkou podľa toho, čo sa doň píše; jednotka za ním má rovnakú šírku, aby boli polia pod sebou
-const obInp=(id,w,ph,u="",x="")=>`<span class="row" style="gap:6px"><input id="${id}" placeholder="${ph}" style="width:${w}px;text-align:right" ${x}><span class="mu sm" style="width:24px">${u}</span></span>`;
+// políčka sú prázdne – bez vzorových hodnôt (ph sa nepoužíva), aby si ich nikto nepomýlil s vyplnenými
+const obInp=(id,w,ph,u="",x="")=>`<span class="row" style="gap:6px"><input id="${id}" style="width:${w}px;text-align:right" ${x}><span class="mu sm" style="width:24px">${u}</span></span>`;
 const obCis=(id,w,ph,u,dec)=>obInp(id,w,ph,u,`type="number" inputmode="${dec?"decimal":"numeric"}"${dec?' step=".1"':""}`);
 const obTxt=(id,ph,ac)=>obInp(id,150,ph,"",`maxlength="30" autocomplete="${ac}"`);
 VIEWS.vitaj=()=>({t:"Vitaj vo FORMA",nohd:1,h:`<div style="text-align:center;margin:8px 0 18px"><h1 style="font-size:34px;margin:0">Vitaj vo <span style="color:var(--ac)">FORMA</span></h1>
@@ -27,7 +28,7 @@ VIEWS.vitaj=()=>({t:"Vitaj vo FORMA",nohd:1,h:`<div style="text-align:center;mar
  <div id="ob_uh" class="prezh"></div>
  <p class="mu sm" style="margin:6px 4px 0">Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej. Meno a priezvisko je len na tvojom profile pod prezývkou.</p>
  <div class="lab">Telo</div><div class="grp">
-  ${fld("Pohlavie",`<span class="row" style="gap:6px">${sel("ob_s",["Muž","Žena"],0,"96px")}<span style="width:24px"></span></span>`)}
+  ${fld("Pohlavie",`<span class="row" style="gap:6px"><select id="ob_s" style="width:96px"><option value="" selected disabled hidden></option><option value="0">Muž</option><option value="1">Žena</option></select><span style="width:24px"></span></span>`)}
   ${fld("Vek",obCis("ob_a",64,"17","r."))}
   ${fld("Výška",obCis("ob_h",64,"180","cm"))}
   ${fld("Váha",obCis("ob_w",64,"75","kg",1))}</div>
@@ -48,6 +49,7 @@ Object.assign(ACT,{
   if(!n)return toast("Napíš svoje meno");if(!pr)return toast("Napíš svoje priezvisko");
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
   const k=await prezKontrola("ob_u");if(k&&!k.volna)return toast("Táto prezývka je obsadená – vyber si inú"); // bez internetu k = null
+  if(!val("ob_s"))return toast("Vyber pohlavie");
   if(!(a>=10&&a<=100))return toast("Zadaj vek (10 – 100 rokov)");
   if(!(h>=120&&h<=230))return toast("Zadaj výšku v cm (120 – 230)");if(!(w>=30&&w<=250))return toast("Zadaj váhu v kg (30 – 250)");
   // prázdna história – objekty len vyprázdnime (vedú na ne odkazy)
