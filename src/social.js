@@ -32,7 +32,7 @@ async function soc(op,data={}){if(window.ONB)return false;const id=myId();
  try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,me:id,...data})}),j=await r.json();
   if(!r.ok){if(r.status==404&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}
-  const x=loc(j,id);Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,err:false});DB.me.user=x.me.u;DB.me.fol=x.me.fol;
+  const x=loc(j,id);Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,err:false});if(DB.me.user!=x.me.u){DB.me.user=x.me.u;save()}DB.me.fol=x.me.fol; // prezývku mohol server zmeniť (obsadená) → hneď uložiť v telefóne
   if(op=="stav"?socIdle():mode=="app"&&SOCV.includes(S[tab].at(-1).v))render();return true}
  catch(e){SO.err=true;if(op!="stav"&&op!="profil")toast(e.message&&!/fetch|network/i.test(e.message)?e.message:"Nie si pripojený na internet");
   else if(mode=="app"&&tab=="home")render();return false}}

@@ -31,6 +31,7 @@ Object.assign(VIEWS,{
  /* hlavná obrazovka nastavení */
  prof:()=>{const A=ST.auth,c=defCard(),l=left();return{t:tx("prof"),h:
   sec("Účet a platby",
+   srow("menoset",IC.user,"Profil",`@${esc(DB.me.user)} · ${esc(DB.me.name)}`)+
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:'<span class="pill no">Neprihlásený</span>')+
    srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k FORMA":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
@@ -74,6 +75,13 @@ Object.assign(VIEWS,{
   sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)+
   sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")}},
 
+ /* profil: meno, priezvisko a prezývka (prezývku vidia ostatní v Gym sociáli, meno len na profile) */
+ menoset:()=>{const[fn,...ln]=(DB.me.name||"").split(" ");return{t:"Profil",h:
+  sec("Profil",`<div class="rw"><span style="flex:1">Meno</span>${obTxt("pm_n","Tobiáš","given-name")}</div><div class="rw"><span style="flex:1">Priezvisko</span>${obTxt("pm_p","Novák","family-name")}</div><div class="rw"><span style="flex:1">Prezývka</span>${obInp("pm_u",150,"tobi.fit","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"')}</div>`,
+   "Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej (3 – 24 znakov: písmená bez diakritiky, čísla, bodka, podčiarkovník). Meno a priezvisko je len na tvojom profile pod prezývkou.")+
+  `<button class="btn big" style="width:100%" data-a="menoset">Uložiť</button>`,
+  after:()=>{const v=(i,x)=>{const e=document.getElementById(i);if(e&&!e.value)e.value=x};v("pm_n",DB.me.fn||fn||"");v("pm_p",DB.me.ln||ln.join(" "));v("pm_u",DB.me.user||"")}}},
+
  supps:()=>({t:"Suplementy",h:`${sec("Moje suplementy",DB.supps.map((x,i)=>row("suppdel","",i,x.n,x.d+" · "+x.t,"✕")).join("")||'<div class="rw mu">Zatiaľ žiadne</div>')}
   <button class="card sbig" style="color:var(--ac)" data-a="go" data-v="suppick" data-i="">＋ Vybrať z databázy suplementov</button>
   <div class="lab">Vlastný suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:90px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>`}),
@@ -89,6 +97,14 @@ const brandOf=n=>/^4/.test(n)?"Visa":/^(5[1-5]|2[2-7])/.test(n)?"Mastercard":/^3
 
 const tg0=ACT.tg,plan0=ACT.plan;
 Object.assign(ACT,{
+ // uloženie profilu → Gym sociál (server prezývku overí; keď ju už má niekto iný, pridá k nej číslo)
+ menoset:async()=>{const n=val("pm_n").trim(),pr=val("pm_p").trim(),u=nrm(val("pm_u").trim()).replace(/^@/,"");
+  if(!n||!pr)return toast("Napíš meno aj priezvisko");
+  if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
+  const cele=n+" "+pr;Object.assign(DB.me,{name:cele,fn:n,ln:pr,user:u});DB.members[0][0]=cele;
+  if(AU.user)SB.auth.updateUser({data:{full_name:cele}}).catch(()=>{}); // prihlásený účet: rovnaké meno aj v Supabase
+  popN(1);const ok=await soc("profil",prof());
+  toast(!ok?"Uložené v telefóne – do Gym sociálu sa pošle, keď budeš online":DB.me.user!=u?`Prezývku ${u} už niekto má – máš @${DB.me.user}`:"Profil uložený")},
  tg:s=>{if(s=="wallet"){ST.wallet=!ST.wallet;render()}else tg0(s)},
  cadd:()=>{const n=val("cnum").replace(/\D/g,""),ex=val("cexp"),cvc=val("ccvc"),[mm,yy]=ex.split("/").map(Number);
   if(!luhn(n))return toast("Neplatné číslo karty");
