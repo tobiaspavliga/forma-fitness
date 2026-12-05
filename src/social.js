@@ -92,10 +92,10 @@ function postHTML(f){if(!f)return '<p class="mu">Príspevok už neexistuje.</p>'
 /* feed na Domove: fotky moje a tých, ktorých sledujem, plus oznamy fitka (zoradí server).
    Krátky text bez fotky patrí do poznámky nad profilovkou, nie medzi príspevky. */
 const feedHTML=()=>SO.feed.filter(f=>f.img||f.uid=="fitko").map(postHTML).join("")||`<div class="card mu">${SO.err&&!SO.me?"Gym sociál sa nepodarilo načítať. Skontroluj internet.":"Zatiaľ nič. Nájdi kamarátov cez lupu v rade hore a uvidíš ich príspevky."}</div>`;
-const urow=u=>`<button class="rw" data-a="go" data-v="user" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,42,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${esc(u.n)}${u.gym?" · vo fitku":""}</div></span></span><span class="mu sm">${iFol(u.id)?"Sleduješ":"›"}</span></button>`;
+const urow=u=>`<button class="rw" data-a="go" data-v="user" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,42,true)}<span><b>${esc(u.u)}</b>${u.gym?`<div class="mu sm">vo fitku</div>`:""}</span></span><span class="mu sm">${iFol(u.id)?"Sleduješ":"›"}</span></button>`;
 const SPLIT_D=["Po","Ut","St","Št","Pi","So","Ne"];
-// hľadanie ľudí bez diakritiky (meno aj prezývka)
-const findL=q=>{q=nrm(q.trim());const L=SO.users.filter(u=>!u.fitko&&(!q||nrm(u.n+" "+u.u).includes(q)));
+// hľadanie ľudí podľa prezývky (bez diakritiky, @ na začiatku sa ignoruje); skutočné meno je len na profile
+const findL=q=>{q=nrm(q.trim()).replace(/^@/,"");const L=SO.users.filter(u=>!u.fitko&&(!q||nrm(u.u).includes(q)));
  return L.length?`<div class="grp">${L.map(urow).join("")}</div>`:`<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
 
 /* ============ OBRAZOVKY ============ */
@@ -110,13 +110,13 @@ user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="car
    ${u.tr.length?`<div class="lab">Posledné tréningy</div><div class="grp">${u.tr.map(t=>`<div class="rw"><b>${esc(t[1])}</b><span class="mu sm">${esc(t[0])}</span></div>`).join("")}</div>`:""}`
   :`<div class="card lock">🔒 <div><b>Súkromné</b><div class="mu sm">${iFol(id)?`Čaká sa, kým ťa @${esc(u.u)} začne sledovať späť.`:`Sleduj @${esc(u.u)}. Keď ťa začne sledovať späť,`} uvidíš split, tréningy, koho sleduje a budete si môcť písať.</div></div></div>`;
  return{t:u.fitko?u.n:"@"+u.u,h:`<div class="pf">${pic}<div class="pfs"><div><b>${Ps.length}</b><span>príspevky</span></div><button data-a="${lk}" data-v="fl" data-i="${id}:in"><b>${u.nfl}</b><span>sledovatelia</span></button><button data-a="${lk}" data-v="fl" data-i="${id}:out"><b>${u.nfo}</b><span>sleduje</span></button></div></div>
-  <div style="margin:10px 2px 12px"><b>${esc(u.n)}</b>${u.gym&&!u.fitko?` <span class="pill ok">Vo fitku</span>`:""}${!me&&fMe(id)&&!iFol(id)?` <span class="pill wa">Sleduje ťa</span>`:""}${u.note?`<div class="mu sm" style="margin-top:4px">💭 ${esc(u.note)}</div>`:""}</div>
+  <div style="margin:10px 2px 12px"><b>${esc(u.fitko?u.n:u.u)}</b>${u.gym&&!u.fitko?` <span class="pill ok">Vo fitku</span>`:""}${!me&&fMe(id)&&!iFol(id)?` <span class="pill wa">Sleduje ťa</span>`:""}${u.fitko?"":`<div class="mu sm">${esc(u.n)}</div>`}${u.note?`<div class="mu sm" style="margin-top:4px">💭 ${esc(u.note)}</div>`:""}</div>
   ${me?`<div class="card pst3"><div><b>${ST.unit=="kg"?f1(ton()/1000)+" t":f1(ton()*2.2046/2000)+" st"}</b><span>zdvihnuté</span></div><div><b>${trenCount()}</b><span>tréningov</span></div></div>`:""}
   ${btns}${priv}<div class="lab">Príspevky</div>${Ps.length?`<div class="gr">${Ps.map(tile).join("")}</div>`:'<div class="card mu">Zatiaľ žiadne príspevky.</div>'}`}},
 /* zoznam sledovateľov / sledovaných – parameter "id:in" alebo "id:out" */
 fl:p=>{const[id,k]=p.split(":"),u=usr(id),L=(k=="in"?u.fl:u.fol).map(usr).filter(Boolean);
  return{t:k=="in"?"Sledovatelia":"Sleduje",h:`<div class="grp">${L.map(urow).join("")||'<div class="rw mu">Zatiaľ nikto</div>'}</div>`}},
-find:()=>({t:"Nájsť ľudí",h:`<input id="fq" class="srch" placeholder="🔍 Meno alebo prezývka" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
+find:()=>({t:"Nájsť ľudí",h:`<input id="fq" class="srch" placeholder="🔍 Prezývka" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
 post:id=>({t:"Príspevok",h:postHTML(pst(id))}),
 inbox:()=>{const L=SO.users.filter(u=>mutual(u.id)||SO.dm[u.id]);return{t:"Správy",h:`<div class="grp">${L.map(u=>{u=usr(u.id);const m=(SO.dm[u.id]||[]).at(-1);return `<button class="rw" data-a="go" data-v="chat" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,46,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${m?(m.m?"Ty: ":"")+esc(m.t):"Napíš prvú správu"}</div></span></span><span class="mu">›</span></button>`}).join("")||'<div class="rw mu sm">Písať si môžeš s ľuďmi, ktorí sa s tebou sledujú navzájom.</div>'}</div>`}},
 chat:id=>{const u=usr(id),L=SO.dm[id]||[];if(!u)return{t:"Správy",h:""};
@@ -137,7 +137,7 @@ const SHEETS={
    <div class="cbar">${av(usr("me"),38)}<div class="cin"><input id="cm" placeholder="Pridaj sa ku konverzácii…" maxlength="200" data-enter="send" data-ei="${f.id}"><button data-a="send" data-i="${f.id}" aria-label="Odoslať">${I.send(22)}</button></div></div>`},
  /* zdieľanie: vzájomní kamaráti v mriežke · hľadanie · systémové zdieľanie */
  share:id=>{const L=SO.users.filter(u=>mutual(u.id)).map(u=>usr(u.id));
-  return hdl("")+`${L.length>6?'<div style="padding:0 16px 10px"><input id="shq" class="srch" placeholder="🔍 Hľadať"></div>':""}<div class="shc"><div class="shg">${L.map(u=>`<button class="shu" data-a="shsel" data-i="${u.id}" data-n="${esc(nrm(u.u+" "+u.n))}"><span class="stw">${av(u,72)}<i class="ck">✓</i></span><span>${esc(u.n)}</span></button>`).join("")}</div>${L.length?"":'<p class="mu" style="text-align:center">Zdieľať môžeš kamarátom, ktorí sa s tebou sledujú navzájom.</p>'}</div>
+  return hdl("")+`${L.length>6?'<div style="padding:0 16px 10px"><input id="shq" class="srch" placeholder="🔍 Hľadať"></div>':""}<div class="shc"><div class="shg">${L.map(u=>`<button class="shu" data-a="shsel" data-i="${u.id}" data-n="${esc(nrm(u.u))}"><span class="stw">${av(u,72)}<i class="ck">✓</i></span><span>${esc(u.u)}</span></button>`).join("")}</div>${L.length?"":'<p class="mu" style="text-align:center">Zdieľať môžeš kamarátom, ktorí sa s tebou sledujú navzájom.</p>'}</div>
    <div class="shgo hide" id="shgo"><button class="btn big" data-a="shsend" data-i="${id}">Poslať</button></div>
    <div class="sha"><button data-a="shsys" data-i="${id}"><i>${I.up}</i>Zdieľať do…</button></div>`},
  /* menu z plusika na mojom profile */

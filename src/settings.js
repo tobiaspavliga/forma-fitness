@@ -67,6 +67,8 @@ Object.assign(VIEWS,{
    <p class="mu sm" style="margin:10px 0 0">🔒 Celé číslo karty ani CVC sa v telefóne neukladajú. V ostrej verzii ich spracuje platobná brána (napr. Stripe) a appka si pamätá len posledné 4 číslice.</p></div>`}),
 
  goals:()=>{const W=DB.wt.at(-1)[1],bmi=f1(W/((DB.me.h/100)**2));return{t:"Ciele a parametre",h:
+  // cieľ a aktivita (na úvodnej obrazovke nie sú) → tlačidlo prepočíta makrá, vodu a kofeín (ciele() v start.js)
+  sec("Cieľ",`<div class="rw"><span>Chcem</span>${sel("gl_c",["Schudnúť","Udržať váhu","Nabrať svaly"],DB.me.ciel??1,"150px")}</div><div class="rw"><span>Trénujem</span>${sel("gl_t",["1–2× týždenne","3–4× týždenne","5× a viac"],DB.me.akt??1,"150px")}</div><button class="rw" data-a="ciele" style="color:var(--ac);justify-content:center"><b>Prepočítať kalórie a makrá</b></button>`,"Prepočíta kalórie, makrá, pitný režim a kofeín podľa tvojej váhy, výšky, veku a cieľa. Hodnoty nižšie môžeš potom upraviť aj ručne.")+
   sec("Telo",`${gi("Vek","me.age",DB.me.age,"r.")}${gi("Výška","me.h",DB.me.h,"cm")}<div class="rw"><span>Aktuálna váha · BMI</span><span class="mu">${wt(W)} · ${bmi}</span></div>`,"Váhu zapisuješ v záložke Progres.")+
   sec("Denné makrá",`${gi("Kalórie","goal.kcal",DB.goal.kcal,"kcal")}${gi("Bielkoviny","goal.p",DB.goal.p,"g")}${gi("Sacharidy","goal.c",DB.goal.c,"g")}${gi("Tuky","goal.f",DB.goal.f,"g")}${gi("Vláknina","g2.fi",DB.g2.fi,"g")}${gi("Cukor","g2.su",DB.g2.su,"g")}${gi("Soľ","g2.sa",DB.g2.sa,"g")}`)+
   sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)+
