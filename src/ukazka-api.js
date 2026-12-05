@@ -67,6 +67,8 @@ const UKS = "forma.ukazka.social";
 let UKD = null;
 try { UKD = JSON.parse(localStorage.getItem(UKS) || "null") } catch (e) {}
 const ukUloz = () => { try { localStorage.setItem(UKS, JSON.stringify(UKD)) } catch (e) {} };
+// staršia verzia ukážky mala vymyslený oznam o vianočných hodinách – z uloženého sociálu ho odstránime
+if (UKD?.posts?.some(p => p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))) { UKD.posts = UKD.posts.filter(p => !(p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))); ukUloz() }
 // prvé spustenie: vymyslení členovia M GYM, ich príspevky, komentáre a správy (me = id tohto telefónu)
 function ukSocial(me) {
   const H = 36e5, now = Date.now(), F = UK.foto.map(f => f.u), jedlo = n => (typeof POBR == "object" && POBR[n]) || F[0];
@@ -98,7 +100,6 @@ function ukSocial(me) {
   P("u8", jedlo("Smoothie"), "Po tréningu smoothie 🍓", "", 33, ["u1", "u5"]);
   P("u2", F[0], "Kardio zóna – 30 min na páse po tréningu", "Legs", 45, ["u5"]);
   P("u5", F[5], "Kettlebell výzva: 100 swingov 💥", "Full", 60, ["u1", "u3", "u7"], [["u3", "Idem do toho zajtra!"]]);
-  P("fitko", "", "🎄 Vianočné otváracie hodiny: 24. 12. 7:00 – 12:00, 25. 12. zatvorené, 26. 12. 9:00 – 18:00. Pekné sviatky prajú tréneri M GYM!", "", 6, ["u1", "u2", "u5"]);
   P("fitko", F[7], "Nové stroje Panatta a Prime postupne pribúdajú – príďte ich vyskúšať! 💪", "", 50, ["u2", "u4", "u7", "u8"]);
   const k = (a, b) => [a, b].sort().join("|");
   D.dm[k(me, "u1")] = [{ f: "u1", t: "Ahoj! Ideš dnes večer na nohy? 🦵", ts: now - 2 * H }, { f: me, t: "Jasné, o 18:00 som tam", ts: now - 1.8 * H }, { f: "u1", t: "Super, vidíme sa pri drepoch 💪", ts: now - 1.7 * H }];
@@ -120,8 +121,7 @@ window.fetch = (u, o = {}) => {
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
     hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
-    oznamy: [{ id: "o1", ikona: "🕒", nadpis: "Vianočné otváracie hodiny", text: "24. 12. 7:00 – 12:00 · 25. 12. zatvorené · 26. 12. 9:00 – 18:00", dolezite: true },
-      { id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
+    oznamy: [{ id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
