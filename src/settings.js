@@ -73,10 +73,15 @@ Object.assign(VIEWS,{
   sec("Telo",`${gi("Vek","me.age",DB.me.age,"r.")}${gi("Výška","me.h",DB.me.h,"cm")}<div class="rw"><span>Aktuálna váha · BMI</span><span class="mu">${wt(W)} · ${bmi}</span></div>`,"Váhu zapisuješ v záložke Progres.")+
   sec("Denné makrá",`${gi("Kalórie","goal.kcal",DB.goal.kcal,"kcal")}${gi("Bielkoviny","goal.p",DB.goal.p,"g")}${gi("Sacharidy","goal.c",DB.goal.c,"g")}${gi("Tuky","goal.f",DB.goal.f,"g")}${gi("Vláknina","g2.fi",DB.g2.fi,"g")}${gi("Cukor","g2.su",DB.g2.su,"g")}${gi("Soľ","g2.sa",DB.g2.sa,"g")}`)+
   sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)+
-  sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")}},
+  sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")}}});
 
+// profilovka: ťuk na fotku = nová z galérie/fotoaparátu (ACT.pfoto)
+const pfotoKarta=()=>`<div class="card" id="pfk" style="text-align:center"><button class="avbtn" data-a="pfoto" aria-label="Zmeniť profilovú fotku">${av(usr("me"),96)}<span class="avcam">${CAM}</span></button>
+  <div class="mu sm" style="margin-top:8px">${AU.busy?"Nahrávam fotku…":"Ťukni na fotku a zmeň ju"}</div>${DB.me.img?`<button class="lnk2" style="margin-top:6px;text-decoration:underline" data-a="pfotoDel">Odstrániť fotku</button>`:""}</div>`;
+Object.assign(VIEWS,{
  /* profil: meno, priezvisko a prezývka (prezývku vidia ostatní v Gym sociáli, meno len na profile) */
  menoset:()=>{const[fn,...ln]=(DB.me.name||"").split(" ");return{t:"Profil",h:
+  pfotoKarta()+
   sec("Profil",`<div class="rw"><span style="flex:1">Meno</span>${obTxt("pm_n","Tobiáš","given-name")}</div><div class="rw"><span style="flex:1">Priezvisko</span>${obTxt("pm_p","Novák","family-name")}</div><div class="rw"><span style="flex:1">Prezývka</span>${obInp("pm_u",150,"tobi.fit","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"')}</div>`,
    "Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej (3 – 24 znakov: písmená bez diakritiky, čísla, bodka, podčiarkovník). Meno a priezvisko je len na tvojom profile pod prezývkou.")+
   `<button class="btn big" style="width:100%" data-a="menoset">Uložiť</button>`,
@@ -96,8 +101,14 @@ const luhn=n=>{let s=0;[...n].reverse().forEach((d,i)=>{let x=+d;if(i%2){x*=2;if
 const brandOf=n=>/^4/.test(n)?"Visa":/^(5[1-5]|2[2-7])/.test(n)?"Mastercard":/^3[47]/.test(n)?"Amex":"Karta";
 
 const tg0=ACT.tg,plan0=ACT.plan;
+// po zmene fotky prekresliť len kartu s fotkou – rozpísané meno a prezývka v poliach ostanú
+const pfotoNova=()=>{save();const k=document.getElementById("pfk");if(k)k.outerHTML=pfotoKarta();else render()};
 Object.assign(ACT,{
  // uloženie profilu → Gym sociál (server prezývku overí; keď ju už má niekto iný, pridá k nej číslo)
+ // nová profilovka: prihlásený → Supabase Storage (ACT.avatar v ucet.js), inak zmenšená fotka v telefóne → Gym sociál
+ pfoto:()=>{if(AU.user)return ACT.avatar();const i=document.createElement("input");i.type="file";i.accept="image/*";
+  i.onchange=()=>{const f=i.files[0];if(f)shrink(f,400,d=>{DB.me.img=d;pfotoNova();soc("profil",prof())})};i.click()},
+ pfotoDel:()=>{DB.me.img="";pfotoNova();soc("profil",prof())},
  menoset:async()=>{const n=val("pm_n").trim(),pr=val("pm_p").trim(),u=nrm(val("pm_u").trim()).replace(/^@/,"");
   if(!n||!pr)return toast("Napíš meno aj priezvisko");
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
