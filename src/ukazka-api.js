@@ -15,8 +15,11 @@ window.FORMA_KLUC = "forma.ukazka.v1";
 const UK = {
   // údaje o fitku: verejné informácie (adresa, plocha, otváracie hodiny), ceny podľa zadania ukážky
   fitko: { n: "M GYM Fitness Madaras", kod: "MGYM-SNV", adresa: "Mlynská 39, OC Madaras, Spišská Nová Ves", kap: 180, m2: 2000,
-    hod: "Po – Pi 6:00 – 22:00 · So – Ne 7:00 – 21:00", stroje: "Panatta, Hoist, Hes" },
-  cennik: [["Jednorazový vstup", 5, 1], ["Mesačná – študent", 30, 30], ["Mesačná – dospelý", 40, 30], ["10-dňová – študent", 30, 10], ["10-dňová – dospelý", 40, 10]],
+    hod: "Po – Pi 6:00 – 22:00 · So – Ne a sviatky 7:00 – 20:00", stroje: "Panatta, Hammer Strength, Matrix, Hoist a ďalšie" },
+  // skutočný cenník M GYM (mgym.sk, platný od 1. 8. 2026): [názov, €, dni platnosti]; zľavnené = študenti, ZŤP, nad 60 rokov
+  // vstupové permanentky platia 182 dní (appka zatiaľ nepočíta vstupy, len dni platnosti)
+  cennik: [["Jednorazový vstup", 5, 1], ["Jednorazový zľavnený", 3.5, 1], ["1-mesačná", 35, 30], ["1-mesačná zľavnená", 30, 30],
+    ["10-vstupová", 42, 182], ["10-vstupová zľavnená", 30, 182], ["20-vstupová", 76, 182], ["Ročná", 330, 365]],
   // fotky posilňovne (Wikimedia Commons): [adresa, autor, licencia, stránka súboru]
   foto: [
     ["5/55/Gym_Fitness_Center_%2822370915258%29.jpg", "Carl Lender", "CC BY 2.0"],
@@ -37,7 +40,7 @@ UK.foto.unshift(...UK.mgym.map(([f, a]) => ({ u: "src/img/mgym/" + f, a: a || "M
 
 /* ---------- obsadenosť: typický deň veľkého fitka (ľudia o hh:30), aktuálne číslo s malým kolísaním ---------- */
 UK.profil = [0, 0, 0, 0, 0, 0, 22, 38, 30, 24, 20, 22, 30, 28, 32, 52, 88, 112, 104, 80, 54, 30, 0, 0];
-UK.vikend = [0, 0, 0, 0, 0, 0, 0, 18, 34, 46, 52, 48, 40, 34, 30, 34, 42, 46, 38, 26, 14, 0, 0, 0];
+UK.vikend = [0, 0, 0, 0, 0, 0, 0, 18, 34, 46, 52, 48, 40, 34, 30, 34, 42, 46, 38, 26, 0, 0, 0, 0]; // cez víkend do 20:00
 UK.teraz = () => {
   const d = new Date(), P = d.getDay() % 6 ? UK.profil : UK.vikend, h = d.getHours(), m = d.getMinutes() / 60;
   const a = P[h] || 0, b = P[h + 1] || 0, v = m < .5 ? (P[h - 1] || 0) + (a - (P[h - 1] || 0)) * (m + .5) : a + (b - a) * (m - .5);
@@ -118,7 +121,7 @@ window.fetch = (u, o = {}) => {
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
     hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
     oznamy: [{ id: "o1", ikona: "🕒", nadpis: "Vianočné otváracie hodiny", text: "24. 12. 7:00 – 12:00 · 25. 12. zatvorené · 26. 12. 9:00 – 18:00", dolezite: true },
-      { id: "o2", ikona: "🏷️", nadpis: "Študentská permanentka 30 €", text: "S platnou ISIC kartou – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
+      { id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });

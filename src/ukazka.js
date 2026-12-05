@@ -10,10 +10,13 @@
   DB.demo = true; // vymyslená história tréningov (séria dní, tonáž, frekvencia)
   Object.assign(DB.fit, { on: true, n: UK.fitko.n, prof: true, kod: UK.fitko.kod });
   // permanentka: pri prvom spustení (alebo keď medzitým skončila) mesačná – dospelý ešte na 17 dní
-  if (!DB.ukPerm || DB.me.until < ISO) { DB.ukPerm = 1; Object.assign(DB.me, { name: "Marek", plan: "Mesačná – dospelý", until: plusDni(17) }) }
+  if (!DB.ukPerm || DB.me.until < ISO) { DB.ukPerm = 1; Object.assign(DB.me, { name: "Marek", plan: "1-mesačná", until: plusDni(17) }) }
   Object.assign(DB.members[0], { 0: "Marek Novák", 1: DB.me.plan, 2: DB.me.until, 3: true });
   // ostatní členovia a tržby v dashboarde majiteľa: názvy permanentiek podľa cenníka M GYM
-  const NOVE = { "Mesačná Premium": "Mesačná – dospelý", "Mesačná Basic": "Mesačná – študent", "Ročná": "Mesačná – dospelý", "10-vstupová": "10-dňová – dospelý", "Jednorazový vstup": "Jednorazový vstup" };
+  // aj staršie názvy z predošlej verzie ukážky (uložené v telefóne)
+  const NOVE = { "Mesačná Premium": "1-mesačná", "Mesačná Basic": "1-mesačná zľavnená", "Ročná": "Ročná", "10-vstupová": "10-vstupová", "Jednorazový vstup": "Jednorazový vstup",
+    "Mesačná – dospelý": "1-mesačná", "Mesačná – študent": "1-mesačná zľavnená", "10-dňová – dospelý": "10-vstupová", "10-dňová – študent": "10-vstupová zľavnená" };
+  if (NOVE[DB.me.plan]) DB.me.plan = NOVE[DB.me.plan];
   const CENA = Object.fromEntries(UK.cennik.map(c => [c[0], c[1]]));
   DB.members.forEach((m, i) => { if (i && NOVE[m[1]]) m[1] = NOVE[m[1]] });
   DB.tx.forEach(t => { if (NOVE[t[1]]) { t[1] = NOVE[t[1]]; t[2] = CENA[t[1]] } });
@@ -35,7 +38,7 @@
 VIEWS.ukazka = () => ({ t: "O ukážke", h: `<div class="card"><b style="font-size:18px">${esc(UK.fitko.n)}</b>
    <div class="mu sm" style="margin-top:4px;line-height:1.5">${esc(UK.fitko.adresa)}<br>${UK.fitko.m2} m² · stroje ${esc(UK.fitko.stroje)}<br>${esc(UK.fitko.hod)}</div></div>
   <div class="card warn"><b>Toto je ukážka</b><p class="sm" style="margin:6px 0 0;line-height:1.5">Neoficiálna ukážka appky FORMA – ako by vyzerala v tomto fitku. Členovia, príspevky, správy, obsadenosť a história tréningov sú vymyslené. Nákup permanentky ani vstup cez turniket nič skutočne nezaplatí ani neotvorí. Údaje sú len v tomto prehliadači.</p></div>
-  <div class="lab">Cenník v ukážke</div><div class="grp">${UK.cennik.map(c => `<div class="rw"><span>${esc(c[0])} <span class="mu sm">· ${c[2]} ${c[2] == 1 ? "deň" : "dní"}</span></span><b>${c[1]} €</b></div>`).join("")}</div>
+  <div class="lab">Cenník v ukážke</div><div class="grp">${UK.cennik.map(c => `<div class="rw"><span>${esc(c[0])} <span class="mu sm">· ${c[2] == 1 ? "1 deň" : c[2] == 182 ? "platí 182 dní" : c[2] + " dní"}</span></span><b>${String(c[1]).replace(".", ",")} €</b></div>`).join("")}</div><p class="mu sm">Cenník podľa mgym.sk (platný od 1. 8. 2026). Zľavnené: študenti, ZŤP a ľudia nad 60 rokov.</p>
   <div class="lab">Fotky posilňovne${UK.mgym.length ? "" : " (Wikimedia Commons)"}</div><div class="grp">${UK.foto.map(f => `<button class="rw" data-a="ext" data-i="${esc(f.s)}"><span class="row" style="justify-content:flex-start;gap:10px"><img src="${f.u}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><span class="sm">${esc(f.a)}<div class="mu">${esc(f.l)}</div></span></span><span class="mu">›</span></button>`).join("")}</div>
   <p class="mu sm">Profilovky sú vlastné kreslené obrázky (nie fotky skutočných ľudí). ${UK.mgym.length ? `Fotky z ${esc(UK.fitko.n)} sú použité so súhlasom fitka, ostatné z Wikimedia Commons.` : `Fotky nie sú z ${esc(UK.fitko.n)}.`}</p>
   <button class="btn g" style="width:100%;margin-top:8px" data-a="ukReset">Začať ukážku odznova</button>` });
