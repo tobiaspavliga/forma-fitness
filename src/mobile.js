@@ -207,12 +207,23 @@ selDay=WD[TD.getDay()];let selDt=new Date(TD);selDt.setHours(12,0,0,0);
    ============================================================ */
 /* posun obsahu: pri prekreslení tej istej obrazovky ostane, pri prechode na inú obrazovku, záložku
    alebo okno (V.w, napr. Splity/Rutiny) začneme hore. lastV = naposledy zobrazená obrazovka. */
-let lastV="";
-function render(anim){const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
+let lastV="",navA={od:-1,na:-1,t:0}; // navA = posledný presun sklenenej bubliny v lište (odkiaľ, kam, kedy začal)
+function render(anim){const ni=NAV.findIndex(n=>n[0]==tab);if(navA.na<0)navA.na=ni;if(ni!=navA.na)navA={od:navA.na,na:ni,t:performance.now()};const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
  $("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
   ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button><b class="tt">${esc(V.t)}</b><span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}${tx(n[1])}</button>`).join("")}</nav>${sheetHTML()}</div>`;
- $(".scr").scrollTop=V.end?1e6:sc;V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl" style="--ni:${ni}"></i>${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}${tx(n[1])}</button>`).join("")}</nav>${sheetHTML()}</div>`;
+ $(".scr").scrollTop=V.end?1e6:sc;
+ navLens();
+ V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}
+/* Liquid Glass: sklenená bublina vybranej záložky sa z pôvodnej záložky presunie na novú s pružným dobehom
+   a cestou sa nafúkne a zosvetlí (ako lišta v App Store na iOS 26/27). Web Animations API: keď sa obrazovka
+   počas presunu prekreslí (napr. prídu dáta sociálu), animácia pokračuje od času, kde bola (currentTime). */
+const NAV_MS=550;
+function navLens(){const L=$(".navl"),uz=performance.now()-navA.t;if(!L||navA.od<0||uz>=NAV_MS||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const a=L.animate([{translate:navA.od*100+"% 0"},{translate:navA.na*100+"% 0"}],{duration:NAV_MS,easing:"cubic-bezier(.3,1.35,.45,1)"}),
+  b=L.animate([{scale:"1"},{scale:"1.22 1.32",filter:"brightness(1.35)",offset:.35},{scale:".97 .95",offset:.7},{scale:"1"}],{duration:NAV_MS,easing:"ease-out"});
+ const c=$(".nav .on svg")?.animate([{scale:"1"},{scale:"1.18",offset:.4},{scale:"1"}],{duration:450,easing:"ease-out"}); // ikona „poskočí“
+ a.currentTime=b.currentTime=uz;if(c)c.currentTime=Math.min(uz,449)}
 const mobile=()=>render();
 function toast(m,beep){const p=$(".phone");if(!p)return;$(".toast")?.remove();const t=el(`<div class="toast" role="status">${esc(m)}</div>`);p.appendChild(t);setTimeout(()=>t.remove(),3500);
  if(beep)try{navigator.vibrate&&navigator.vibrate([200,100,200]);const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch(e){}}
@@ -227,7 +238,8 @@ function tick(){HR.dur++;
 /* ---------- akcie ---------- */
 const num=id=>parseFloat(document.getElementById(id)?.value)||0,val=id=>(document.getElementById(id)?.value||"").trim(),popN=n=>{S[tab].length-=n;render("pop")};
 const ACT={
- tab:s=>{tab=s;render()},go:(s,t)=>{S[tab].push({v:t.dataset.v,p:s,bt:curT});render("push")},back:()=>popN(1),
+ // záložka sa vždy otvorí od začiatku (hlavná obrazovka, hore) – rozbehnutý tréning (obrazovka "wo") ostane otvorený
+ tab:s=>{const st=S[s],w=st.findIndex(e=>e.v=="wo");st.length=w>0&&DB.wo?w+1:1;tab=s;render()},go:(s,t)=>{S[tab].push({v:t.dataset.v,p:s,bt:curT});render("push")},back:()=>popN(1),
  day:s=>{selDt=new Date(s+"T12:00:00");selDay=WD[selDt.getDay()];render()},wk:s=>{selDt.setDate(selDt.getDate()+7*s);selDay=WD[selDt.getDay()];render()},
  
  sx:s=>{sx=s;render()},
