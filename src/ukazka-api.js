@@ -30,6 +30,10 @@ const UK = {
     ["d/d8/Interior_of_a_Gym.jpg", "IrishMalcolm", "CC BY-SA 4.0"]
   ].map(([f, a, l]) => { const n = f.split("/")[2]; return { u: `https://upload.wikimedia.org/wikipedia/commons/thumb/${f}/960px-${n}`, a, l, s: "https://commons.wikimedia.org/wiki/File:" + decodeURIComponent(n) } })
 };
+// skutočné fotky z M GYM: súbory v src/img/mgym/ (vlastné fotky alebo so súhlasom fitka) – [súbor, autor]
+// idú v príspevkoch pred fotkami z Commons; prázdny zoznam = len Commons
+UK.mgym = [];
+UK.foto.unshift(...UK.mgym.map(([f, a]) => ({ u: "src/img/mgym/" + f, a: a || "M GYM Fitness Madaras", l: "so súhlasom fitka", s: "" })));
 
 /* ---------- obsadenosť: typický deň veľkého fitka (ľudia o hh:30), aktuálne číslo s malým kolísaním ---------- */
 UK.profil = [0, 0, 0, 0, 0, 0, 22, 38, 30, 24, 20, 22, 30, 28, 32, 52, 88, 112, 104, 80, 54, 30, 0, 0];
