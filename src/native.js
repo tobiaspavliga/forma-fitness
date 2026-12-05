@@ -84,7 +84,7 @@ if(!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())&&"serviceWorker" in navi
  navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---------- ukladanie dát ---------- */
-const KEY="forma.v2";
+const KEY=window.FORMA_KLUC||"forma.v2"; // ukážka (ukazka.html) má vlastné úložisko – nezmieša sa so skutočnými dátami
 const plain=o=>o&&typeof o=="object"&&!Array.isArray(o);
 // Objekty dopĺňame cez Object.assign (nie nahrádzame), lebo na ne vedú odkazy –
 // napr. PLANS[0][1] je ten istý objekt ako DB.split.

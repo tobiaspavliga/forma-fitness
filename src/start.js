@@ -9,7 +9,7 @@
 // nová inštalácia → najprv úvod (kým nie je hotový, sociál nič neposiela); ?demo v adrese = rovno ukážkové údaje (prezentácia)
 // staršia verzia appky (uložené dáta bez DB.demo) = ukážkové údaje → úvod ukážeme aj jej, s možnosťou dáta ponechať
 const STARE=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return !!d&&d.DB?.demo===undefined}catch(e){return false}})();
-window.ONB=(!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search);
+window.ONB=(!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search)&&!window.FORMA_UKAZKA; // ukážka začína rovno s údajmi
 if(window.ONB){S.home.length=0;S.home.push({v:"vitaj"});document.documentElement.classList.add("onb")}
 
 const sel=(id,L,v)=>`<select id="${id}" style="flex:1">${L.map((x,i)=>`<option value="${i}" ${i==v?"selected":""}>${x}</option>`).join("")}</select>`;
