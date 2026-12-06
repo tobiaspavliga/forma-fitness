@@ -42,6 +42,10 @@ const auMsg=()=>`${AU.err?`<div class="card warn sm" role="alert" style="margin:
 
 Object.assign(VIEWS,{
  account:()=>{const A=ST.auth;
+  // účet uložený len v tomto telefóne (registrácia pri prvom spustení, kým nie je nastavený Supabase)
+  if(!SB&&DB.ucet&&ST.prihl)return{t:"Účet",h:`<div class="card"><div class="rw" style="padding:6px 0"><span>E-mail</span><span class="mu">${esc(DB.ucet.email)}</span></div><div class="rw" style="padding:6px 0"><span>Prezývka</span><span class="mu">@${esc(DB.me.user)}</span></div><div class="rw" style="padding:6px 0"><span>Účet od</span><span class="mu">${dmy(DB.ucet.od)}</span></div></div>
+   <p class="mu sm snote">Účet je zatiaľ uložený len v tomto telefóne (heslo nie je uložené, len jeho zašifrovaný odtlačok). Po prepojení so serverom sa prihlásiš aj z iného telefónu.</p>
+   <button class="card sbig dng" data-a="obOut">Odhlásiť sa</button>`};
   if(!SB)return{t:"Účet",h:`<div class="card"><b>Prihlásenie ešte nie je nastavené</b><p class="mu sm" style="margin:6px 0 0">Doplň adresu a verejný kľúč projektu Supabase do <b>src/config.js</b> a spusti <b>supabase/nastavenie.sql</b> (návod je v súbore). Potom sa tu dá registrovať e-mailom aj cez Google a Facebook.</p></div>`};
   if(!A){const reg=AU.tab=="reg",forgot=AU.tab=="forgot";
    return{t:"Účet",h:`<div class="card" style="text-align:center;padding:24px 18px"><div style="font-size:40px">💪</div><h2 style="margin:8px 0 6px">${reg?"Vytvor si účet":forgot?"Zabudnuté heslo":"Prihlás sa do FORMA"}</h2>

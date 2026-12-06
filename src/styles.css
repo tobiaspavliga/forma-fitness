@@ -490,3 +490,10 @@ html.full.gapb .phone .nav{bottom:4px}
 :root{--gl-sel:rgba(255,255,255,.12)}
 :root[data-theme=light]{--gl-sel:rgba(120,120,128,.16)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--gl-sel:rgba(120,120,128,.16)}}
+/* registrácia: sila hesla (5 pruhov) a zoznam požiadaviek – splnená požiadavka zozelenie s ✓ (start.js HESLO) */
+.silah{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.silah i{height:4px;border-radius:2px;background:var(--line);transition:background .25s}
+.silah i.s1{background:#ef4444}.silah i.s2{background:#f59e0b}.silah i.s3{background:#84cc16}.silah i.s4{background:#22c55e}
+.hreq{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--mu);display:grid;gap:3px}
+.hreq li::before{content:"•";display:inline-block;width:18px;text-align:center}
+.hreq li.ok{color:var(--ok);background:none;padding:0;border:0}.hreq li.ok::before{content:"✓"}

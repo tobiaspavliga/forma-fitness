@@ -32,7 +32,7 @@ Object.assign(VIEWS,{
  prof:()=>{const A=ST.auth,c=defCard(),l=left();return{t:tx("prof"),h:
   sec("Účet a platby",
    srow("menoset",IC.user,"Profil",`@${esc(DB.me.user)} · ${esc(DB.me.name)}`)+
-   srow("account",IC.user,"Účet",A?`${esc(A.email)}`:"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:'<span class="pill no">Neprihlásený</span>')+
+   srow("account",IC.user,"Účet",A?`${esc(A.email)}`:DB.ucet&&ST.prihl?esc(DB.ucet.email):"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:DB.ucet&&ST.prihl?'<span class="pill ok">v telefóne</span>':'<span class="pill no">Neprihlásený</span>')+
    srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k FORMA":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Tréning a strava",
@@ -47,7 +47,7 @@ Object.assign(VIEWS,{
    `<button class="rw srw" data-a="info" data-i="Podpora"><span class="sic">${IC.help}</span><span class="stx"><b>Pomoc a podpora</b><span class="mu sm">Časté otázky · nahlásiť problém</span></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Podmienky"><span class="sic">${IC.doc}</span><span class="stx"><b>Podmienky používania</b></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Zásady"><span class="sic">${IC.shield}</span><span class="stx"><b>Ochrana osobných údajov</b></span><span class="chev">›</span></button>`)+
-  (A?`<button class="card sbig dng" data-a="logout">Odhlásiť sa</button>`:`<button class="card sbig" style="color:var(--ac)" data-a="go" data-v="account" data-i="">Prihlásiť sa</button>`)+
+  (A?`<button class="card sbig dng" data-a="logout">Odhlásiť sa</button>`:DB.ucet&&ST.prihl?`<button class="card sbig dng" data-a="obOut">Odhlásiť sa</button>`:`<button class="card sbig" style="color:var(--ac)" data-a="go" data-v="account" data-i="">Prihlásiť sa</button>`)+
   `<p class="mu sm" style="text-align:center">FORMA · verzia 1.0.0</p>`}},
 
  /* účet (prihlásenie, heslo, profilovka, zmazanie) je v src/ucet.js */
