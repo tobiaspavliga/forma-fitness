@@ -225,7 +225,7 @@ let lastV="";
 function render(anim){const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
  $("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
   ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button><b class="tt">${esc(V.t)}</b><span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${tab==n[0]?icoF(n[3]):ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;
  $(".scr").scrollTop=V.end?1e6:sc;
  navSync(ni);
  V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}
@@ -255,8 +255,10 @@ function navDraw(){const g=navGeo();if(!g||NL.x===null)return;const l=NL.lift,rv
   sx=1+.34*l+Math.min(.3,rv/2600),sy=1+.42*l-Math.min(.12,rv/7000),cx=NL.x+g.c/2,cy=g.h/2,rx=g.c/2*sx,ry=g.h/2*sy;
  g.L.style.width=g.c+"px";g.L.style.transform=`translateX(${NL.x}px) scale(${sx},${sy})`;g.L.style.setProperty("--lift",l.toFixed(3));
  // pod zdvihnutou šošovkou: pôvodné ikony sa vystrihnú (maska) a namiesto nich sú zväčšené farebné (.navm)
- const on=l>.02;g.m.style.opacity=on?Math.min(1,l*4):0;
- g.m.style.clipPath=on?`ellipse(${rx}px ${ry}px at ${cx}px ${cy}px)`:"none";g.m.style.transformOrigin=`${cx}px ${cy}px`;g.m.style.transform=`scale(${1+.16*l})`;
+ // farebná (vybraná) ikona je LEN tam, kde je šošovka: v pokoji výrez v tvare sivej kapsuly, zdvihnutá = elipsa
+ const on=l>.02,w=g.c*NAV.length;g.m.style.opacity=1;
+ g.m.style.clipPath=on?`ellipse(${rx}px ${ry}px at ${cx}px ${cy}px)`:`inset(0 ${w-NL.x-g.c}px 0 ${NL.x}px round ${g.h/2}px)`;
+ [...g.b.children].forEach((b,i)=>b.style.opacity=!on&&Math.abs(NL.x-i*g.c)<g.c/2?0:"");   // sivá ikona pod kapsulou sa skryjeg.m.style.transformOrigin=`${cx}px ${cy}px`;g.m.style.transform=`scale(${1+.16*l})`;
  const mk=on?`radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px,transparent 94%,#000 100%)`:"none";g.b.style.maskImage=g.b.style.webkitMaskImage=mk}
 // ťahanie prstom po lište: šošovka ide za prstom, po pustení sa vyberie najbližšia záložka
 document.addEventListener("pointerdown",e=>{const n=e.target.closest?.(".phone>.nav");if(!n||mode!="app")return;NL.stlac={x0:e.clientX,id:e.pointerId}});

@@ -471,7 +471,7 @@ html.gapb.m-app[data-theme=light],html.gapb.m-app[data-theme=light] body{backgro
 .phone .nav{display:block}
 .navb{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,1fr)}
 .phone .nav button{position:relative;z-index:1}
-.phone .nav button.on{background:none;box-shadow:none}
+.phone .nav button.on{background:none;box-shadow:none;color:var(--mu)} /* modrá je len v šošovke (.navm), nie na tlačidle */
 .phone .nav button span,.navm span{white-space:nowrap}
 .navm{position:absolute;inset:6px;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);pointer-events:none;opacity:0;color:var(--ac);will-change:clip-path,transform}
 .navm b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:10.5px;font-weight:400}
