@@ -33,7 +33,7 @@ const socBtns=()=>SOCLOG.map(([k,n,c,l])=>`<button class="lgb ${c}" data-a="obSo
 const obPole=(id,typ,ph,ac,x="")=>`<input id="${id}" type="${typ}" placeholder="${ph}" autocomplete="${ac}" ${x} style="margin-top:10px">`;
 /* 1) PRIHLÁSENIE – prvá obrazovka appky */
 VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj vo <span style="color:var(--ac)">FORMA</span></h1>
- <p class="mu" style="margin:8px 0 0">Prihlás sa a pokračuj tam, kde si skončil – tréningy, strava aj kamaráti ťa čakajú.</p></div>
+ </div>
  <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
   ${obPole("li_e","text","E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
   ${obPole("li_p","password","Heslo","current-password",'data-enter="obLogin"')}
