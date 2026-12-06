@@ -5,8 +5,8 @@
    NIKDY sem nedávaj „service_role“ / secret kľúč.
    ============================================================ */
 window.FORMA_SUPABASE={
- url:"",   // napr. "https://abcdefgh.supabase.co"
- key:""    // napr. "eyJhbGciOi…" alebo "sb_publishable_…"
+ url:"https://wxxxmolwrtgfmxpxhdxg.supabase.co",   // projekt „nexus“ (organizácia NEXUS, Free)
+ key:"sb_publishable_hemiqtTs3o8pvhfMH7gcxg_pMYI3gLz" // verejný (publishable) kľúč – smie byť v appke aj na GitHube
 };
 
 // adresa nášho servera (AI fotka jedla, recepty, produkty komunity, sociál) – v natívnej appke povinná,
