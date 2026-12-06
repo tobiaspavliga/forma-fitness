@@ -24,7 +24,7 @@ if (process.argv.includes("--kontrola")) SADA = SADA.filter(x => x.mnozina == "k
 const SUBOR = path.join(DIR, `kolo-${KOLO}.json`);
 const V = fs.existsSync(SUBOR) ? JSON.parse(fs.readFileSync(SUBOR, "utf8")) : [];
 const HOTOVE = new Set(V.filter(v => !v.chyba).map(v => v.u));
-const UA = { "User-Agent": "FORMA-SOC-food-test/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
+const UA = { "User-Agent": "NEXUS-SOC-food-test/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
 let STOP = false; // denný limit Gemini vyčerpaný → koniec, pokračuje sa zajtra
 
 async function jeden(x) {

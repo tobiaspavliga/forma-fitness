@@ -9,20 +9,20 @@
    VERZIA_DOK musí sedieť so server/portal-firma.js (ukladá sa, s ktorou verziou zákazník súhlasil).
    ============================================================ */
 const VERZIA_DOK = "2026-12-05", UCINNE = "5. 12. 2026";
-const PREV = { nazov: "FORMA", forma: "[doplňte obchodné meno a právnu formu, napr. FORMA s. r. o.]", sidlo: "[doplňte sídlo]", ico: "[doplňte IČO]", dic: "[doplňte DIČ / IČ DPH]",
+const PREV = { nazov: "NEXUS", forma: "[doplňte obchodné meno a právnu formu, napr. NEXUS s. r. o.]", sidlo: "[doplňte sídlo]", ico: "[doplňte IČO]", dic: "[doplňte DIČ / IČ DPH]",
   register: "[doplňte zápis v Obchodnom registri]", email: "podpora@forma.example", hosting: "[doplňte poskytovateľa hostingu a krajinu]" };
 const UOOU = "Úrad na ochranu osobných údajov Slovenskej republiky, Hraničná 12, 820 07 Bratislava 27, www.dataprotection.gov.sk";
 const DOK = {
   "obchodne-podmienky": { n: "Obchodné podmienky", s: [
-    ["1. Kto sme a čo poskytujeme", [`Službu FORMA poskytuje ${PREV.forma}, so sídlom ${PREV.sidlo}, IČO ${PREV.ico}, ${PREV.register} (ďalej „FORMA“). Kontakt: ${PREV.email}.`,
-      "FORMA je webový portál na správu fitnescentra (členovia, permanentky, recepcia, financie, zamestnanci a ďalšie) prepojený s mobilnou appkou FORMA pre členov fitka.",
+    ["1. Kto sme a čo poskytujeme", [`Službu NEXUS poskytuje ${PREV.forma}, so sídlom ${PREV.sidlo}, IČO ${PREV.ico}, ${PREV.register} (ďalej „NEXUS“). Kontakt: ${PREV.email}.`,
+      "NEXUS je webový portál na správu fitnescentra (členovia, permanentky, recepcia, financie, zamestnanci a ďalšie) prepojený s mobilnou appkou NEXUS pre členov fitka.",
       "Službu uzatvárajú podnikatelia (prevádzkovatelia fitnescentier) pri svojej podnikateľskej činnosti. Vzťah sa riadi zákonom č. 513/1991 Zb. (Obchodný zákonník). Služba nie je určená spotrebiteľom."]],
     ["2. Registrácia a účet", ["Pri registrácii uvádzate pravdivé údaje. Za heslo a prístupy, ktoré vytvoríte kolegom, zodpovedáte vy; podozrenie na zneužitie nám hneď oznámte.",
       "Fitko si môžete vybrať zo zoznamu skutočných fitiek na mape. Ak už vybrané fitko má účet, nový účet preň nevytvoríme – kontaktujte nás."]],
     ["3. Cena predplatného – bez skrytých poplatkov", ["Cena závisí len od plochy a počtu fitiek (cena za 1 fitko = 19 € + 2,6 × m²^0,62 mesačne). Pri 2–3 fitkách je zľava 10 %, pri 4–9 fitkách 15 %, pri 10 a viac 20 %. Ročná platba stojí ako 10 mesiacov.",
       "Ceny sú uvedené bez DPH. DPH (23 %) sa pripočíta a zobrazí ešte pred platbou, v súhrne aj na faktúre.",
       "Neplatíte nič ďalšie: žiadny poplatok za zriadenie, za počet členov, za import dát ani za zrušenie. Iné poplatky môžeme zaviesť len zmenou podmienok podľa bodu 13."]],
-    ["4. Platba a automatické obnovenie", ["Predplatné sa platí vopred kartou, cez Apple Pay alebo Google Pay prostredníctvom platobnej brány. Údaje o karte spracúva platobná brána – FORMA si ukladá len značku karty, posledné 4 číslice a platnosť.",
+    ["4. Platba a automatické obnovenie", ["Predplatné sa platí vopred kartou, cez Apple Pay alebo Google Pay prostredníctvom platobnej brány. Údaje o karte spracúva platobná brána – NEXUS si ukladá len značku karty, posledné 4 číslice a platnosť.",
       "Predplatné sa na konci obdobia automaticky obnoví rovnakou platobnou metódou. 7 dní pred obnovením vás na to upozorníme v portáli. Automatickú platbu vypnete kedykoľvek v časti Predplatné.",
       "Ak platba neprejde, máte 14 dní na úhradu. Potom môžeme prístup do portálu obmedziť na čítanie a export dát – údaje nezmažeme."]],
     ["5. Pobočky a zmena plochy", ["Pridaním fitka (pobočky) alebo zväčšením plochy sa cena prepočíta. Pomerný doplatok za zvyšok obdobia vám zobrazíme pred potvrdením."]],
@@ -32,8 +32,8 @@ const DOK = {
       "Ak vo fitku prehrávate hudbu, potrebujete licencie na verejné prehrávanie (SOZA a SLOVGRAM) a hudobnú službu, ktorej podmienky dovoľujú prehrávanie v prevádzke. Spotify je podľa svojich podmienok určený na osobné použitie.",
       "Službu nepoužívate na nezákonné účely, nezasahujete do jej bezpečnosti a nesprístupňujete prístupy tretím osobám."]],
     ["9. Osobné údaje", ["Údaje vašich členov a zamestnancov spracúvame ako sprostredkovateľ podľa Zmluvy o spracúvaní osobných údajov, ktorá je súčasťou týchto podmienok. Vaše údaje ako zákazníka spracúvame podľa Zásad ochrany osobných údajov."]],
-    ["10. Vaše dáta patria vám", ["Dáta, ktoré do portálu vložíte, patria vám. Kedykoľvek ich exportujete (Excel, JSON). Softvér FORMA, jeho dizajn a texty patria FORMA – licencia na používanie trvá počas predplatného."]],
-    ["11. Zodpovednosť", ["FORMA zodpovedá za škodu podľa Obchodného zákonníka. V rozsahu, ktorý zákon dovoľuje, nezodpovedáme za ušlý zisk ani za škodu spôsobenú nesprávnymi údajmi, ktoré zadal zákazník. AI asistent a cenový poradca dávajú odporúčania – rozhodnutie a jeho následky sú na vás."]],
+    ["10. Vaše dáta patria vám", ["Dáta, ktoré do portálu vložíte, patria vám. Kedykoľvek ich exportujete (Excel, JSON). Softvér NEXUS, jeho dizajn a texty patria NEXUS – licencia na používanie trvá počas predplatného."]],
+    ["11. Zodpovednosť", ["NEXUS zodpovedá za škodu podľa Obchodného zákonníka. V rozsahu, ktorý zákon dovoľuje, nezodpovedáme za ušlý zisk ani za škodu spôsobenú nesprávnymi údajmi, ktoré zadal zákazník. AI asistent a cenový poradca dávajú odporúčania – rozhodnutie a jeho následky sú na vás."]],
     ["12. Skončenie zmluvy", ["Zmluva skončí zrušením predplatného na konci zaplateného obdobia, zmazaním účtu alebo pri závažnom porušení podmienok (po predchádzajúcom upozornení).",
       "Po skončení máte 30 dní na export dát, potom ich zmažeme. Faktúry uchovávame 10 rokov, lebo to vyžaduje zákon o účtovníctve."]],
     ["13. Zmeny podmienok a cien", ["Zmenu podmienok alebo ceny oznámime v portáli aspoň 30 dní vopred. Ak nesúhlasíte, môžete predplatné zrušiť bez poplatku a nevyčerpané celé mesiace vám vrátime."]],
@@ -53,7 +53,7 @@ const DOK = {
   "ochrana-udajov": { n: "Zásady ochrany osobných údajov", s: [
     ["1. Prevádzkovateľ", [`Prevádzkovateľom osobných údajov zákazníkov portálu je ${PREV.forma}, ${PREV.sidlo}, IČO ${PREV.ico}. Kontakt pre ochranu osobných údajov: ${PREV.email}.`,
       "Údaje členov a zamestnancov vašich fitiek spracúvame ako sprostredkovateľ – prevádzkovateľom je vaše fitko (Zmluva o spracúvaní osobných údajov).",
-      "Appka FORMA pre členov má vlastné informácie o spracúvaní údajov priamo v appke (Nastavenia → Ochrana osobných údajov)."]],
+      "Appka NEXUS pre členov má vlastné informácie o spracúvaní údajov priamo v appke (Nastavenia → Ochrana osobných údajov)."]],
     ["2. Aké údaje spracúvame, prečo a ako dlho", ["Účet majiteľa a kolegov – meno, e-mail, heslo (len ako bezpečný hash), rola. Účel: poskytovanie služby (čl. 6 ods. 1 písm. b GDPR). Doba: počas zmluvy + 30 dní.",
       "Fakturačné údaje a faktúry – firma, IČO, DIČ, adresa, platby. Účel: zákonná povinnosť (čl. 6 ods. 1 písm. c GDPR, zákon č. 431/2002 Z. z. o účtovníctve, zákon č. 222/2004 Z. z. o DPH). Doba: 10 rokov.",
       "Platobná karta – len značka, posledné 4 číslice a platnosť (celé číslo karty ani CVC nikdy neukladáme). Účel: automatická platba predplatného. Doba: kým kartu neodstránite.",
@@ -79,9 +79,9 @@ const DOK = {
     ["5. Ako zmeniť voľbu", ["Voľbu zmeníte kedykoľvek odkazom „Nastavenia cookies“ dole na stránke alebo v portáli v Nastaveniach. Cookies môžete zmazať aj v nastaveniach prehliadača."]]
   ] },
   "spracuvanie": { n: "Zmluva o spracúvaní osobných údajov", s: [
-    ["1. Zmluvné strany a predmet", ["Prevádzkovateľ: zákazník – prevádzkovateľ fitnescentra, ktorý sa zaregistroval do portálu FORMA. Sprostredkovateľ: " + PREV.forma + ", IČO " + PREV.ico + ".",
+    ["1. Zmluvné strany a predmet", ["Prevádzkovateľ: zákazník – prevádzkovateľ fitnescentra, ktorý sa zaregistroval do portálu NEXUS. Sprostredkovateľ: " + PREV.forma + ", IČO " + PREV.ico + ".",
       "Zmluva je uzatvorená podľa čl. 28 nariadenia (EÚ) 2016/679 (GDPR) a zákona č. 18/2018 Z. z. a je súčasťou Obchodných podmienok. Uzatvára sa súhlasom pri registrácii."]],
-    ["2. Povaha, účel a doba spracúvania", ["Sprostredkovateľ spracúva osobné údaje len na prevádzku portálu a appky FORMA: evidencia členov a permanentiek, vstupy do fitka, platby, rozvrh, komunikácia s členmi (oznamy, kampane), mzdy zamestnancov a súvisiace prehľady.",
+    ["2. Povaha, účel a doba spracúvania", ["Sprostredkovateľ spracúva osobné údaje len na prevádzku portálu a appky NEXUS: evidencia členov a permanentiek, vstupy do fitka, platby, rozvrh, komunikácia s členmi (oznamy, kampane), mzdy zamestnancov a súvisiace prehľady.",
       "Spracúvanie trvá počas zmluvy. Po jej skončení má prevádzkovateľ 30 dní na export, potom sprostredkovateľ údaje zmaže, ak zákon nevyžaduje inak."]],
     ["3. Dotknuté osoby a údaje", ["Členovia fitka a záujemcovia: meno, e-mail, telefón, kód na vstup, permanentky, platby, záznamy vstupov, nepovinne rok narodenia a pohlavie (štatistika) a poznámky.",
       "Zamestnanci prevádzkovateľa: meno, kontakt, pozícia, úväzok, mzda a smeny. Osobitné kategórie údajov (napr. zdravie) prevádzkovateľ do portálu nevkladá."]],
@@ -97,9 +97,9 @@ const DOK = {
   ] }
 };
 // tabuľka cookies (Zásady cookies, bod 2)
-const COOK = [["forma_s", "Prihlásenie do portálu (bezpečná cookie, JavaScript ju nevidí)", "Nevyhnutná", "7 dní", "FORMA"],
-  ["forma.suhlas.v1 (úložisko)", "Vaša voľba cookies – aby sme sa nepýtali stále dookola", "Nevyhnutná", "12 mesiacov", "FORMA"],
-  ["forma.portal.tema (úložisko)", "Svetlá alebo tmavá téma, ktorú ste si zvolili", "Nevyhnutná (na vašu žiadosť)", "kým ju nezmeníte", "FORMA"],
+const COOK = [["forma_s", "Prihlásenie do portálu (bezpečná cookie, JavaScript ju nevidí)", "Nevyhnutná", "7 dní", "NEXUS"],
+  ["forma.suhlas.v1 (úložisko)", "Vaša voľba cookies – aby sme sa nepýtali stále dookola", "Nevyhnutná", "12 mesiacov", "NEXUS"],
+  ["forma.portal.tema (úložisko)", "Svetlá alebo tmavá téma, ktorú ste si zvolili", "Nevyhnutná (na vašu žiadosť)", "kým ju nezmeníte", "NEXUS"],
   ["Mapa OpenStreetMap", "Mapa pri výbere fitka. Nenastavuje cookies, poskytovateľ však uvidí vašu IP adresu.", "Externý obsah – len so súhlasom", "–", "OpenStreetMap Foundation"],
   ["Prehrávač Spotify", "Prehrávanie playlistov v sekcii Hudba. Spotify môže nastaviť vlastné cookies.", "Externý obsah – len so súhlasom", "podľa Spotify", "Spotify AB"]];
 function dokHTML(id) {

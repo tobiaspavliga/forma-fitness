@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..");
 const src = f => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
 const [POTR, POBR] = new Function(src("potraviny.js") + ";" + src("kofein.js") + ";" + src("potraviny-obr.js") + ";return [POTR,POBR]")();
 const NA_JEDLO = +process.argv[2] || 4;
-const UA = { "User-Agent": "FORMA-SOC-food-test/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
+const UA = { "User-Agent": "NEXUS-SOC-food-test/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
 // kategórie, ktoré sa podľa fotky rozpoznať nedajú (značkové nápoje, prášky, olej, múka…)
 const BEZ = ["Energetické nápoje", "Predtréningovky", "Iontové nápoje", "Doplnky výživy", "Varenie a pečenie", "Alkoholické nápoje", "Alternatívy mlieka a mäsa", "Káva, čaj a kofeín"];
 

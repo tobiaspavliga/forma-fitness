@@ -1,5 +1,5 @@
 /* ============================================================
-   FORMA – service worker pre webovú appku (GitHub Pages, appka z plochy)
+   NEXUS – service worker pre webovú appku (GitHub Pages, appka z plochy)
    - vždy najprv sieť a overenie, či sa súbor nezmenil (cache:"no-cache") → po pushi je nová verzia hneď,
      nie až po 10 minútach (GitHub Pages posiela max-age=600)
    - bez internetu appka beží z poslednej uloženej kópie

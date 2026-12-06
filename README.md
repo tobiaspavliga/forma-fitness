@@ -1,4 +1,4 @@
-# FORMA – fitness platforma (SOČ)
+# NEXUS – fitness platforma (SOČ)
 
 Jedna kódová základňa (HTML + CSS + JS) → **web**, **Android appka** a **iOS appka**.
 Mobilné appky vznikajú cez [Capacitor](https://capacitorjs.com) – web sa zabalí do natívneho obalu.
@@ -12,7 +12,7 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
    cd forma-fitness
    npm install
    ```
-3. Spusti `npm start` (web) alebo `npm run apk` (nový FORMA.apk pre Android).
+3. Spusti `npm start` (web) alebo `npm run apk` (nový NEXUS.apk pre Android).
 
 **Spoločná práca (napr. s kamarátom):**
 - pred začatím práce stiahni najnovšie zmeny: `git pull`
@@ -31,7 +31,7 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
    - http://localhost:3000/?app → ukážka, ako to vyzerá v telefóne (celá obrazovka, bez hornej lišty)
 
 ## 1b. Portál majiteľa fitka (samostatná web stránka)
-1. `npm start` → otvor **http://localhost:3000/portal/** – najprv sa ukáže webstránka FORMA (funkcie, cenník, kalkulačka).
+1. `npm start` → otvor **http://localhost:3000/portal/** – najprv sa ukáže webstránka NEXUS (funkcie, cenník, kalkulačka).
 2. *Vypočítať cenu* → *Pokračovať k registrácii*: zadáš fitká (plocha v m²), účet a zaplatíš (ukážková platba –
    testovacia karta `4242 4242 4242 4242`, ľubovoľná budúca platnosť a CVC). Môžeš zaškrtnúť ukážkové dáta.
 3. Starú databázu z iného systému nahráš v *Import dát* (Excel .xlsx alebo CSV).

@@ -14,7 +14,7 @@ while ($true) {
   Write-Host "Toto nevyzera ako API kluc - vloz ho znova (alebo Ctrl+C = koniec)." -ForegroundColor Yellow
 }
 # ostatne kluce v .env nechame, tento riadok nahradime novym
-$riadky = @("# FORMA - tajne kluce (nenahravat na GitHub)")
+$riadky = @("# NEXUS - tajne kluce (nenahravat na GitHub)")
 if (Test-Path $subor) { $riadky += @(Get-Content $subor | Where-Object { $_ -match '^\s*[A-Z_]+\s*=' -and $_ -notmatch "^\s*$Nazov\s*=" }) }
 $riadky += "$Nazov=$k"
 Set-Content -Path $subor -Value $riadky -Encoding ascii

@@ -1,5 +1,5 @@
 /* ============================================================
-   OZNAMY PRE ČLENOV – čo tu zverejníte, uvidia členovia hneď v appke FORMA
+   OZNAMY PRE ČLENOV – čo tu zverejníte, uvidia členovia hneď v appke NEXUS
    (banner na Domove + príspevok fitka v Gym sociáli). Jednoduché: nadpis, text, typ, platnosť.
    Text môže napísať AI asistent podľa krátkeho zadania.
    ============================================================ */
@@ -7,14 +7,14 @@ const OTYP = { info: ["ℹ️", "Informácia"], akcia: ["🏷️", "Akcia / zľa
 const ozPlatny = o => (!o.od || o.od <= P.dnes) && (!o.do || o.do >= P.dnes);
 const ozStav = o => o.od > P.dnes ? ["Naplánovaný", "in"] : o.do && o.do < P.dnes ? ["Skončil", "mu"] : ["Zobrazuje sa", "ok"];
 // náhľad, ako oznam vyzerá v appke (rovnaký banner ako na Domove)
-const ozNahlad = (o = {}) => `<div class="ozapp"><div class="ozapp-h"><span class="mu sm">Appka FORMA · Domov</span></div><div class="ozb ${o.dolezite ? "dol" : ""}">${(OTYP[o.typ] || OTYP.info)[0]} <b>${esc(o.nadpis || "Nadpis oznamu")}</b><span>${esc(o.text || "Text, ktorý uvidia členovia v appke.")}</span></div></div>`;
+const ozNahlad = (o = {}) => `<div class="ozapp"><div class="ozapp-h"><span class="mu sm">Appka NEXUS · Domov</span></div><div class="ozb ${o.dolezite ? "dol" : ""}">${(OTYP[o.typ] || OTYP.info)[0]} <b>${esc(o.nadpis || "Nadpis oznamu")}</b><span>${esc(o.text || "Text, ktorý uvidia členovia v appke.")}</span></div></div>`;
 function formOznam(o = {}) {
   const f = formular(o.id ? "Upraviť oznam" : "Nový oznam", [
     { k: "nadpis", l: "Nadpis", v: o.nadpis, req: true, ph: "napr. Sviatočné otváracie hodiny" },
     { k: "text", l: "Text pre členov", t: "textarea", v: o.text, req: true, ph: "Krátko a jasne – čo sa deje, kedy a čo majú členovia urobiť." },
     { k: "typ", l: "Typ", t: "select", v: o.typ || "info", o: Object.entries(OTYP).map(([k, [i, n]]) => [k, `${i} ${n}`]), pol: 1 },
     { k: "od", l: "Zobraziť od", t: "date", v: o.od || P.dnes, pol: 1 }, { k: "do", l: "Zobraziť do (nepovinné)", t: "date", v: o.do ?? plusDni(P.dnes, 14), pol: 1 },
-    { k: "dolezite", l: "Dôležitý – v appke navrchu a zvýraznený", t: "check", v: o.dolezite }, { k: "app", l: "Zobraziť v appke FORMA", t: "check", v: o.id ? o.app : true }
+    { k: "dolezite", l: "Dôležitý – v appke navrchu a zvýraznený", t: "check", v: o.dolezite }, { k: "app", l: "Zobraziť v appke NEXUS", t: "check", v: o.id ? o.app : true }
   ], formAkcia("oznam.ulozit", { id: o.id }), {
     ok: o.id ? "Uložiť" : "Zverejniť", ...(o.id ? { zmaz: () => akcia("oznam.zmazat", { id: o.id }), zmazOtazka: "Zmazať oznam? Zmizne aj z appky." } : {}),
     uvod: `<div class="aiw"><input id="ozAi" placeholder="Nechajte AI napísať: napr. „v sobotu zatvorené kvôli oprave“" aria-label="Zadanie pre AI"><button type="button" class="btn g" id="ozAiB">${IKO.ai}Napísať s AI</button></div>`,
@@ -40,8 +40,8 @@ VIEWS.oznamy = {
     const kar = o => { const [st, sc] = ozStav(o); return `<div class="card ozk ${o.dolezite ? "dol" : ""}"><div class="ozi">${(OTYP[o.typ] || OTYP.info)[0]}</div><div class="ozt"><div class="row"><b>${esc(o.nadpis)}</b><span class="pill ${sc}">${st}</span></div><p>${esc(o.text)}</p>
       <div class="mu sm">${(OTYP[o.typ] || OTYP.info)[1]} · ${o.od ? dmy(o.od) : ""}${o.do ? " – " + dmy(o.do) : " · bez konca"} · ${o.app ? "📱 v appke" : "len v portáli"}${o.dolezite ? " · ⭐ dôležitý" : ""} · ${esc(o.autor || "")}</div></div>
       <div class="pa"><button class="btn g sm2" data-a="oznam" data-id="${o.id}">Upraviť</button><button class="btn g sm2" data-a="ozKopia" data-id="${o.id}">Zopakovať</button></div></div>` };
-    const sablony = [["Sviatočné otváracie hodiny", "24. 12. otvorené 8:00 – 12:00, 25. a 26. 12. zatvorené. Prajeme pokojné sviatky! 🎄"], ["Stroj mimo prevádzky", "Bežecký pás č. 3 je dočasne mimo prevádzky. Na oprave pracujeme."], ["Nová skupinová lekcia", "Od pondelka pridávame novú lekciu – prihlásiť sa môžete v appke FORMA."]];
-    return hlava("Oznamy pre členov", "Čo tu zverejníte, uvidia členovia hneď v appke FORMA – na Domove aj v Gym sociáli.", tlac("Nový oznam", "oznam", { ic: "plus" }))
+    const sablony = [["Sviatočné otváracie hodiny", "24. 12. otvorené 8:00 – 12:00, 25. a 26. 12. zatvorené. Prajeme pokojné sviatky! 🎄"], ["Stroj mimo prevádzky", "Bežecký pás č. 3 je dočasne mimo prevádzky. Na oprave pracujeme."], ["Nová skupinová lekcia", "Od pondelka pridávame novú lekciu – prihlásiť sa môžete v appke NEXUS."]];
+    return hlava("Oznamy pre členov", "Čo tu zverejníte, uvidia členovia hneď v appke NEXUS – na Domove aj v Gym sociáli.", tlac("Nový oznam", "oznam", { ic: "plus" }))
       + `<div class="kpis">${kpi("Práve v appke", cis(aktivne.length), aktivne.length ? esc(aktivne.slice(0, 2).map(o => o.nadpis).join(", ")) : "žiadny aktívny oznam")}${kpi("Naplánované", cis(L.filter(o => o.od > P.dnes).length))}${kpi("Spolu", cis(L.length))}</div>`
       + `<div class="g21"><div>${L.length ? L.map(kar).join("") : karta("Zatiaľ žiadne oznamy", prazdne("Prvý oznam vytvoríte tlačidlom „Nový oznam“ alebo zo šablóny vpravo.", "📣"))}</div>
         <div>${karta("Ako to vidia členovia", ozNahlad(aktivne[0] || { nadpis: "Vianočné otváracie hodiny", text: "24. 12. otvorené 8:00 – 12:00", typ: "hodiny" }), { sub: "Dôležité oznamy sú v appke navrchu a zvýraznené." })}

@@ -1,6 +1,6 @@
 /* ============================================================
    PORTÁL – FIRMA A NOVÉ FUNKCIE (doplnok k server/portal.js)
-   1) Predplatné FORMA: registrácia s platbou, karty, faktúry, pobočky (viac fitiek pod jedným účtom)
+   1) Predplatné NEXUS: registrácia s platbou, karty, faktúry, pobočky (viac fitiek pod jedným účtom)
    2) Oznamy fitka – zobrazia sa v mobilnej appke (banner na Domove + Gym sociál kamaráta)
    3) Import starej databázy (členovia, platby, zamestnanci, stroje) z Excelu/CSV
    4) AI asistent: chat s návodom a dátami fitka, cenový poradca, písanie oznamov
@@ -53,7 +53,7 @@ module.exports = function firma(X) {
     while (P.do && P.do <= iso() && n++ < 12) {
       if (P.stav === "skusobne") return;
       if (!P.auto) { P.stav = "zrusene"; return } // zákazník zrušil – nič sa nestrhne
-      try { const v = prepocitaj(u); zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(P.obdobie)}) ${P.do} – ${dalsia(P.do, P.obdobie)}`); P.do = dalsia(P.do, P.obdobie); P.stav = "aktivne" }
+      try { const v = prepocitaj(u); zaplat(u, v.platba, `Predplatné NEXUS (${obdobieN(P.obdobie)}) ${P.do} – ${dalsia(P.do, P.obdobie)}`); P.do = dalsia(P.do, P.obdobie); P.stav = "aktivne" }
       catch (e) { P.stav = "neuhradene"; return }
     }
   }
@@ -77,7 +77,7 @@ module.exports = function firma(X) {
     const G = F.map((f, i) => {
       const z = f.fitId ? MAPA.najdi(String(f.fitId)) : null; // fitko vybrané na mape
       if (f.fitId && !z) throw chyba("Vybrané fitko sa nenašlo – obnovte stránku");
-      if (z && db().gyms.some(x => x.fitId === z.id)) throw chyba(`${z.n} už má účet vo FORMA – prihláste sa, alebo napíšte podpore`, 409);
+      if (z && db().gyms.some(x => x.fitId === z.id)) throw chyba(`${z.n} už má účet v NEXUS – prihláste sa, alebo napíšte podpore`, 409);
       const g = noveFitko(z ? { nazov: z.n, mesto: "", kapacita: f.kapacita } : f, mail);
       g.m2 = Math.round(cislo(f.m2 || 400, 30, 50000, "Plocha fitka (m²)")); g.oznamy = []; g.hudba = { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie = 24;
       if (z) MAPA.prisposob(g, z, novyId); // portál sa prispôsobí: adresa, hodiny, cenník, vybavenie, konkurencia
@@ -89,7 +89,7 @@ module.exports = function firma(X) {
         predplatne: { obdobie, od: iso(), do: dalsia(iso(), obdobie), stav: "aktivne", auto: true } } };
     const v = C.vypocet(G.map(g => ({ m2: g.m2 })), obdobie);
     Object.assign(u.firma.predplatne, { mesacne: v.mesacne, platba: v.platba });
-    zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(obdobie)}) – ${G.length} ${G.length === 1 ? "fitko" : "fitká"}, ${v.m2} m²`);
+    zaplat(u, v.platba, `Predplatné NEXUS (${obdobieN(obdobie)}) – ${G.length} ${G.length === 1 ? "fitko" : "fitká"}, ${v.m2} m²`);
     if (b.demo) { // ukážkové dáta, ale skutočný názov, hodiny a cenník fitka z mapy
       const g = G[0], z = { n: g.nazov, pl: g.plany, otv: g.nast.otv }; napln(g);
       if (g.fitId) {
@@ -275,7 +275,7 @@ module.exports = function firma(X) {
   // návod k portálu – z neho odpovedá AI aj režim bez kľúča
   const NAVOD = [
     ["import excel csv databaz prenies stary system migr", "Import starej databázy", "Otvorte Systém → Import dát. Vyberte, čo nahrávate (členovia, platby, zamestnanci, stroje), nahrajte Excel (.xlsx) alebo CSV z pôvodného systému. Stĺpce sa priradia samé – skontrolujete ich v náhľade a kliknete Importovať. Duplicitných členov (rovnaký kód alebo e-mail) portál nevytvorí dvakrát, len ich doplní.", "import"],
-    ["oznam oznamy appk sprav informova", "Oznamy pre členov", "V sekcii Oznamy kliknite „Nový oznam“, napíšte nadpis a text (alebo nechajte AI napísať návrh), vyberte typ a platnosť. Oznam sa hneď zobrazí v appke FORMA na Domove a v Gym sociáli. Dôležitý oznam je v appke navrchu.", "oznamy"],
+    ["oznam oznamy appk sprav informova", "Oznamy pre členov", "V sekcii Oznamy kliknite „Nový oznam“, napíšte nadpis a text (alebo nechajte AI napísať návrh), vyberte typ a platnosť. Oznam sa hneď zobrazí v appke NEXUS na Domove a v Gym sociáli. Dôležitý oznam je v appke navrchu.", "oznamy"],
     ["cena cenu cennik zdraz zlacn permanentk upravit", "Ceny permanentiek", "V sekcii Permanentky a cenník kliknite pri permanentke „Upraviť cenu a podmienky“. Nová cena sa hneď ukáže v appke. Na rozhodnutie použite Simulátor ceny alebo AI cenového poradcu.", "cennik"],
     ["clen pridat novy registr zakaznik", "Nový člen", "Členovia → „Nový člen“. Kód na vstup sa vytvorí sám. Permanentku predáte v detaile člena tlačidlom „Predať permanentku“. Členovia z appky sa pridávajú sami pri nákupe.", "clenovia"],
     ["predat predaj permanentk recepci platba kart hotovost", "Predaj permanentky", "Otvorte člena (Členovia alebo hľadanie hore) → „Predať permanentku“, vyberte permanentku, spôsob platby a prípadne zľavový kód. Nová permanentka sa pripočíta ku koncu aktuálnej.", "clenovia"],
@@ -286,12 +286,12 @@ module.exports = function firma(X) {
     ["export excel stiahn csv", "Export do Excelu", "Členovia, Financie a Výplaty majú tlačidlo Export (Excel) – stiahne sa súbor CSV, ktorý otvoríte v Exceli.", "clenovia"],
     ["zamestnan smen rozpis trener recepcn", "Zamestnanci a smeny", "Zamestnanci a smeny → Nový zamestnanec, potom „+ Smena“. Rozpis ukáže aj hodiny, kedy recepcia nie je obsadená.", "zamestnanci"],
     ["pristup kolega heslo recepcn tim rola", "Prístup pre kolegov", "Nastavenia → Tím a prístupy → Pridať. Zvoľte rolu (recepcia, tréner, manažér) a dočasné heslo. Recepcia nevidí financie ani výplaty.", "nastavenia"],
-    ["predplatn faktur kart platb balik pobock", "Predplatné FORMA", "Systém → Predplatné: vidíte balík, cenu, ďalšiu platbu, faktúry a karty. Tam pridáte aj pobočku (ďalšie fitko) – cena sa prepočíta podľa plochy.", "predplatne"],
+    ["predplatn faktur kart platb balik pobock", "Predplatné NEXUS", "Systém → Predplatné: vidíte balík, cenu, ďalšiu platbu, faktúry a karty. Tam pridáte aj pobočku (ďalšie fitko) – cena sa prepočíta podľa plochy.", "predplatne"],
     ["kampan marketing zaujemc lead push email", "Marketing", "Marketing → Nová kampaň: vyberte skupinu (napr. tí, čo 30 dní neprišli) a správa príde do appky alebo e-mailom. Záujemcov posúvate šípkami od kontaktu po člena.", "marketing"],
     ["stroj servis porucha vybaven", "Stroje a servis", "Stroje a vybavenie: evidencia kusov, stav, servisný plán. „Servis ✓“ zapíše servis aj výdavok, kliknutím na stav nahlásite poruchu.", "stroje"],
     ["riziko odchod odide neprisiel analyt", "Riziko odchodu", "Analytika a Členovia (filter Riziko odchodu) ukazujú aktívnych členov, ktorí dlho neprišli alebo chodia menej. Pošlite im kampaň v Marketingu.", "analytika"],
     ["shop bar pokladn sklad", "Bar a shop", "Bar a shop: ťuknite na produkt v Pokladni a zvoľte počet kusov. Naskladnenie zapíše nákup do výdavkov, pod minimom vás portál upozorní.", "shop"],
-    ["appk prepoj nakup mobil", "Prepojenie s appkou", "Appka FORMA berie cenník a oznamy z portálu. Nákup permanentky aj vstup cez NFC v appke sa tu objaví okamžite. Nastavenia → Prepojenie s appkou.", "nastavenia"]
+    ["appk prepoj nakup mobil", "Prepojenie s appkou", "Appka NEXUS berie cenník a oznamy z portálu. Nákup permanentky aj vstup cez NFC v appke sa tu objaví okamžite. Nastavenia → Prepojenie s appkou.", "nastavenia"]
   ];
   function zNavodu(t) {
     const q = norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 2); let best = null, bs = 0;
@@ -344,8 +344,8 @@ module.exports = function firma(X) {
     const z = norm(zadanie);
     if (/vianoc|sviatk|novy rok|silvest/.test(z)) return { nadpis: "Otváracie hodiny počas sviatkov", text: "24. 12. otvorené 8:00 – 12:00, 25. a 26. 12. zatvorené, 31. 12. 8:00 – 14:00 a 1. 1. zatvorené. Ďakujeme, že trénujete s nami, a prajeme pokojné sviatky! 🎄", typ: "hodiny" };
     if (/porucha|nefung|oprav|servis/.test(z)) return { nadpis: "Stroj mimo prevádzky", text: `Ospravedlňujeme sa – ${zadanie.replace(/^.*?(porucha|nefunguje)\s*/i, "") || "jeden zo strojov"} je dočasne mimo prevádzky. Na oprave pracujeme, o sprevádzkovaní vás budeme informovať.`, typ: "porucha" };
-    if (/akci|zlav|black|promo|%/.test(z)) return { nadpis: "Akcia pre našich členov", text: `${zadanie.charAt(0).toUpperCase() + zadanie.slice(1)}. Ponuka platí do odvolania – viac informácií na recepcii alebo v appke FORMA. 💪`, typ: "akcia" };
-    if (/lekci|trening|novy|event|udalost|sutaz/.test(z)) return { nadpis: "Novinka vo fitku", text: `${zadanie.charAt(0).toUpperCase() + zadanie.slice(1)}. Prihlásiť sa môžete v appke FORMA alebo na recepcii. Tešíme sa na vás!`, typ: "udalost" };
+    if (/akci|zlav|black|promo|%/.test(z)) return { nadpis: "Akcia pre našich členov", text: `${zadanie.charAt(0).toUpperCase() + zadanie.slice(1)}. Ponuka platí do odvolania – viac informácií na recepcii alebo v appke NEXUS. 💪`, typ: "akcia" };
+    if (/lekci|trening|novy|event|udalost|sutaz/.test(z)) return { nadpis: "Novinka vo fitku", text: `${zadanie.charAt(0).toUpperCase() + zadanie.slice(1)}. Prihlásiť sa môžete v appke NEXUS alebo na recepcii. Tešíme sa na vás!`, typ: "udalost" };
     return { nadpis: zadanie.length < 50 ? zadanie.charAt(0).toUpperCase() + zadanie.slice(1) : "Informácia pre členov", text: `${zadanie.charAt(0).toUpperCase() + zadanie.slice(1)}. V prípade otázok sa obráťte na recepciu. Ďakujeme!`, typ: typ || "info" };
   }
   // zavolá AI (Gemini/Claude) s JSON schémou; bez kľúča vráti null
@@ -358,7 +358,7 @@ module.exports = function firma(X) {
   const SCHEMA_CHAT = { type: "object", additionalProperties: false, required: ["odpoved", "akcie"], properties: { odpoved: { type: "string" },
     akcie: { type: "array", items: { type: "object", additionalProperties: false, required: ["typ", "sekcia", "nadpis", "text", "popis"],
       properties: { typ: { type: "string", enum: ["otvor", "cena", "oznam"] }, sekcia: { type: "string" }, nadpis: { type: "string" }, text: { type: "string" }, popis: { type: "string" } } } } } };
-  const SYSTEM_CHAT = `Si FORMA Asistent – pomocník v portáli FORMA pre majiteľov a zamestnancov fitnescentier na Slovensku.
+  const SYSTEM_CHAT = `Si NEXUS Asistent – pomocník v portáli NEXUS pre majiteľov a zamestnancov fitnescentier na Slovensku.
 Odpovedaj po slovensky, vecne a krátko (najviac 6 viet alebo krátky zoznam), pre človeka, ktorý nie je technický typ.
 Pomáhaš s ovládaním portálu (návod nižšie), s otázkami o vlastnom fitku (súhrn dát nižšie – iné čísla si nevymýšľaj) a s rozhodnutiami (ceny, marketing, prevádzka).
 Ak sa niečo dá urobiť v portáli, pridaj akciu: typ "otvor" so "sekcia" (prehlad, recepcia, oznamy, rozvrh, stroje, shop, clenovia, zamestnanci, vyplaty, cennik, financie, rozpocet, analytika, marketing, import, predplatne, nastavenia) a "popis" = text tlačidla;
@@ -436,7 +436,7 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
     "predplatne.obdobie": { s: "predplatne", f(g, d, u) { jeMajitel(u); const P = u.firma.predplatne; P.obdobie = d.obdobie === "rocne" ? "rocne" : "mesacne"; const v = prepocitaj(u); return `Platba ${obdobieN(P.obdobie)} (${eur(v.platba)}) – platí od ďalšej platby ${P.do || ""}` } },
     "predplatne.zaplatit": { s: "predplatne", f(g, d, u) {
       jeMajitel(u); const P = u.firma.predplatne, v = prepocitaj(u), od = P.stav === "aktivne" && P.do > iso() ? P.do : iso();
-      const f = zaplat(u, v.platba, `Predplatné FORMA (${obdobieN(P.obdobie)}) ${od} – ${dalsia(od, P.obdobie)}`);
+      const f = zaplat(u, v.platba, `Predplatné NEXUS (${obdobieN(P.obdobie)}) ${od} – ${dalsia(od, P.obdobie)}`);
       Object.assign(P, { do: dalsia(od, P.obdobie), stav: "aktivne", auto: true }); return `Zaplatené predplatné ${eur(f.suma)} – platí do ${P.do}`;
     } },
     "predplatne.auto": { s: "predplatne", f(g, d, u) { jeMajitel(u); const P = u.firma.predplatne;

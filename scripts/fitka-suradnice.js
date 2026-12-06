@@ -9,7 +9,7 @@
    ============================================================ */
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
-const UA = { "User-Agent": "FORMA-portal-SOC/1.0 (suradnice fitiek pre mapu)" };
+const UA = { "User-Agent": "NEXUS-portal-SOC/1.0 (suradnice fitiek pre mapu)" };
 // FITKA z appky (classic skript) – vytiahneme len zoznam, zvyšok súboru (obrazovky appky) sa nespustí naostro
 const FITKA = new Function("VIEWS", "ACT", "ST", "esc", fs.readFileSync(path.join(ROOT, "src/fitka.js"), "utf8") + ";return FITKA")({}, {}, {}, s => s);
 const MESTO = { SNV: ["Spišská Nová Ves", 48.9446, 20.5615], Poprad: ["Poprad", 49.0590, 20.2977] };

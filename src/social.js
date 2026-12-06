@@ -176,7 +176,7 @@ Object.assign(ACT,{
   const b=$("#shgo");b.classList.toggle("hide",!SH.sel.length);b.firstElementChild.textContent=SH.sel.length>1?`Poslať (${SH.sel.length})`:"Poslať"},
  shsend:async s=>{const f=pst(s),L=SH.sel;SH=null;render();
   for(const id of L)await soc("msg",{id,t:"📎 Príspevok od @"+usr(f.uid).u,p:s});toast("Odoslané: "+L.map(x=>"@"+usr(x).u).join(", "))},
- shsys:async s=>{const f=pst(s),d={title:"FORMA",text:f.txt||"Pozri môj tréning vo FORMA"};
+ shsys:async s=>{const f=pst(s),d={title:"NEXUS",text:f.txt||"Pozri môj tréning v NEXUS"};
   try{if(PL.Share)await PL.Share.share(d);else if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.text);toast("Skopírované")}}catch(e){}},
  ntsave:()=>{DB.me.note=val("nte");popN(1);toast(DB.me.note?"Poznámka zdieľaná":"Poznámka zmazaná");soc("profil",prof())},ntdel:()=>{DB.me.note="";popN(1);soc("profil",prof())},
  npub:async()=>{const txt=val("npt");if(!NP.img)return toast("Pridaj fotku");

@@ -1,5 +1,5 @@
 /* ============================================================
-   PREDPLATNÉ FORMA (len majiteľ) – balík podľa plochy, pobočky, platba, karty, faktúry
+   PREDPLATNÉ NEXUS (len majiteľ) – balík podľa plochy, pobočky, platba, karty, faktúry
    Cena sa počíta rovnako ako na webstránke (cennik-forma.js). Platby sú ukážkové.
    ============================================================ */
 const PSTAV = { aktivne: ["Aktívne", "ok"], skusobne: ["Skúšobné obdobie", "in"], neuhradene: ["Neuhradené", "no"], zrusene: ["Zrušené", "mu"] };
@@ -27,7 +27,7 @@ AKC.predZrus = () => {
 AKC.firmaUdaje = () => { const F = P.g.firma; formular("Fakturačné údaje", [{ k: "nazov", l: "Názov firmy", v: F.nazov }, { k: "ico", l: "IČO", v: F.ico, pol: 1 }, { k: "dic", l: "DIČ", v: F.dic, pol: 1 }, { k: "adresa", l: "Adresa", v: F.adresa }], formAkcia("firma.ulozit")) };
 AKC.pobocka = () => {
   const F = P.g.fitka || [];
-  formular("Pridať pobočku (ďalšie fitko)", [{ k: "nazov", l: "Názov fitka", req: true, ph: "napr. FORMA Gym Prešov" }, { k: "mesto", l: "Mesto", pol: 1 }, { k: "m2", l: "Plocha (m²)", t: "number", v: 400, min: 30, req: true, pol: 1 }, { k: "kapacita", l: "Kapacita (ľudí naraz)", t: "number", v: 80, min: 5, pol: 1 }, { k: "demo", l: "Naplniť ukážkovými dátami", t: "check" }],
+  formular("Pridať pobočku (ďalšie fitko)", [{ k: "nazov", l: "Názov fitka", req: true, ph: "napr. NEXUS Gym Prešov" }, { k: "mesto", l: "Mesto", pol: 1 }, { k: "m2", l: "Plocha (m²)", t: "number", v: 400, min: 30, req: true, pol: 1 }, { k: "kapacita", l: "Kapacita (ľudí naraz)", t: "number", v: 80, min: 5, pol: 1 }, { k: "demo", l: "Naplniť ukážkovými dátami", t: "check" }],
     async v => { await formAkcia("fitko.pridat")(v); },
     { ok: "Pridať a zaplatiť rozdiel", uvod: '<div id="pobN"></div>', po: f => { const n = () => { const m2 = +f.elements.m2.value || 0, a = FORMA_CENNIK.vypocet(F, P.g.firma.predplatne.obdobie), b = FORMA_CENNIK.vypocet([...F, { m2 }], P.g.firma.predplatne.obdobie);
       const Pr = P.g.firma.predplatne, dni = Pr.stav === "aktivne" && Pr.do > P.dnes ? rozdiel(P.dnes, Pr.do) : 0;
@@ -40,7 +40,7 @@ AKC.faktura = el => {
   if (!w) return toast("Prehliadač zablokoval nové okno", "bad");
   w.document.write(`<!doctype html><html lang="sk"><meta charset="utf-8"><title>Faktúra ${esc(f.cislo)}</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#111}h1{font-size:22px;margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}.mu{color:#666;font-size:12px}.g{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}</style>
    <h1>${f.typ === "dobropis" ? "Dobropis" : "Faktúra"} ${esc(f.cislo)}</h1><div class="mu">Ukážková faktúra – projekt SOČ, nejde o daňový doklad</div>
-   <div class="g"><div><b>Dodávateľ</b><br>FORMA – fitness platforma<br><span class="mu">projekt SOČ</span></div><div><b>Odberateľ</b><br>${esc(F.nazov || P.ja.meno)}<br>${F.ico ? "IČO: " + esc(F.ico) + "<br>" : ""}${F.dic ? "DIČ: " + esc(F.dic) + "<br>" : ""}${esc(F.adresa || "")}</div></div>
+   <div class="g"><div><b>Dodávateľ</b><br>NEXUS – fitness platforma<br><span class="mu">projekt SOČ</span></div><div><b>Odberateľ</b><br>${esc(F.nazov || P.ja.meno)}<br>${F.ico ? "IČO: " + esc(F.ico) + "<br>" : ""}${F.dic ? "DIČ: " + esc(F.dic) + "<br>" : ""}${esc(F.adresa || "")}</div></div>
    <p>Dátum vystavenia a úhrady: ${dmy(f.d)} · Spôsob úhrady: ${esc(f.platba)} · Stav: ${esc(f.stav)}</p>
    <table><tr><th>Položka</th><th class="r">Základ</th><th class="r">DPH ${f.sadzba != null ? Math.round(f.sadzba * 100) + " %" : ""}</th><th class="r">Spolu</th></tr><tr><td>${esc(f.popis)}</td><td class="r">${f.zaklad != null ? eur2(f.zaklad) : "–"}</td><td class="r">${f.dph != null ? eur2(f.dph) : "–"}</td><td class="r">${eur2(f.suma)}</td></tr><tr><th colspan="3">${f.typ === "dobropis" ? "Vrátime" : "Uhradené"}</th><th class="r">${eur2(Math.abs(f.suma))}</th></tr></table><script>print()<\/script></html>`);
   w.document.close();
@@ -48,7 +48,7 @@ AKC.faktura = el => {
 VIEWS.predplatne = {
   t: "Predplatné",
   h() {
-    const F = P.g.firma; if (!F) return hlava("Predplatné FORMA") + karta("Len pre majiteľa", "<p class='mu'>Predplatné spravuje majiteľ účtu.</p>");
+    const F = P.g.firma; if (!F) return hlava("Predplatné NEXUS") + karta("Len pre majiteľa", "<p class='mu'>Predplatné spravuje majiteľ účtu.</p>");
     const Pr = F.predplatne, v = F.vypocet, R = F.rocne, [st, sc] = PSTAV[Pr.stav] || PSTAV.aktivne, fit = P.g.fitka || [], k = F.karty, def = k.find(x => x.def);
     const dni = Pr.do ? rozdiel(P.dnes, Pr.do) : 0, rocne = Pr.obdobie === "rocne";
     const upoz = Pr.stav === "skusobne" ? `<div class="card banner in">${IKO.predplatne}<div><b>Skúšobné obdobie ${dni >= 0 ? `ešte ${dni} ${tvar(dni, "deň", "dni", "dní")}` : "skončilo"}</b><p class="mu sm">Aktivujte predplatné, aby portál aj appka členov fungovali ďalej bez prerušenia.</p></div>${k.length || F.wallet ? tlac("Aktivovať a zaplatiť", "predZaplat") : tlac("Pridať kartu", "kartaNova")}</div>`
@@ -57,7 +57,7 @@ VIEWS.predplatne = {
         ? `<div class="card banner in">${IKO.predplatne}<div><b>Predplatné skončilo</b><p class="mu sm">Nič sa už nestrhne. Ak chcete pokračovať, zaplaťte ďalšie obdobie – suma sa zobrazí pred platbou.</p></div>${tlac("Obnoviť a zaplatiť", "predZaplat", { cls: "g" })}</div>`
         : `<div class="card banner in">${IKO.predplatne}<div><b>Predplatné je zrušené – platí do ${dmy(Pr.do)}</b><p class="mu sm">Nič sa už nestrhne. Rozmysleli ste si to? Automatickú platbu môžete znova zapnúť.</p></div>${tlac("Obnoviť", "predAuto", { cls: "g" }).replace('data-a="predAuto"', 'data-a="predAuto" data-v="1"')}</div>`)
       : Pr.stav === "aktivne" && dni >= 0 && dni <= 7 ? `<div class="card banner in">${IKO.predplatne}<div><b>Predplatné sa automaticky obnoví ${dmy(Pr.do)}</b><p class="mu sm">Strhneme ${eur2(FORMA_CENNIK.sDph(rocne ? R.platba : v.mesacne))} s DPH z predvolenej platobnej metódy. Ak nechcete pokračovať, zrušte ho pred týmto dátumom.</p></div>${tlac("Zrušiť predplatné", "predZrus", { cls: "g" })}</div>` : "";
-    return hlava("Predplatné FORMA", "Platíte podľa plochy fitiek – väčšie fitko je drahšie, ale lacnejšie na m². Všetky funkcie sú v cene.")
+    return hlava("Predplatné NEXUS", "Platíte podľa plochy fitiek – väčšie fitko je drahšie, ale lacnejšie na m². Všetky funkcie sú v cene.")
       + upoz
       + `<div class="kpis">${kpi("Stav", `<span class="pill ${sc}">${st}</span>`, Pr.do ? (Pr.auto && Pr.stav !== "skusobne" ? `ďalšia platba ${dmy(Pr.do)}` : `platí do ${dmy(Pr.do)}`) : "")}${kpi("Mesačne bez DPH", eur2(rocne ? R.mesacneEfektivne : v.mesacne), rocne ? `platba ${eur2(R.platbaSDph)} s DPH ročne` : `platba ${eur2(v.platbaSDph)} s DPH mesačne`)}${kpi("Za 1 m²", `${NF2.format(v.naM2)} €`, `${cis(v.m2)} m² v ${fit.length} ${tvar(fit.length, "fitku", "fitkách", "fitkách")}`)}${kpi("Platobná metóda", def ? `${esc(def.brand)} •••• ${esc(def.l4)}` : F.wallet ? (F.wallet === "applepay" ? "Apple Pay" : "Google Pay") : "žiadna", def ? `platnosť ${esc(def.exp)}` : "", { cls: def || F.wallet ? "" : "warn" })}</div>`
       + `<div class="g21">${karta("Vaše fitká a balíky", tabulka(["Fitko", "Mesto", "Plocha", "Balík", "Cena / mes. €"], fit.map((f, i) => `<tr><td><b>${esc(f.nazov)}</b>${f.id === P.g.id ? ' <span class="pill in">otvorené</span>' : ""}</td><td>${esc(f.mesto || "–")}</td><td>${cis(f.m2)} m²</td><td>${f.balik}</td><td class="r">${eur(f.cena)}</td></tr>`),
@@ -78,8 +78,8 @@ VIEWS.predplatne = {
 /* Prehľad: upozornenie na predplatné a „Začnite tu“ pre nové fitko bez členov */
 function zaciatok() {
   let h = ""; const Pr = P.g.firma?.predplatne;
-  if (Pr && (Pr.stav === "skusobne" || Pr.stav === "neuhradene")) h += `<div class="card banner ${Pr.stav === "neuhradene" ? "no" : "in"}">${IKO.predplatne}<div><b>${Pr.stav === "neuhradene" ? "Predplatné nie je uhradené" : `Skúšobné obdobie do ${dmy(Pr.do)}`}</b><p class="mu sm">Aktivujte predplatné FORMA, aby portál aj appka členov fungovali bez prerušenia.</p></div>${tlac("Predplatné", "#predplatne")}</div>`;
-  if (Pr && Pr.stav === "aktivne" && Pr.auto && Pr.do && rozdiel(P.dnes, Pr.do) <= 7) h += `<div class="card banner in">${IKO.predplatne}<div><b>Predplatné FORMA sa automaticky obnoví ${dmy(Pr.do)}</b><p class="mu sm">Strhne sa ${eur2(FORMA_CENNIK.sDph(Pr.obdobie === "rocne" ? P.g.firma.rocne.platba : P.g.firma.vypocet.mesacne))} s DPH. Zrušiť ho môžete kedykoľvek v Predplatnom.</p></div>${tlac("Predplatné", "#predplatne", { cls: "g" })}</div>`;
+  if (Pr && (Pr.stav === "skusobne" || Pr.stav === "neuhradene")) h += `<div class="card banner ${Pr.stav === "neuhradene" ? "no" : "in"}">${IKO.predplatne}<div><b>${Pr.stav === "neuhradene" ? "Predplatné nie je uhradené" : `Skúšobné obdobie do ${dmy(Pr.do)}`}</b><p class="mu sm">Aktivujte predplatné NEXUS, aby portál aj appka členov fungovali bez prerušenia.</p></div>${tlac("Predplatné", "#predplatne")}</div>`;
+  if (Pr && Pr.stav === "aktivne" && Pr.auto && Pr.do && rozdiel(P.dnes, Pr.do) <= 7) h += `<div class="card banner in">${IKO.predplatne}<div><b>Predplatné NEXUS sa automaticky obnoví ${dmy(Pr.do)}</b><p class="mu sm">Strhne sa ${eur2(FORMA_CENNIK.sDph(Pr.obdobie === "rocne" ? P.g.firma.rocne.platba : P.g.firma.vypocet.mesacne))} s DPH. Zrušiť ho môžete kedykoľvek v Predplatnom.</p></div>${tlac("Predplatné", "#predplatne", { cls: "g" })}</div>`;
   if (P.g.clenovia && !P.g.clenovia.length && smie("import")) h += karta("Začnite tu 👋", `<div class="onb"><button class="card" data-go="import"><b>📥 Nahrať starú databázu</b><span class="mu sm">Členovia, permanentky a platby z Excelu alebo CSV</span></button><button class="card" data-a="clenNovy"><b>➕ Pridať prvého člena</b><span class="mu sm">Kód na vstup sa vytvorí sám</span></button>${smie("nastavenia") ? '<button class="card" data-a="demo"><b>🧪 Načítať ukážkové dáta</b><span class="mu sm">Vyskúšajte portál na vymyslenom fitku</span></button>' : ""}</div>`, { sub: "Vaše fitko je zatiaľ prázdne. Čo chcete urobiť ako prvé?" });
   return h;
 }

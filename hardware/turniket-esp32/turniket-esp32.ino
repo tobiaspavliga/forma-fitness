@@ -1,5 +1,5 @@
 /* ============================================================
-   FORMA – OVLÁDAČ TURNIKETU (ESP32, Arduino IDE)
+   NEXUS – OVLÁDAČ TURNIKETU (ESP32, Arduino IDE)
    Čo robí:
    1) čítačka QR (UART, napr. GM861S / GM65) prečíta QR z appky člena → POST /api/turniket/kod
       → server overí podpis a permanentku → {"otvor":true} → relé na 0,5 s „stlačí“ vstup turniketu
@@ -19,7 +19,7 @@
 // ---- nastavenie (portál → Turnikety a vstup → Ovládač) ----
 const char* WIFI_SSID = "nazov-wifi";
 const char* WIFI_HESLO = "heslo-wifi";
-const char* SERVER = "https://forma-fitness-kqlx.onrender.com"; // adresa servera FORMA
+const char* SERVER = "https://forma-fitness-kqlx.onrender.com"; // adresa servera NEXUS
 const char* KLUC = "ID.KLUC";                                     // „id.kľúč“ turniketu z portálu
 // koreňový certifikát servera (napr. ISRG Root X1 / GTS Root R1) – s ním ovládač overí, že hovorí so skutočným serverom.
 // Prázdny = bez overenia (len na skúšanie – v ostrej prevádzke vždy vyplniť!)

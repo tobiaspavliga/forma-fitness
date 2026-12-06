@@ -1,10 +1,10 @@
 /* ============================================================
    ŠTART PORTÁLU: kostra (menu, prepínač pobočiek, AI asistent), smerovanie (#/sekcia),
-   živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku FORMA (web.js).
+   živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku NEXUS (web.js).
    Načítava sa ako posledný skript.
    ============================================================ */
 const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
-const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", hudba: "Hudba vo fitku", pravne: "Právne dokumenty", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné FORMA", nastavenia: "Nastavenia" };
+const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", hudba: "Hudba vo fitku", pravne: "Právne dokumenty", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné NEXUS", nastavenia: "Nastavenia" };
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -18,7 +18,7 @@ AKC.odhlasit = async () => { await api("/api/portal/odhlasenie", {}).catch(() =>
 function kostra() {
   document.body.className = "";
   const F = P.g.fitka || [];
-  $("#app").innerHTML = `<div class="shell"><aside class="side" id="side"><div class="logo">FORMA<i>.</i> <span>Portál</span></div>
+  $("#app").innerHTML = `<div class="shell"><aside class="side" id="side"><div class="logo">NEXUS<i>.</i> <span>Portál</span></div>
     ${F.length > 1 ? `<label class="gsel"><span class="mu sm">Fitko</span><select id="gymSel" aria-label="Prepnúť fitko">${F.map(f => `<option value="${f.id}" ${f.id === P.g.id ? "selected" : ""}>${esc(f.nazov)}</option>`).join("")}</select></label>` : `<div class="gym">${esc(P.g.nazov)}</div>`}
     <nav aria-label="Sekcie portálu">${NAV.map(([sk, L]) => { const X = L.filter(smie); return X.length ? `<div class="ns">${sk}</div>` + X.map(v => `<a href="#/${v}" class="na" data-v="${v}">${IKO[v]}<span>${NAZVY[v]}</span></a>`).join("") : "" }).join("")}</nav>
     <div class="me">${av(P.ja.meno, 34)}<div><b>${esc(P.ja.meno)}</b><small class="mu">${esc(P.ja.rolaN)}</small></div><button class="ib" data-a="odhlasit" title="Odhlásiť sa" aria-label="Odhlásiť sa">${IKO.von}</button></div></aside>
@@ -56,11 +56,11 @@ function render() {
   let html; try { html = VIEWS[v].h(prm) } catch (e) { console.error(e); html = karta("Chyba pri zobrazení", `<p class="bad">${esc(e.message)}</p>`) }
   $("#obsah").innerHTML = html;
   $$(".na").forEach(a => { a.classList.toggle("on", a.dataset.v === v); a.toggleAttribute("aria-current", a.dataset.v === v) });
-  document.title = `${NAZVY[v]} · ${P.g.nazov} · FORMA Portál`;
+  document.title = `${NAZVY[v]} · ${P.g.nazov} · NEXUS Portál`;
   kostraHorna(); kresliGrafy(); VIEWS[v].po?.(prm);
   scrollTo(0, sc);
 }
-// neprihlásený → webstránka FORMA (úvod, prihlásenie, registrácia); prihlásený → sekcie portálu
+// neprihlásený → webstránka NEXUS (úvod, prihlásenie, registrácia); prihlásený → sekcie portálu
 addEventListener("hashchange", () => { if (!P.g) return obrazovkaPrihlasenia(); $(".shell")?.classList.remove("menu"); P.rec = null; render() });
 
 /* ---------- jedno spracovanie klikov pre celý portál ---------- */
@@ -108,7 +108,7 @@ async function start() {
 // po registrácii: potvrdenie platby a čo urobiť ako prvé
 function uvitanie() {
   const f = P.uvitanie; P.uvitanie = null; const d = $("#dlg");
-  d.innerHTML = `<div class="dlgf uvit"><div class="uvi">🎉</div><h2>Vitajte vo FORMA!</h2><p class="mu">Platba ${eur2(f.suma)} prebehla (${esc(f.platba)}) – faktúra ${esc(f.cislo)} je v Predplatnom.</p>
+  d.innerHTML = `<div class="dlgf uvit"><div class="uvi">🎉</div><h2>Vitajte v NEXUS!</h2><p class="mu">Platba ${eur2(f.suma)} prebehla (${esc(f.platba)}) – faktúra ${esc(f.cislo)} je v Predplatnom.</p>
    <div class="uvk"><button class="card" data-a="uvit" data-v="import"><b>📥 Nahrať starú databázu</b><span class="mu sm">Excel/CSV z doterajšieho systému</span></button><button class="card" data-a="uvit" data-v="oznamy"><b>📣 Napísať prvý oznam</b><span class="mu sm">Členovia ho uvidia v appke</span></button><button class="card" data-a="uvit" data-v="prehlad"><b>👀 Pozrieť portál</b><span class="mu sm">Začnem neskôr</span></button></div></div>`;
   d.showModal();
 }

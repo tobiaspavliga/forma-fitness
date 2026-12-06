@@ -1,5 +1,5 @@
 /* ============================================================
-   CENNÍK PREDPLATNÉHO FORMA – koľko platí fitko nám za portál + appku pre členov
+   CENNÍK PREDPLATNÉHO NEXUS – koľko platí fitko nám za portál + appku pre členov
    Rovnaký výpočet používa webstránka (kalkulačka) aj server (platba) – jeden súbor, žiadne rozdiely.
    Cena jedného fitka = základ + plocha s klesajúcou sadzbou:
      cena = 19 € + 2,6 × m²^0,62  → väčšie fitko je drahšie, ale lacnejšie na 1 m²

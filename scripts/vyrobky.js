@@ -7,7 +7,7 @@
    Spustenie: node scripts/vyrobky.js   (trvá desiatky minút – Open Food Facts dovolí ~10 hľadaní za minútu)
    ============================================================ */
 const fs = require("fs"), path = require("path");
-const UA = { "User-Agent": "FORMA-SOC/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
+const UA = { "User-Agent": "NEXUS-SOC/1.0 (student school project; https://github.com/tobiaspavliga/forma-fitness)" };
 const POLIA = "code,product_name,product_name_sk,product_name_cs,product_name_en,brands,quantity,serving_quantity,nutriments,image_front_small_url";
 // [dopyt, najviac výrobkov] – krajiny celé, kategórie len najobľúbenejšie (podľa počtu naskenovaní)
 const DOPYTY = [

@@ -1,5 +1,5 @@
 # ============================================================
-#  FORMA – automatická inštalácia na novom Windows PC
+#  NEXUS – automatická inštalácia na novom Windows PC
 #  Spustenie (PowerShell):
 #    irm https://raw.githubusercontent.com/tobiaspavliga/forma-fitness/main/scripts/setup.ps1 | iex
 #  1) nainštaluje Git, Node.js a VS Code (cez winget), ak chýbajú
@@ -7,7 +7,7 @@
 #  3) nainštaluje knižnice (npm install), otvorí VS Code a spustí appku v prehliadači
 # ============================================================
 $ErrorActionPreference = "Stop"
-Write-Host "`n=== FORMA – inštalácia ===`n" -ForegroundColor Cyan
+Write-Host "`n=== NEXUS – inštalácia ===`n" -ForegroundColor Cyan
 
 # obnoví PATH, aby boli hneď vidieť práve nainštalované programy
 function Update-Cesta { $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User") }

@@ -1,11 +1,11 @@
 /* ============================================================
    UKÁŽKA – M GYM Fitness Madaras (ukazka.html)
-   Neoficiálna ukážka, ako by FORMA vyzerala v konkrétnom fitku: rovnaká appka, ale
+   Neoficiálna ukážka, ako by NEXUS vyzerala v konkrétnom fitku: rovnaká appka, ale
    • vlastné úložisko (FORMA_KLUC) – nezmieša sa so skutočnými dátami appky
    • fitko, cenník, obsadenosť a Gym sociál beží priamo v prehliadači (bez servera):
      požiadavky na /api/app/* a /api/social vybaví táto „falošná“ sieť (fetch nižšie),
      sociál používa tú istú logiku ako server (src/social-jadro.js)
-   • AI fotka jedla, recepty a výrobky idú na skutočný server FORMA
+   • AI fotka jedla, recepty a výrobky idú na skutočný server NEXUS
    Ľudia, príspevky a čísla sú vymyslené (na prezentáciu). Profilovky = vlastné kreslené SVG,
    fotky posilňovne = Wikimedia Commons (voľné licencie, autori v Nastaveniach → O ukážke).
    Načíta sa hneď po config.js a social-jadro.js – pred všetkými ostatnými skriptami.
@@ -125,5 +125,5 @@ window.fetch = (u, o = {}) => {
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
-  return ukFetch(u, o); // AI fotka, recepty, výrobky → skutočný server FORMA
+  return ukFetch(u, o); // AI fotka, recepty, výrobky → skutočný server NEXUS
 };

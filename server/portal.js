@@ -133,7 +133,7 @@ function noveFitko(f, mail) {
   const g = {
     id: novyId(), nazov: txt(f.nazov, 60), mesto: txt(f.mesto, 60), adresa: "", ico: "", tel: "", email: mail,
     kapacita: Math.round(cislo(f.kapacita || 80, 5, 2000, "Kapacita")), kod: "FIT-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
-    app: !db().gyms.some(x => x.app), // prvé fitko je automaticky prepojené s appkou FORMA
+    app: !db().gyms.some(x => x.app), // prvé fitko je automaticky prepojené s appkou NEXUS
     vytvorene: iso(), demo: false, nast: NAST0(), plany: PLANY0(), cenyHist: [], kody: [],
     clenovia: [], tx: [], vstupy: [], stroje: [], servis: [], zam: [], smeny: [], vyplaty: [], lekcie: [], produkty: [],
     leady: [], kampane: [], log: [], rozpocet: { "Nájom": 2500, "Energie": 900, "Mzdy": 6000, "Servis strojov": 300, "Nákup tovaru": 600, "Marketing": 400, "Upratovanie": 500, "Poistenie": 120, "Účtovníctvo": 200, "Softvér": 49, "Vybavenie": 300, "Iné": 200 }
@@ -256,7 +256,7 @@ function dataPre(u, g) {
 /* ---------- živé udalosti (Server-Sent Events) – portál sa obnoví bez načítania stránky ---------- */
 const ODBER = new Map(); // id fitka → otvorené spojenia
 function vysielaj(g, ev) { for (const r of ODBER.get(g.id) || []) r.write(`data: ${JSON.stringify(ev)}\n\n`) }
-function zapis(g, u, a) { g.log.push({ t: Date.now(), u: u ? u.meno : "Appka FORMA", a }); if (g.log.length > 500) g.log.splice(0, g.log.length - 500) }
+function zapis(g, u, a) { g.log.push({ t: Date.now(), u: u ? u.meno : "Appka NEXUS", a }); if (g.log.length > 500) g.log.splice(0, g.log.length - 500) }
 
 /* ============================================================
    AKCIE PORTÁLU – POST /api/portal/akcia {a: "nazov", d: {...}}
@@ -443,7 +443,7 @@ const AKCIE = {
     S.nczd = r2(cislo(d.nczd, 0, 5000, "Nezdaniteľná časť")); g.nast.odpisRoky = Math.round(cislo(d.odpisRoky || 6, 1, 30, "Doba odpisovania"));
     return "Upravené sadzby odvodov a dane";
   } },
-  "fitko.app": { s: "nastavenia", f(g) { for (const x of db().gyms) x.app = x === g; return "Fitko prepojené s appkou FORMA" } },
+  "fitko.app": { s: "nastavenia", f(g) { for (const x of db().gyms) x.app = x === g; return "Fitko prepojené s appkou NEXUS" } },
   "fitko.demo": { s: "nastavenia", f(g) { require("./portal-demo").napln(g, H); return "Načítané ukážkové dáta (pôvodné záznamy nahradené)" } },
   "tim.pridat": { s: "nastavenia", f(g, d) {
     const e = email(d.email); if (db().users.some(u => u.email === e)) throw chyba("Používateľ s týmto e-mailom už existuje");
@@ -473,7 +473,7 @@ const EXPORT = {
 /* ---------- prepojenie s appkou: ktoré fitko appka používa ---------- */
 function appFitko(kod) {
   const G = db().gyms, g = (kod && G.find(g => g.kod === String(kod).toUpperCase())) || G.find(g => g.app);
-  if (!g) throw chyba("Fitko ešte nie je zaregistrované v portáli FORMA", 404); return g;
+  if (!g) throw chyba("Fitko ešte nie je zaregistrované v portáli NEXUS", 404); return g;
 }
 
 /* ============================================================

@@ -130,7 +130,7 @@ const sw=(k,on)=>`<button class="sw ${on?"on":""}" role="switch" aria-checked="$
    vidí majiteľ v portáli). Vstupy za hotovosť a jednorazové vstupy sa nerátajú. Farba karty plynule od
    zelenej (voľno) cez oranžovú po červenú (plno) – bez percent. Najlepší čas = hodina s najnižšou obvyklou
    obsadenosťou do konca dňa podľa priemeru z databázy (DB.hourly pre hodiny DB.hours). */
-// skutočné fitko z portálu FORMA (src/portal-link.js): on = prepojené, n = názov, prof = máme históriu vstupov pre graf
+// skutočné fitko z portálu NEXUS (src/portal-link.js): on = prepojené, n = názov, prof = máme históriu vstupov pre graf
 DB.fit={on:false,n:"",prof:false};
 const occP=()=>Math.min(1,DB.occ/DB.cap),occCol=(a=1)=>`hsl(${Math.round(130*(1-occP()))} 72% 46% / ${a})`;
 const occTxt=()=>{const p=occP();return p<.45?["Voľno","ideálny čas na tréning"]:p<.7?["Stredne plno",""]:["Plno","ak môžeš, príď radšej neskôr"]};
@@ -143,10 +143,10 @@ const occHTML=()=>{const[t,s]=occTxt(),h=new Date().getHours(),b=bestHour(),m=Ma
  ${DB.fit.prof?`<div class="occh" aria-hidden="true">${DB.hourly.map((v,i)=>`<i class="${+DB.hours[i]==h?"now":""} ${i==b?"best":""}" style="height:${Math.round(v/m*100)}%"></i>`).join("")}</div>
  <div class="occl">${DB.hours.map((x,i)=>+x==h?`<span class="now">teraz</span>`:`<span>${i%3==0&&Math.abs(+x-h)>1?x+":00":""}</span>`).join("")}</div>
  <div class="sm" style="margin-top:10px">${b>=0?`⭐ Najlepšie dnes: <b>${DB.hours[b]}:00 – ${+DB.hours[b]+1}:00</b> <span class="mu">· zvyčajne najmenej ľudí</span>`:`Dnes už je neskoro – zajtra býva najvoľnejšie o <b>${DB.hours[DB.hourly.indexOf(Math.min(...DB.hourly.filter(v=>v>0)))]}:00</b>.`}</div>`:`<div class="mu sm" style="margin-top:8px">Graf obvyklej obsadenosti sa ukáže, keď sa nazbierajú vstupy za pár týždňov.</div>`}`};
-// fitko ešte nie je prepojené s FORMA → žiadne vymyslené čísla, len vysvetlenie
+// fitko ešte nie je prepojené s NEXUS → žiadne vymyslené čísla, len vysvetlenie
 // ťuk na kartu = prehľad skutočných fitiek v okolí (src/fitka.js)
 const fitOff=()=>`<button class="card" data-a="go" data-v="fitka" data-i="" style="display:block;width:100%;text-align:left"><div class="row"><b>Tvoje fitko</b><span class="pill no">Nepripojené</span></div>
- <p class="mu sm" style="margin:8px 0 0;line-height:1.5">Tvoje fitko zatiaľ nie je pripojené k FORMA. Keď ho majiteľ zaregistruje v portáli FORMA, uvidíš tu svoju permanentku, kúpiš ju priamo v appke, vstúpiš cez turniket a uvidíš naživo, koľko ľudí práve cvičí.</p>
+ <p class="mu sm" style="margin:8px 0 0;line-height:1.5">Tvoje fitko zatiaľ nie je pripojené k NEXUS. Keď ho majiteľ zaregistruje v portáli NEXUS, uvidíš tu svoju permanentku, kúpiš ju priamo v appke, vstúpiš cez turniket a uvidíš naživo, koľko ľudí práve cvičí.</p>
  <div style="margin-top:10px;color:var(--ac);font-weight:600">Prezrieť si fitká ›</div></button>`;
 const restHTML=()=>R.on?`<div class="timer">${fmt(R.t)}</div><div class="bar"><b style="width:${Math.max(0,Math.min(100,(150-HR.v)/(150-R.thr)*100))}%"></b></div><div class="mu sm" style="margin:8px 0">Oddych, kým tep klesne pod ${R.thr} BPM (teraz ${Math.round(HR.v)}) alebo uplynie ${R.max} s.</div><button class="btn g" data-a="skip">Preskočiť</button>`:`<div class="mu sm">Po zapísaní série sa spustí smart oddych podľa tepu z hodiniek.</div>`;
 const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="set" style="grid-template-columns:1fr auto"><span>${p[0]}<span class="mu sm"> · +${p[2]} dní</span></span><button class="btn" data-a="plan" data-i="${i}">${String(p[1]).replace(".",",")} €</button></div>`).join("")}<div class="mu sm" style="margin-top:8px">Platba: ${payLabel()} · <button class="lnk2" data-a="go" data-v="cards" data-i="">zmeniť</button></div></div>`;

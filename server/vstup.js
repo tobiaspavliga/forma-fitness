@@ -64,7 +64,7 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
   const qrFitka = (g, t, w = okno()) => `FT1:${g.kod}:${t.id}:${w}:${podpis(t.kluc, `T.${g.kod}.${t.id}.${w}`)}`;
   function turniketZQR(g, text) {
     const m = String(text).trim().match(/^FT1:([A-Z0-9-]+):([\w-]+):(\d+):([\w-]{16})$/);
-    if (!m) throw chyba("Toto nie je QR kód vstupu FORMA", 400);
+    if (!m) throw chyba("Toto nie je QR kód vstupu NEXUS", 400);
     if (m[1] !== g.kod) throw chyba("QR kód patrí inému fitku", 403);
     const t = zoznamy(g).turnikety.find(t => t.id === m[2]), w = +m[3];
     if (!t) throw chyba("Turniket už neexistuje", 404);
@@ -153,7 +153,7 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
       const { g, t } = zariadenie(req), b = await citaj(req, 2e3);
       try {
         const c = clenZQR(zoznamy(g), b.kod);
-        if (!c) throw chyba("Neznámy kód – ukáž QR z appky FORMA", 400);
+        if (!c) throw chyba("Neznámy kód – ukáž QR z appky NEXUS", 400);
         const r = vpusti(g, c, null, "QR na turnikete");
         return json(res, 200, { otvor: true, text: "Vitaj, " + c.meno.split(" ")[0] + "!", obsadenost: r.obsadenost }), true;
       } catch (e) { return json(res, 200, { otvor: false, text: e.message }), true } // turniket ukáže dôvod, ostane zatvorený

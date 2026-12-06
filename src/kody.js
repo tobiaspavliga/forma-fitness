@@ -61,7 +61,7 @@ Object.assign(VIEWS,{
   <div class="mu sm" id="kodm" style="text-align:center;margin:10px 0">${cam?"Namier kameru na čiarový kód na obale.":p=="r"?"Napíš číslo pod čiarovým kódom.":"Tento prehliadač nevie čítať kód z kamery – napíš číslo pod čiarovým kódom."}</div>
   <div class="card"><div class="row" style="gap:6px"><input id="kodq" inputmode="numeric" placeholder="Číslo pod kódom, napr. 90453922" aria-label="Číslo čiarového kódu"><button class="btn" data-a="kodok">Hľadať</button></div></div>
   <p class="mu sm" style="text-align:center">Hľadá v našich produktoch, v produktoch od komunity a v databáze Open Food Facts.</p>`}},
- kodnew:c=>{const n=NP2||{kod:c};return{t:"Nový produkt",h:`<div class="card warn">Produkt s kódom <b>${esc(c)}</b> sme nenašli. Pridaj ho – uvidia ho všetci používatelia FORMA.</div>
+ kodnew:c=>{const n=NP2||{kod:c};return{t:"Nový produkt",h:`<div class="card warn">Produkt s kódom <b>${esc(c)}</b> sme nenašli. Pridaj ho – uvidia ho všetci používatelia NEXUS.</div>
   <div class="lab">Fotka obalu</div><button class="kodph" data-a="kodfoto" aria-label="Odfotiť produkt">${n.img?`<img src="${n.img}" alt="">`:`${CAM}<span>Odfotiť produkt</span>`}</button>
   <div class="lab">Názov</div><input id="pn2" value="${esc(n.n||"")}" placeholder="napr. Proteínová tyčinka Lieskový orech" maxlength="80">
   <div class="lab">Hodnoty na 100 g / ml (z etikety)</div><div class="grp">${NUT.map(([k,l,u])=>`<label class="rw ${k=="su"?"sub":""}"><span>${l}</span><span class="row" style="gap:6px"><input id="pv${k}" inputmode="decimal" value="${esc(n[k]??"")}" style="width:88px;text-align:right" aria-label="${l}"><span class="mu sm" style="width:28px">${u}</span></span></label>`).join("")}

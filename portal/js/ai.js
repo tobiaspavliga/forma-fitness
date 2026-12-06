@@ -12,8 +12,8 @@ const AI_TIPY = ["Aká cena permanentky je pre mňa najvýhodnejšia?", "Koľko 
 const aiText = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
 function aiKresli() {
   const p = $("#aip"); if (!p || p.hidden) return;
-  if (!AIS.msgs.length) AIS.msgs.push({ r: "a", t: `Dobrý deň${P.ja ? ", " + P.ja.meno.split(" ")[0] : ""}! Som FORMA Asistent. Poradím vám s ovládaním portálu, s cenami aj s dátami vášho fitka – a veľa vecí rovno urobím. Na čo sa chcete opýtať?`, akcie: [] });
-  p.innerHTML = `<div class="aih"><span class="ii">${IKO.ai}</span><div><b>FORMA Asistent</b><small class="mu">${AIS.demo ? "režim bez AI kľúča – odpovedám z návodu a vašich dát" : "AI pomocník portálu"}</small></div><button class="x" data-a="aiZavri" aria-label="Zavrieť asistenta">✕</button></div>
+  if (!AIS.msgs.length) AIS.msgs.push({ r: "a", t: `Dobrý deň${P.ja ? ", " + P.ja.meno.split(" ")[0] : ""}! Som NEXUS Asistent. Poradím vám s ovládaním portálu, s cenami aj s dátami vášho fitka – a veľa vecí rovno urobím. Na čo sa chcete opýtať?`, akcie: [] });
+  p.innerHTML = `<div class="aih"><span class="ii">${IKO.ai}</span><div><b>NEXUS Asistent</b><small class="mu">${AIS.demo ? "režim bez AI kľúča – odpovedám z návodu a vašich dát" : "AI pomocník portálu"}</small></div><button class="x" data-a="aiZavri" aria-label="Zavrieť asistenta">✕</button></div>
    <div class="aim2" id="aiM">${AIS.msgs.map((m, i) => `<div class="aim ${m.r}">${aiText(m.t)}${(m.akcie || []).length ? `<div class="aiak">${m.akcie.map((a, j) => `<button class="btn ${j ? "g" : ""} sm2" data-a="aiAkcia" data-i="${i}" data-j="${j}">${esc(a.popis || (a.typ === "cena" ? "Otvoriť cenového poradcu" : a.typ === "oznam" ? "Vytvoriť oznam" : "Otvoriť"))}</button>`).join("")}</div>` : ""}</div>`).join("")}
     ${AIS.busy ? '<div class="aim a"><span class="typ"><i></i><i></i><i></i></span></div>' : ""}</div>
    ${AIS.msgs.length < 2 ? `<div class="aitip">${AI_TIPY.map(t => `<button data-a="aiTip">${esc(t)}</button>`).join("")}</div>` : ""}
@@ -84,7 +84,7 @@ function cenovyPoradca() {
 AKC.cenyPouzi = async () => {
   const Z = (P.cenaVysl?.ceny || []).filter(c => c.nova !== c.teraz && P.pl.get(c.planId));
   if (!Z.length) return toast("Ceny sú už nastavené optimálne", "ok");
-  if (!await potvrd(`Zmeniť ceny ${Z.length} permanentiek? Nové ceny sa hneď ukážu v appke FORMA.`, "Zmeniť ceny")) return;
+  if (!await potvrd(`Zmeniť ceny ${Z.length} permanentiek? Nové ceny sa hneď ukážu v appke NEXUS.`, "Zmeniť ceny")) return;
   try { for (const c of Z) { const p = P.pl.get(c.planId); await api("/api/portal/akcia", { a: "plan.ulozit", d: { ...p, cena: c.nova } }) } $("#dlg").close(); await nacitaj(); render(); toast(`Nové ceny nastavené (${Z.length}) – už sú aj v appke`, "ok") }
   catch (e) { toast(e.message, "bad") }
 };

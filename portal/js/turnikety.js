@@ -28,7 +28,7 @@ VIEWS.turnikety = {
     const g = P.g, T = g.turnikety || [], N = g.nfc || [], nast = smie("nastavenia");
     if (prm?.startsWith("qr.")) { // režim tabletu pri pulte
       const t = T.find(t => t.id === prm.slice(3));
-      return `<div class="tabqr"><h1>${esc(g.nazov)}</h1><p>Naskenuj appkou FORMA – <b>📷 QR pri vstupe</b></p><div id="tqr">${t ? "Načítavam…" : "Turniket neexistuje"}</div><p class="mu" id="tqrt">${t ? esc(t.n) + " · kód sa mení každých 30 sekúnd" : ""}</p><button class="btn g" data-go="turnikety">Zavrieť</button></div>`;
+      return `<div class="tabqr"><h1>${esc(g.nazov)}</h1><p>Naskenuj appkou NEXUS – <b>📷 QR pri vstupe</b></p><div id="tqr">${t ? "Načítavam…" : "Turniket neexistuje"}</div><p class="mu" id="tqrt">${t ? esc(t.n) + " · kód sa mení každých 30 sekúnd" : ""}</p><button class="btn g" data-go="turnikety">Zavrieť</button></div>`;
     }
     const tn = id => T.find(t => t.id === id)?.n || "–";
     return hlava("Turnikety a vstup", "Vstup cez QR kód a NFC – telefón člena sa preukáže podpísaným kódom, server overí permanentku a pošle turniketu príkaz „otvor“.",
@@ -45,7 +45,7 @@ VIEWS.turnikety = {
           <td>${n.typ === "424" ? '<span class="pill ok">NTAG 424 DNA</span>' : '<span class="pill wa">obyčajná</span>'}</td><td>${esc(tn(n.turniket))}</td>
           <td>${kedy(n.posl)}${n.ctr != null ? ` <small class="mu">· ${n.ctr}. priloženie</small>` : ""}</td>
           <td class="r nw">${nast ? tlac("Ako nahrať", "nfcNavod", { id: n.id, cls: "g sm2" }) + tlac("Upraviť", "nfcUpr", { id: n.id, cls: "g sm2" }) : ""}</td></tr>`),
-        { prazdne: "Zatiaľ žiadna NFC nálepka." }), { sub: "Nálepka obsahuje odkaz na appku FORMA. Obyčajnú nálepku (NTAG213) sa dá skopírovať – na turniket použi NTAG 424 DNA." });
+        { prazdne: "Zatiaľ žiadna NFC nálepka." }), { sub: "Nálepka obsahuje odkaz na appku NEXUS. Obyčajnú nálepku (NTAG213) sa dá skopírovať – na turniket použi NTAG 424 DNA." });
   },
   po(prm) {
     clearInterval(P.tqr);
@@ -69,7 +69,7 @@ Object.assign(AKC, {
   turOtvor: async el => { if (await akcia("turniket.otvorit", { id: el.dataset.id })) render() },
   turTlac: el => { const t = P.g.turnikety.find(t => t.id === el.dataset.id), w = open("", "_blank");
     if (!w) return toast("Prehliadač zablokoval nové okno", "bad");
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>QR vstup</title><body style="font-family:system-ui;text-align:center;padding:40px"><h1>${esc(P.g.nazov)}</h1><p style="font-size:22px">Vstup: naskenuj appkou <b>FORMA</b> → 📷 QR pri vstupe</p>${qrSvg(t.qrTlac, 420)}<p>${esc(t.n)}</p><script>print()<\/script>`); w.document.close() },
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>QR vstup</title><body style="font-family:system-ui;text-align:center;padding:40px"><h1>${esc(P.g.nazov)}</h1><p style="font-size:22px">Vstup: naskenuj appkou <b>NEXUS</b> → 📷 QR pri vstupe</p>${qrSvg(t.qrTlac, 420)}<p>${esc(t.n)}</p><script>print()<\/script>`); w.document.close() },
   turKluc: el => { const t = P.g.turnikety.find(t => t.id === el.dataset.id), srv = location.origin;
     info("Ovládač turniketu – " + t.n, `<p>Tieto údaje nahraj do ovládača (súbor <code>hardware/turniket-esp32/turniket-esp32.ino</code>):</p>
       <pre class="kod" style="white-space:pre-wrap;user-select:all">SERVER = "${esc(srv)}"\nKLUC   = "${esc(t.kluc)}"</pre>
@@ -91,6 +91,6 @@ Object.assign(AKC, {
           <li>Zapíš na nálepku odkaz (NDEF – URL):<pre class="kod" style="white-space:pre-wrap;user-select:all">${esc(u)}</pre></li>
           <li>Zapni <b>SDM / SUN</b> (Secure Dynamic Messaging): zrkadlenie <b>zašifrovaných PICC dát</b> (UID + počítadlo) na miesto 32 núl za <code>e=</code> a <b>SDM MAC</b> na miesto 16 núl za <code>c=</code> (MAC zo začiatku po c=, teda prázdny vstup – SDMMACInputOffset = SDMMACOffset).</li>
           <li>Ako kľúč pre SDM Meta Read aj SDM File Read zvoľ <b>kľúč č. 1</b> a nastav ho na:<pre class="kod" style="user-select:all">${esc(n.kluc)}</pre>Hlavný kľúč č. 0 zmeň na vlastný tajný – inak by nálepku mohol ktokoľvek prepísať.</li>
-          <li>Prilož telefón s appkou FORMA – v portáli uvidíš „1. priloženie“. Nálepka sa tým naučí aj svoje UID.</li></ol>`
+          <li>Prilož telefón s appkou NEXUS – v portáli uvidíš „1. priloženie“. Nálepka sa tým naučí aj svoje UID.</li></ol>`
       : `<ol><li>V appke <b>NXP TagWriter</b> (alebo inej) zapíš na nálepku odkaz (NDEF – URL):<pre class="kod" style="white-space:pre-wrap;user-select:all">${esc(u)}</pre></li><li>Nálepku zamkni proti prepisu (Lock).</li></ol><p class="bad sm">Obyčajná nálepka má stále rovnaký odkaz – kto si ho skopíruje, môže ho použiť znova. Turniket pustí len člena s platnou permanentkou a podpisom z appky, ale na bezpečný vstup použi NTAG 424 DNA.</p>`) }
 });

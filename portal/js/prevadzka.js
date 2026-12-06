@@ -1,5 +1,5 @@
 /* ============================================================
-   PREVÁDZKA: Prehľad (s FORMA Asistentom), Recepcia (turniket naživo),
+   PREVÁDZKA: Prehľad (s NEXUS Asistentom), Recepcia (turniket naživo),
    Rozvrh lekcií, Stroje a vybavenie, Bar a shop
    ============================================================ */
 
@@ -11,7 +11,7 @@ function typDoTeraz() { const h = new Date().getHours(), m = new Date().getMinut
 const dalsiServis = s => plusDni(s.servis, s.interval);
 const naSmene = (t = new Date()) => { const d = (t.getDay() + 6) % 7, hh = t.toTimeString().slice(0, 5); return (P.g.smeny || []).filter(s => s.den === d && s.od <= hh && s.do > hh).map(s => P.zm.get(s.z)).filter(Boolean) };
 
-/* ---------- FORMA Asistent: odporúčania vypočítané z dát fitka ---------- */
+/* ---------- NEXUS Asistent: odporúčania vypočítané z dát fitka ---------- */
 function asistent() {
   const g = P.g, a = g.agg, L = [];
   if (g.clenovia) {
@@ -37,7 +37,7 @@ function asistent() {
     const m = P.dnes.slice(0, 7), over = Object.entries(g.rozpocet).filter(([k, v]) => v && (mes(m).kat[k] || 0) > v && k !== "Mzdy");
     if (over.length) L.push({ w: 7, ic: "rozpocet", t: "Prekročený rozpočet", d: over.map(([k, v]) => `${k}: ${eur(mes(m).kat[k])} z ${eur(v)}`).join(", "), go: "rozpocet", btn: "Rozpočet" });
     const [m0, m1] = mesiace(2), app = x => { const k = mes(x).kanal; return sum(Object.values(k)) ? (k.app || 0) / sum(Object.values(k)) * 100 : 0 };
-    if (app(m1) || app(m0)) L.push({ w: 4, ic: "app", t: `Appka FORMA: ${pct(app(m1))} predajov permanentiek`, d: `Minulý mesiac ${pct(app(m0))}. Každý nákup v appke sa sem zapíše okamžite – bez recepcie a hotovosti.`, go: "financie", btn: "Financie" });
+    if (app(m1) || app(m0)) L.push({ w: 4, ic: "app", t: `Appka NEXUS: ${pct(app(m1))} predajov permanentiek`, d: `Minulý mesiac ${pct(app(m0))}. Každý nákup v appke sa sem zapíše okamžite – bez recepcie a hotovosti.`, go: "financie", btn: "Financie" });
     const { nakl, bz } = bodZvratu();
     if (nakl && bz) { L.push({ w: bz > P.aktivni ? 9 : 3, ic: "financie", t: `Bod zvratu: ${cis(bz)} členov`, d: bz > P.aktivni ? `Máte ${cis(P.aktivni)} aktívnych – chýba ${cis(bz - P.aktivni)} na pokrytie nákladov z permanentiek.` : `Máte ${cis(P.aktivni)} aktívnych – rezerva ${cis(P.aktivni - bz)} členov nad nákladmi.`, go: "rozpocet", btn: "Rozpočet" }) }
   }
@@ -82,13 +82,13 @@ VIEWS.prehlad = {
       + zaciatok() + `<div class="kpis">${k}</div>`
       + `<div class="g21">${karta("Obsadenosť počas dňa", gObs, { sub: "Koľko ľudí bolo vo fitku v každú hodinu – dnes oproti priemeru rovnakého dňa za posledné 2 mesiace." })}
          ${karta(`<span class="dot ${P.zivo ? "on" : ""}"></span>Živé dianie`, D.length ? `<ul class="feed">${D.map(x => `<li class="${x.nove ? "nove" : ""}"><span>${x.ic}</span><div>${esc(x.text)}<small class="mu">${casPred(x.t)}</small></div></li>`).join("")}</ul>` : prazdne("Zatiaľ ticho. Nákupy z appky a príchody sa tu ukážu okamžite.", "📡"), { sub: "Nákupy permanentiek v appke a pípnutia turniketu – bez obnovenia stránky." })}</div>`
-      + karta(`${IKO.ziarovka} FORMA Asistent`, asistentHTML(), { sub: "Odporúčania vypočítané z vašich dát – čo urobiť dnes, aby fitko zarábalo viac." , cls: "asist" });
+      + karta(`${IKO.ziarovka} NEXUS Asistent`, asistentHTML(), { sub: "Odporúčania vypočítané z vašich dát – čo urobiť dnes, aby fitko zarábalo viac." , cls: "asist" });
     if (g.tx) {
       const dni = Array.from({ length: 30 }, (_, i) => plusDni(P.dnes, i - 29)), dp = d => mes(d.slice(0, 7)).dniP[d] || 0;
       const kan0 = {}; // predaj permanentiek členom za 30 dní podľa kanála
       for (const t of g.tx) if (t.kat === "Permanentky" && t.clen && t.d >= dni[0]) kan0[t.kanal] = (kan0[t.kanal] || 0) + t.suma;
       html += `<div class="g21">${karta("Príjmy za posledných 30 dní", graf({ typ: "stlpce", h: 220, labels: dni.map(d => +d.slice(8) + "."), tips: dni.map(d => `${DN[wd(d)]} ${dmy(d)}`), series: [{ n: "Príjmy", c: "var(--ac)", v: dni.map(dp) }], hl: 29, fmt: { os: kratko, tt: eur } }))}
-        ${karta("Predaj permanentiek podľa kanála", donut([["app", "Appka FORMA", "var(--ac)"], ["recepcia", "Recepcia", "var(--s2)"], ["web", "Web", "var(--s1)"]].map(([k, n, c]) => ({ n, c, v: kan0[k] || 0 })), { stred: pct(sum(Object.values(kan0)) ? (kan0.app || 0) / sum(Object.values(kan0)) * 100 : 0), sub: "cez appku" }), { sub: "Posledných 30 dní" })}</div>`;
+        ${karta("Predaj permanentiek podľa kanála", donut([["app", "Appka NEXUS", "var(--ac)"], ["recepcia", "Recepcia", "var(--s2)"], ["web", "Web", "var(--s1)"]].map(([k, n, c]) => ({ n, c, v: kan0[k] || 0 })), { stred: pct(sum(Object.values(kan0)) ? (kan0.app || 0) / sum(Object.values(kan0)) * 100 : 0), sub: "cez appku" }), { sub: "Posledných 30 dní" })}</div>`;
     }
     return html;
   }
@@ -116,7 +116,7 @@ VIEWS.recepcia = {
     const gPred = graf({ typ: "stlpce", stack: true, h: 200, labels: hod.map(x => x + ""), tips: hod.map(x => `${x}:00 – ${x + 1}:00`), aria: "Obsadenosť a predpoveď",
       series: [{ n: "Skutočnosť", c: "var(--ac)", v: hod.map(x => x <= h ? a.hodDnes[x] : 0) }, { n: "Predpoveď", c: "color-mix(in srgb,var(--ac) 35%,transparent)", v: hod.map(x => x > h ? a.hodTyp[x] : 0) }], fmt: { tt: v => `${cis1(v)} ľudí` } });
     const vn = a.vnutri.slice().sort((x, y) => y.i - x.i).map(v => ({ v, c: P.cl.get(v.c) })).filter(x => x.c);
-    return hlava("Recepcia · turniket", "Pípnutie kódu z appky FORMA alebo vyhľadanie člena. Neplatná permanentka turniket neotvorí.")
+    return hlava("Recepcia · turniket", "Pípnutie kódu z appky NEXUS alebo vyhľadanie člena. Neplatná permanentka turniket neotvorí.")
       + `<div class="g21"><section class="card"><div class="ch"><h3>Vstup do fitka</h3></div>
           <div class="scanin"><input id="rk" placeholder="Kód z appky (FRM-…) alebo meno člena" autocomplete="off" value="${esc(P.recQ || "")}" aria-label="Kód alebo meno člena"><button class="btn" data-a="pipni">Pípnuť vstup</button></div>
           <div id="rkL" class="sug"></div>${vys}</section>
@@ -157,7 +157,7 @@ VIEWS.rozvrh = {
     const top = L.slice().sort((a, b) => b.prihl / b.kap - a.prihl / a.kap)[0], tr = {};
     L.forEach(l => { if (l.z) tr[l.z] = (tr[l.z] || 0) + 1 });
     const tt = Object.entries(tr).sort((a, b) => b[1] - a[1])[0], dnes = wd(P.dnes);
-    return hlava("Rozvrh skupinových lekcií", "Týždenný rozvrh – cvičenci sa prihlasujú v appke FORMA.", tlac("Nová lekcia", "lekcia", { ic: "plus" }))
+    return hlava("Rozvrh skupinových lekcií", "Týždenný rozvrh – cvičenci sa prihlasujú v appke NEXUS.", tlac("Nová lekcia", "lekcia", { ic: "plus" }))
       + `<div class="kpis">${kpi("Lekcií týždenne", cis(L.length))}${kpi("Priemerná obsadenosť", pct(ob), "", { extra: bar(ob) })}${kpi("Najobľúbenejšia", top ? esc(top.n) : "–", top ? `${DNI[top.den]} ${top.cas} · ${top.prihl}/${top.kap}` : "")}${kpi("Najviac lekcií vedie", tt ? esc(P.zm.get(tt[0])?.meno || "–") : "–", tt ? `${tt[1]} lekcií týždenne` : "")}</div>`
       + `<div class="tyzden">${DNI.map((d, i) => `<div class="den ${i === dnes ? "dnes" : ""}"><h4>${d}${i === dnes ? ' <span class="pill in">dnes</span>' : ""}</h4>${L.filter(l => l.den === i).sort((a, b) => a.cas.localeCompare(b.cas)).map(l => { const p = l.prihl / l.kap * 100; return `<button class="lek" data-a="lekcia" data-id="${l.id}"><span class="lc">${l.cas} · ${l.min} min</span><b>${esc(l.n)}</b><span class="mu sm">${esc(P.zm.get(l.z)?.meno || "bez trénera")} · ${esc(l.sala)}</span>${bar(p, p >= 90 ? "wa" : "")}<span class="sm">${l.prihl}/${l.kap} prihlásených</span></button>` }).join("") || '<p class="mu sm">Bez lekcií</p>'}</div>`).join("")}</div>`;
   }

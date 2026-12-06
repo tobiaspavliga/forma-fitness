@@ -44,7 +44,7 @@ Object.assign(VIEWS,{
  /* prehľad receptov komunity */
  recepty:()=>{if(!RC.st)recLoad();
   return{t:"Recepty",r:`<button class="btn" data-a="recNew">＋ Nový</button>`,h:`<input id="rcq" value="${esc(RC.q)}" placeholder="Hľadať recept alebo surovinu (napr. losos, tvaroh)…" style="margin-bottom:10px">
-   <div class="mu sm" style="margin:0 4px 8px">Najlepšie hodnotené sú hore. Recepty pridávajú používatelia FORMA.</div>
+   <div class="mu sm" style="margin:0 4px 8px">Najlepšie hodnotené sú hore. Recepty pridávajú používatelia NEXUS.</div>
    <div id="rcl">${recList(RC.q)}</div>${RC.st=="off"&&DB.recC.length?'<p class="mu sm snote">Offline – zobrazujem naposledy stiahnuté recepty.</p>':""}`}},
  /* detail receptu */
  recdet:id=>{const r=recF(id);if(!r)return{t:"Recept",h:'<div class="card mu">Recept sa nenašiel.</div>'};

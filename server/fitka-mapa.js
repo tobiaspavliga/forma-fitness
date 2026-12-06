@@ -21,7 +21,7 @@ function data() {
   C = x; MT = mt; return C;
 }
 const najdi = id => data().FITKA.find(f => f.id === id);
-// zoznam pre mapu (verejný – sú to verejné údaje o fitkách); obsadené = už má účet vo FORMA
+// zoznam pre mapu (verejný – sú to verejné údaje o fitkách); obsadené = už má účet v NEXUS
 function zoznam(gyms) {
   const D = data(), obs = new Set(gyms.map(g => g.fitId).filter(Boolean));
   return { overene: D.OVERENE, zdroj: "Údaje fitiek: oficiálne stránky fitiek a Google Mapy (src/fitka.js). Poloha: © prispievatelia OpenStreetMap.",

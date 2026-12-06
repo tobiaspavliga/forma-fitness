@@ -1,9 +1,9 @@
 /* ============================================================
-   npm run apk – jedným príkazom vytvorí nový FORMA.apk
+   npm run apk – jedným príkazom vytvorí nový NEXUS.apk
    1) skopíruje web (index.html + src/) do www/
    2) cap sync android – prenesie web do Android projektu
    3) Gradle zostaví APK (debug – dá sa nainštalovať priamo)
-   4) skopíruje ho do koreňa projektu ako FORMA.apk
+   4) skopíruje ho do koreňa projektu ako NEXUS.apk
    ============================================================ */
 const { execSync } = require("child_process");
 const fs = require("fs"), path = require("path");
@@ -29,5 +29,5 @@ const win = process.platform === "win32";
 run(`${win ? ".\\gradlew.bat" : "./gradlew"} assembleDebug --console=plain -q`, path.join(ROOT, "android"), env);
 
 const out = path.join(ROOT, "android/app/build/outputs/apk/debug/app-debug.apk");
-fs.copyFileSync(out, path.join(ROOT, "FORMA.apk"));
-console.log("\n✓ Hotovo → FORMA.apk (pošli ho do telefónu a nainštaluj)");
+fs.copyFileSync(out, path.join(ROOT, "NEXUS.apk"));
+console.log("\n✓ Hotovo → NEXUS.apk (pošli ho do telefónu a nainštaluj)");

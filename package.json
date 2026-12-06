@@ -1,7 +1,7 @@
 {
   "name": "forma-fitness",
   "version": "1.0.0",
-  "description": "FORMA – fitness platforma pre SOČ (mobilná appka cvičenca + portál majiteľa fitka)",
+  "description": "NEXUS – fitness platforma pre SOČ (mobilná appka cvičenca + portál majiteľa fitka)",
   "private": true,
   "scripts": {
     "start": "node server/server.js",

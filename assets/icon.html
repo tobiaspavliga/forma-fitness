@@ -1,16 +1,17 @@
 <!doctype html>
-<!-- Zdroj ikony appky FORMA (vlastná grafika). Prevod na PNG 1024×1024:
-     headless prehliadač → assets/icon.png, potom: npx @capacitor/assets generate -->
+<!-- Zdroj ikony appky NEXUS (vlastná grafika). PNG pre web, Android aj iOS vyrobí:
+     node scripts/ikona.js  (treba: npm i --no-save sharp) -->
 <meta charset="utf-8">
 <style>html,body{margin:0;width:1024px;height:1024px;overflow:hidden}</style>
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs><radialGradient id="g" cx="75%" cy="10%" r="95%"><stop offset="0" stop-color="#0b5961"/><stop offset=".55" stop-color="#05262a"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
   <rect width="1024" height="1024" fill="url(#g)"/>
-  <!-- písmeno F zložené z „činkových“ tvarov -->
+  <!-- písmeno N z rovnakých zaoblených „činkových“ tvarov ako pôvodné F -->
   <g fill="#ffffff">
-    <rect x="330" y="250" width="110" height="524" rx="30"/>
-    <rect x="330" y="250" width="370" height="110" rx="30"/>
-    <rect x="330" y="470" width="290" height="100" rx="30"/>
+    <rect x="230" y="250" width="110" height="524" rx="30"/>
+    <rect x="550" y="250" width="110" height="524" rx="30"/>
+    <path d="M262 250 H322 Q340 250 350 266 L650 758 Q640 774 628 774 H568 Q550 774 540 758 L240 266 Q250 250 262 250 Z"/>
   </g>
-  <circle cx="690" cy="720" r="58" fill="#0799a5"/>
+  <!-- bodka za názvom (NEXUS.) v akcentovej farbe -->
+  <circle cx="752" cy="716" r="58" fill="#0799a5"/>
 </svg>

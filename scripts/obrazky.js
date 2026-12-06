@@ -24,7 +24,7 @@ const files = all.filter(t => t.startsWith("File:"));     // konkrétne fotky z 
     let d;
     for (let pokus = 1; !d; pokus++) { // pri odmietnutí (priveľa požiadaviek) počkáme a skúsime znova
       await new Promise(ok => setTimeout(ok, pokus * 3000));
-      const r = await fetch(url, { headers: { "User-Agent": "FORMA-skolsky-projekt/1.0" } });
+      const r = await fetch(url, { headers: { "User-Agent": "NEXUS-skolsky-projekt/1.0" } });
       if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Wikipédia neodpovedá: " + r.status);
     }
     // Wikipédia môže názov upraviť (normalized) alebo presmerovať (redirects) – spätne nájdeme pôvodný názov
@@ -35,7 +35,7 @@ const files = all.filter(t => t.startsWith("File:"));     // konkrétne fotky z 
   for (let i = 0; i < files.length; i += 50) {
     const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=240&titles=" + encodeURIComponent(files.slice(i, i + 50).join("|"));
     let d; for (let pokus = 1; !d; pokus++) { await new Promise(ok => setTimeout(ok, pokus * 3000));
-      const r = await fetch(url, { headers: { "User-Agent": "FORMA-skolsky-projekt/1.0" } }); if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Commons neodpovedá: " + r.status); }
+      const r = await fetch(url, { headers: { "User-Agent": "NEXUS-skolsky-projekt/1.0" } }); if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Commons neodpovedá: " + r.status); }
     const back = {}; for (const x of d.query.normalized || []) back[x.to] = x.from;
     for (const p of d.query.pages) if (p.imageinfo) out[back[p.title] || p.title] = p.imageinfo[0].thumburl;
   }
@@ -46,7 +46,7 @@ const files = all.filter(t => t.startsWith("File:"));     // konkrétne fotky z 
   for (let i = 0; i < subory.length; i += 50) {
     const url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=320&titles=" + encodeURIComponent(subory.slice(i, i + 50).join("|"));
     let d; for (let pokus = 1; !d; pokus++) { await new Promise(ok => setTimeout(ok, pokus * 2000));
-      const r = await fetch(url, { headers: { "User-Agent": "FORMA-skolsky-projekt/1.0" } }); if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Commons neodpovedá: " + r.status); }
+      const r = await fetch(url, { headers: { "User-Agent": "NEXUS-skolsky-projekt/1.0" } }); if (r.ok) d = await r.json(); else if (pokus >= 5) throw new Error("Commons neodpovedá: " + r.status); }
     const back = {}; for (const x of d.query.normalized || []) back[x.to] = x.from;
     for (const p of d.query.pages) if (p.imageinfo) vyb[back[p.title] || p.title] = p.imageinfo[0].thumburl;
   }

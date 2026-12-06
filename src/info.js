@@ -13,18 +13,18 @@ Object.assign(VIEWS,{
    "Našiel si chybu alebo máš nápad? Napíš nám na GitHube projektu – každé hlásenie si prečítame a odpovieme tam.",
    `<button class="btn big" style="width:100%" data-a="ext" data-i="${PODPORA}">Nahlásiť problém / nápad</button>`)+
   isec("Časté otázky",
-   "<b>AI fotka jedla nefunguje.</b> Potrebuje internet a server FORMA. Ak AI práve neodpovedá (bezplatné modely bývajú preťažené), skús to o chvíľu znova alebo jedlo vyhľadaj ručne.",
+   "<b>AI fotka jedla nefunguje.</b> Potrebuje internet a server NEXUS. Ak AI práve neodpovedá (bezplatné modely bývajú preťažené), skús to o chvíľu znova alebo jedlo vyhľadaj ručne.",
    "<b>Nevidím svoje dáta na inom telefóne.</b> Tréningy a strava sú zatiaľ uložené v tomto telefóne. Prihlásenie zatiaľ zdieľa meno, profilovku a Gym sociál.",
    "<b>Turniket ma nepustí.</b> Skontroluj, či máš platnú permanentku (Domov → Permanentka). Po kúpe stačí znova ťuknúť na Vstúpiť (NFC).",
    "<b>Ako zmažem účet?</b> Nastavenia → Účet → Zmazať účet. Zmaže sa účet aj profilovka.")}),
- podmienky:()=>({t:"Podmienky používania",h:isec("FORMA",
-   "FORMA je študentský projekt (SOČ) – aplikácia pre cvičencov a majiteľov fitiek. Používaním appky súhlasíš s týmito podmienkami.")+
+ podmienky:()=>({t:"Podmienky používania",h:isec("NEXUS",
+   "NEXUS je študentský projekt (SOČ) – aplikácia pre cvičencov a majiteľov fitiek. Používaním appky súhlasíš s týmito podmienkami.")+
   isec("Zdravie",
    "Tréningové plány, kalórie, makrá, odhady AI a odporúčania o kofeíne či suplementoch sú orientačné. Nenahrádzajú lekára, trénera ani výživového poradcu. Pri zdravotných problémoch sa najprv poraď s lekárom.",
    "Hodnoty potravín sú orientačné (vlastné tabuľky, Open Food Facts). Pri konkrétnom výrobku platí etiketa.")+
   isec("Účet a správanie",
    "Za svoj účet a heslo zodpovedáš ty. V Gym sociáli a v receptoch nezverejňuj nič urážlivé, nezákonné ani cudzie fotky bez súhlasu – takýto obsah môžeme zmazať.",
-   "Recepty a produkty, ktoré pridáš, uvidia ostatní používatelia FORMA.")+
+   "Recepty a produkty, ktoré pridáš, uvidia ostatní používatelia NEXUS.")+
   isec("Platby",
    "Permanentky predáva tvoje fitko. Appka si z karty pamätá len značku a posledné 4 číslice; celé číslo karty ani CVC sa nikam neukladajú.")+
   isec("Zdroje",
@@ -32,7 +32,7 @@ Object.assign(VIEWS,{
  zasady:()=>({t:"Ochrana osobných údajov",h:isec("Čo ukladáme a kde",
    "<b>V tvojom telefóne</b> (pamäť appky): tréningy, strava, voda, váha, suplementy, nastavenia. Zmažeš ich odinštalovaním appky alebo v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne.",
    "<b>Účet</b> (Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovka. Heslo je uložené len ako bezpečný odtlačok (hash).",
-   "<b>Server FORMA</b>: Gym sociál (profil, príspevky, správy – len medzi tými, ktorí sa navzájom sledujú), recepty a produkty, ktoré zdieľaš, a anonymné opravy AI fotky (len názov jedla a gramy) na zlepšenie presnosti.",
+   "<b>Server NEXUS</b>: Gym sociál (profil, príspevky, správy – len medzi tými, ktorí sa navzájom sledujú), recepty a produkty, ktoré zdieľaš, a anonymné opravy AI fotky (len názov jedla a gramy) na zlepšenie presnosti.",
    "<b>Fitko</b>: pri kúpe permanentky a vstupe cez turniket dostane fitko tvoje meno, kód člena a čas – ako na recepcii.")+
   isec("Komu čo posielame",
    "Fotka jedla sa pošle na rozpoznanie do Google Gemini (alebo Anthropic Claude) a neukladá sa u nás. Hľadanie výrobkov ide do Open Food Facts bez tvojich údajov.",

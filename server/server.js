@@ -1,5 +1,5 @@
 /* ============================================================
-   FORMA – jednoduchý backend bez závislostí (iba Node.js)
+   NEXUS – jednoduchý backend bez závislostí (iba Node.js)
    - servíruje frontend (index.html + src/)
    - ukážkové REST API: GET /api/health, GET /api/occupancy, POST /api/checkin
    - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
@@ -131,4 +131,4 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`FORMA beží na http://localhost:${PORT} · portál majiteľa: http://localhost:${PORT}/portal/` + ({ gemini: " · AI jedlo: Gemini (zadarmo)", claude: " · AI jedlo: Claude" }[provider()] || " · AI jedlo: ukážka (v .env chýba GEMINI_API_KEY)")));
+}).listen(PORT, () => console.log(`NEXUS beží na http://localhost:${PORT} · portál majiteľa: http://localhost:${PORT}/portal/` + ({ gemini: " · AI jedlo: Gemini (zadarmo)", claude: " · AI jedlo: Claude" }[provider()] || " · AI jedlo: ukážka (v .env chýba GEMINI_API_KEY)")));

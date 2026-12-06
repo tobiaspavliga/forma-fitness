@@ -25,7 +25,7 @@ function mpZoznam() {
   if (D.chyba) return `<p class="bad sm">Zoznam fitiek sa nepodarilo načítať (${esc(D.chyba)}). Zadajte fitko ručne nižšie.</p>`;
   const q = bezD(MP.q), V = vybrane(), L = D.fitka.filter(f => (!MP.mesto || f.m === MP.mesto) && (!q || bezD(f.n + " " + f.a).includes(q)));
   return L.map(f => `<div class="mpi ${V.has(f.id) ? "on" : ""} ${f.obsadene ? "obs" : ""}" data-id="${f.id}"><div><b>${esc(f.n)}</b><small class="mu">${esc(f.typ || "")}</small><small>📍 ${esc(f.a)}${f.presnost === "mesto" || f.presnost === "ulica" ? " · poloha približná" : ""}</small><small class="mu">🕒 ${dnesHod(f)}${f.mes ? ` · mesačná ${f.mes} €` : ""}</small></div>
-    ${f.obsadene ? '<span class="pill mu">Už vo FORMA</span>' : V.has(f.id) ? `<button class="btn sm2" data-a="mpVyber" data-id="${f.id}">✓ Vybrané</button>` : `<button class="btn g sm2" data-a="mpVyber" data-id="${f.id}">Toto je moje fitko</button>`}</div>`).join("")
+    ${f.obsadene ? '<span class="pill mu">Už v NEXUS</span>' : V.has(f.id) ? `<button class="btn sm2" data-a="mpVyber" data-id="${f.id}">✓ Vybrané</button>` : `<button class="btn g sm2" data-a="mpVyber" data-id="${f.id}">Toto je moje fitko</button>`}</div>`).join("")
     + `<p class="mu sm" style="margin:10px 4px">${L.length} ${tvar(L.length, "fitko", "fitká", "fitiek")} · údaje overené ${esc(D.overene || "")}. ${esc(D.zdroj || "")}</p>`;
 }
 function mpVybrane() {
@@ -55,7 +55,7 @@ function mpMapa() {
   for (const f of MP.data?.fitka || []) {
     const k = f.lat.toFixed(4) + "," + f.lon.toFixed(4), n = pouz[k] = (pouz[k] || 0) + 1, d = (n - 1) * 0.00025; // rovnaká adresa → body vedľa seba
     const b = L.circleMarker([f.lat + d, f.lon + d], stylBodu(f, V.has(f.id))).addTo(m);
-    b.bindPopup(`<b>${esc(f.n)}</b><br><span style="font-size:12px">${esc(f.a)}</span><br>${f.obsadene ? "<i>Už vo FORMA</i>" : `<button class="btn sm2" style="margin-top:6px" data-a="mpVyber" data-id="${f.id}">${V.has(f.id) ? "✓ Vybrané" : "Toto je moje fitko"}</button>`}`);
+    b.bindPopup(`<b>${esc(f.n)}</b><br><span style="font-size:12px">${esc(f.a)}</span><br>${f.obsadene ? "<i>Už v NEXUS</i>" : `<button class="btn sm2" style="margin-top:6px" data-a="mpVyber" data-id="${f.id}">${V.has(f.id) ? "✓ Vybrané" : "Toto je moje fitko"}</button>`}`);
     b.on("click", () => { const r = $(`.mpi[data-id="${f.id}"]`); r?.scrollIntoView({ block: "nearest", behavior: "smooth" }); r?.classList.add("bl"); setTimeout(() => r?.classList.remove("bl"), 1200) });
     MP.body[f.id] = b;
   }

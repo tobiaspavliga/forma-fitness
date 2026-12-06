@@ -13,7 +13,7 @@ function supCas(t){const m=String(t).match(/(\d{1,2})[:.](\d{2})/);if(m)return[+
 // zoznam pripomienok na deň d (Date): {id, h, m, t: nadpis, b: text}
 function pripDen(d,k){const L=[],dnes=isoOf(d)==isoOf(TD),iso=isoOf(d);
  if(ST.n.voda)[10,12,14,16,18,20].forEach((h,i)=>{if(!(dnes&&DB.water>=DB.waterGoal))L.push({id:k*100+i,h,m:0,t:"💧 Napi sa",b:"Pohár vody (250 ml) ťa posunie k dennému cieľu "+DB.waterGoal+" ml."})});
- const w=wOf(d);if(ST.n["tréningy"]&&exs(w).length&&!DB.done[iso])L.push({id:k*100+10,h:17,m:0,t:"🏋️ Dnes: "+w,b:exs(w).slice(0,3).join(", ")+(exs(w).length>3?"…":"")+" – otvor FORMA a začni tréning."});
+ const w=wOf(d);if(ST.n["tréningy"]&&exs(w).length&&!DB.done[iso])L.push({id:k*100+10,h:17,m:0,t:"🏋️ Dnes: "+w,b:exs(w).slice(0,3).join(", ")+(exs(w).length>3?"…":"")+" – otvor NEXUS a začni tréning."});
  if(ST.n.suplementy)DB.supps.forEach((x,i)=>{if(!(dnes&&x.done)){const[h,m]=supCas(x.t);L.push({id:k*100+20+i,h,m,t:"💊 "+x.n,b:"Dávka: "+x.d+" ("+x.t+")"})}});
  return L}
 
@@ -40,7 +40,7 @@ async function pripPovol(){
  if(LN){const p=await LN.requestPermissions().catch(()=>({}));if(p.display!="granted")toast("Notifikácie sú v telefóne zakázané – povoľ ich v Nastaveniach systému.");else pripPlan()}
  else if("Notification" in window){if(Notification.permission=="default")await Notification.requestPermission();
   if(Notification.permission!="granted")toast("Prehliadač notifikácie nepovolil – povoľ ich pri adrese stránky.");
-  else toast("Pripomienky zapnuté – na webe prídu, kým je FORMA otvorená.")}
+  else toast("Pripomienky zapnuté – na webe prídu, kým je NEXUS otvorená.")}
  else toast("Toto zariadenie notifikácie nepodporuje.")}
 const tgPrip=ACT.tg;
 ACT.tg=s=>{tgPrip(s);if(/^n:/.test(s)&&ST.n[s.slice(2)])pripPovol()};

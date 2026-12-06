@@ -1,5 +1,5 @@
 /* ============================================================
-   MARKETING: záujemcovia (lead → člen), kampane do appky FORMA a e-mailom
+   MARKETING: záujemcovia (lead → člen), kampane do appky NEXUS a e-mailom
    NASTAVENIA: profil fitka, prepojenie s appkou, tím a prístupy, sadzby, účet, história zmien
    ============================================================ */
 const LST = [["novy", "Nový"], ["kontakt", "Kontaktovaný"], ["skusobny", "Skúšobný tréning"], ["clen", "Stal sa členom"], ["strateny", "Stratený"]];
@@ -13,15 +13,15 @@ AKC.lead = el => formLead(P.g.leady.find(l => l.id === el.dataset.id) || {});
 AKC.leadPosun = el => { const l = P.g.leady.find(l => l.id === el.dataset.id), i = LST.findIndex(x => x[0] === l.stav) + +el.dataset.k; if (LST[i]) akcia("lead.ulozit", { ...l, stav: LST[i][0] }, true) };
 AKC.kampan = () => {
   const f = formular("Nová kampaň", [{ k: "n", l: "Nadpis", req: true, ph: "napr. Víkendová akcia" }, { k: "text", l: "Text správy", t: "textarea", req: true, ph: "Krátko a jasne – čo ponúkate a dokedy." },
-    { k: "ciel", l: "Komu", t: "select", o: CIEL.map(([k, t]) => [k, `${t} (${cielPocet(k)})`]), pol: 1 }, { k: "kanal", l: "Kanál", t: "select", o: [["push", "Notifikácia v appke FORMA"], ["email", "E-mail"]], pol: 1 }],
-    formAkcia("kampan.odoslat"), { ok: "Odoslať", uvod: "Notifikácia pre všetkých alebo aktívnych členov sa týždeň zobrazuje v appke FORMA (oznam fitka)." });
+    { k: "ciel", l: "Komu", t: "select", o: CIEL.map(([k, t]) => [k, `${t} (${cielPocet(k)})`]), pol: 1 }, { k: "kanal", l: "Kanál", t: "select", o: [["push", "Notifikácia v appke NEXUS"], ["email", "E-mail"]], pol: 1 }],
+    formAkcia("kampan.odoslat"), { ok: "Odoslať", uvod: "Notifikácia pre všetkých alebo aktívnych členov sa týždeň zobrazuje v appke NEXUS (oznam fitka)." });
 };
 VIEWS.marketing = {
   t: "Marketing",
   h() {
     const L = P.g.leady, K = P.g.kampane.slice().sort((a, b) => b.t - a.t), konv = L.length ? L.filter(l => l.stav === "clen").length / L.filter(l => l.stav === "clen" || l.stav === "strateny").length * 100 || 0 : 0;
     const zdr = {}; L.forEach(l => zdr[l.zdroj] = (zdr[l.zdroj] || 0) + 1);
-    return hlava("Marketing", "Záujemcovia o členstvo a hromadné správy členom cez appku FORMA alebo e-mail.", tlac("Nový záujemca", "lead", { cls: "g", ic: "plus" }) + tlac("Nová kampaň", "kampan", { ic: "marketing" }))
+    return hlava("Marketing", "Záujemcovia o členstvo a hromadné správy členom cez appku NEXUS alebo e-mail.", tlac("Nový záujemca", "lead", { cls: "g", ic: "plus" }) + tlac("Nová kampaň", "kampan", { ic: "marketing" }))
       + `<div class="kpis">${kpi("Záujemcovia v procese", cis(L.filter(l => !["clen", "strateny"].includes(l.stav)).length))}${kpi("Úspešnosť", pct(konv), "zo záujemcov sa stali členmi")}${kpi("Odoslané kampane", cis(K.length), K[0] ? `posledná ${dmy(K[0].d)}` : "")}${kpi("Priemerné otvorenie", pct(K.length ? avg(K.map(k => k.poc ? k.otv / k.poc * 100 : 0)) : 0), "správ prečítaných")}</div>`
       + karta("Záujemcovia (od kontaktu po člena)", `<div class="kanban">${LST.map(([k, t], i) => { const X = L.filter(l => l.stav === k); return `<div class="kc2"><h4>${t} <em class="cnt">${X.length}</em></h4>${X.map(l => `<div class="ld"><button class="ldb" data-a="lead" data-id="${l.id}"><b>${esc(l.meno)}</b><span class="mu sm">${esc(l.kontakt)}</span><span class="sm"><span class="tag">${esc(l.zdroj)}</span> ${rozdiel(l.d, P.dnes) ? `pred ${rozdiel(l.d, P.dnes)} d` : "dnes"}</span>${l.pozn ? `<span class="mu sm">${esc(l.pozn)}</span>` : ""}</button><div class="ldn">${i ? `<button data-a="leadPosun" data-id="${l.id}" data-k="-1" aria-label="Späť">‹</button>` : "<span></span>"}${i < 4 ? `<button data-a="leadPosun" data-id="${l.id}" data-k="1" aria-label="Ďalej">›</button>` : ""}</div></div>`).join("") || '<p class="mu sm">–</p>'}</div>` }).join("")}</div>`, { sub: "Šípkami posúvate záujemcu do ďalšej fázy." })
       + `<div class="g21">${karta("Odoslané kampane", tabulka(["Dátum", "Kampaň", "Komu", "Kanál", "Príjemcov", "Otvorené"], K.map(k => `<tr><td class="nw">${dmy(k.d)}</td><td><b>${esc(k.n)}</b><div class="mu sm">${esc(k.text)}</div></td><td>${esc(CIEL.find(c => c[0] === k.ciel)?.[1] || k.ciel)}</td><td>${k.kanal === "push" ? "📱 Appka" : "✉️ E-mail"}</td><td class="r">${cis(k.poc)}</td><td>${k.poc ? pct(k.otv / k.poc * 100) : "–"}</td></tr>`), { prazdne: "Zatiaľ žiadne kampane." }))}
@@ -51,7 +51,7 @@ document.addEventListener("change", async e => {
 });
 AKC.ucetZmaz = () => formular("Zmazať účet a všetky údaje", [{ k: "heslo", l: "Vaše heslo", t: "password", req: true, ac: "current-password" }, { k: "potvrdenie", l: "Pre potvrdenie napíšte ZMAZAŤ", req: true }],
   async v => { await api("/api/portal/akcia", { a: "ucet.zmazat", d: v }); toast("Účet bol zmazaný", "ok"); setTimeout(() => { location.hash = "#/"; location.reload() }, 900) },
-  { ok: "Nevratne zmazať", uvod: "Zmažú sa všetky vaše fitká, členovia, platby, zamestnanci aj prístupy kolegov. <b>Nedá sa to vrátiť.</b> Predtým si stiahnite export. Faktúry od FORMA uchovávame 10 rokov podľa zákona o účtovníctve." });
+  { ok: "Nevratne zmazať", uvod: "Zmažú sa všetky vaše fitká, členovia, platby, zamestnanci aj prístupy kolegov. <b>Nedá sa to vrátiť.</b> Predtým si stiahnite export. Faktúry od NEXUS uchovávame 10 rokov podľa zákona o účtovníctve." });
 AKC.demo = async () => { if (await potvrd("Nahradiť všetky údaje fitka (členov, platby, zamestnancov…) ukážkovými dátami? Účty a nastavenia ostanú.", "Načítať ukážkové dáta")) akcia("fitko.demo") };
 VIEWS.nastavenia = {
   t: "Nastavenia",
@@ -60,7 +60,7 @@ VIEWS.nastavenia = {
     const riad = (l, v) => `<div class="rw"><span class="mu">${l}</span><span>${v}</span></div>`;
     return hlava("Nastavenia", "Profil fitka, prepojenie s appkou, prístupy pre tím a sadzby pre výplaty.")
       + `<div class="g2">${karta("Profil fitka", `<div class="grp">${riad("Názov", esc(g.nazov))}${riad("Adresa", esc((g.mesto && !(g.adresa || "").includes(g.mesto) ? [g.adresa, g.mesto] : [g.adresa || g.mesto]).filter(Boolean).join(", ") || "–"))}${riad("IČO", esc(g.ico || "–"))}${riad("Kontakt", esc([g.tel, g.email].filter(Boolean).join(" · ") || "–"))}${riad("Kapacita", cis(g.kapacita) + " ľudí naraz")}${riad("Plocha", cis(g.m2 || 0) + " m²")}${riad("Otváracie hodiny", g.nast.otv.map((o, i) => `${DN[i]} ${o.join("–")}`).slice(0, 7).join("<br>"))}</div>`, { r: tlac("Upraviť", "fitko", { cls: "g sm2" }) })}
-         ${karta(`${IKO.app} Prepojenie s appkou FORMA`, `<div class="grp">${riad("Stav", g.app ? '<span class="pill ok">Prepojené</span>' : '<span class="pill wa">Appka používa iné fitko</span>')}${riad("Kód fitka", `<span class="kod">${esc(g.kod)}</span>`)}</div>
+         ${karta(`${IKO.app} Prepojenie s appkou NEXUS`, `<div class="grp">${riad("Stav", g.app ? '<span class="pill ok">Prepojené</span>' : '<span class="pill wa">Appka používa iné fitko</span>')}${riad("Kód fitka", `<span class="kod">${esc(g.kod)}</span>`)}</div>
             <ul class="lst calc"><li><span>Cenník v appke<small class="mu">appka načíta permanentky s fajkou „Predávať v appke“</small></span><b>GET /api/app/fitko</b></li><li><span>Nákup permanentky<small class="mu">objaví sa hneď v Prehľade, u člena aj vo Financiách</small></span><b>POST /api/app/nakup</b></li><li><span>Vstup cez turniket (NFC/QR)<small class="mu">zvýši obsadenosť naživo</small></span><b>POST /api/app/vstup</b></li></ul>
             ${g.app ? "" : tlac("Prepojiť appku s týmto fitkom", "prepojApp")}`, { sub: "Cena sa vždy berie z portálu – appka posiela len výber permanentky, takže sa nedá podvrhnúť." })}</div>`
       + `<div class="g2">${P.g.tim ? karta("Tím a prístupy", tabulka(["Meno", "E-mail", "Rola", "Od", ""], g.tim.map(u => `<tr><td><b>${esc(u.meno)}</b></td><td>${esc(u.email)}</td><td><span class="pill ${u.rola === "majitel" ? "in" : "mu"}">${R[u.rola]}</span></td><td>${dmy(u.at)}</td><td class="r">${u.email === P.ja.email ? '<span class="mu sm">vy</span>' : `<button class="xb" data-a="timDel" data-id="${u.id}" aria-label="Odobrať prístup">✕</button>`}</td></tr>`)), { r: tlac("Pridať", "timNovy", { cls: "g sm2", ic: "plus" }), sub: "Recepcia nevidí financie ani výplaty, tréner len rozvrh, členov a stroje – kontroluje to server." }) : ""}

@@ -33,7 +33,7 @@ Object.assign(VIEWS,{
   sec("Účet a platby",
    srow("menoset",IC.user,"Profil",`@${esc(DB.me.user)} · ${esc(DB.me.name)}`)+
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:DB.ucet&&ST.prihl?esc(DB.ucet.email):"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:DB.ucet&&ST.prihl?'<span class="pill ok">v telefóne</span>':'<span class="pill no">Neprihlásený</span>')+
-   srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k FORMA":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
+   srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k NEXUS":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Tréning a strava",
    srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, voda, kofeín")+
@@ -48,7 +48,7 @@ Object.assign(VIEWS,{
    `<button class="rw srw" data-a="info" data-i="Podmienky"><span class="sic">${IC.doc}</span><span class="stx"><b>Podmienky používania</b></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Zásady"><span class="sic">${IC.shield}</span><span class="stx"><b>Ochrana osobných údajov</b></span><span class="chev">›</span></button>`)+
   (A?`<button class="card sbig dng" data-a="logout">Odhlásiť sa</button>`:DB.ucet&&ST.prihl?`<button class="card sbig dng" data-a="obOut">Odhlásiť sa</button>`:`<button class="card sbig" style="color:var(--ac)" data-a="go" data-v="account" data-i="">Prihlásiť sa</button>`)+
-  `<p class="mu sm" style="text-align:center">FORMA · verzia 1.0.0</p>`}},
+  `<p class="mu sm" style="text-align:center">NEXUS · verzia 1.0.0</p>`}},
 
  /* účet (prihlásenie, heslo, profilovka, zmazanie) je v src/ucet.js */
 
@@ -127,7 +127,7 @@ Object.assign(ACT,{
  cdef:s=>{DB.cards.forEach(c=>c.def=c.id==s);render()},
  cdel:s=>{if(!confirm("Odstrániť túto kartu?"))return;DB.cards=DB.cards.filter(c=>c.id!=s);if(DB.cards.length&&!DB.cards.some(c=>c.def))DB.cards[0].def=true;render()},
  // kúpa permanentky: bez karty (alebo Google/Apple Pay) to nepôjde
- plan:s=>{if(!DB.fit.on)return toast("Tvoje fitko ešte nie je pripojené k FORMA – permanentku zatiaľ kúpiš len na recepcii.");const c=defCard();if(!c&&!ST.wallet){buy=false;toast("Najprv pridaj platobnú kartu");S[tab].push({v:"cards",p:"",bt:curT});return render("push")}
+ plan:s=>{if(!DB.fit.on)return toast("Tvoje fitko ešte nie je pripojené k NEXUS – permanentku zatiaľ kúpiš len na recepcii.");const c=defCard();if(!c&&!ST.wallet){buy=false;toast("Najprv pridaj platobnú kartu");S[tab].push({v:"cards",p:"",bt:curT});return render("push")}
   plan0(s);toast(`Zaplatené ${PRICES[s][1]} € · ${payLabel()} – ${PRICES[s][0]}`)}});  // Pomoc, Podmienky, Zásady: src/info.js
 /* formátovanie čísla karty (po 4) a dátumu MM/RR počas písania */
 root.addEventListener("input",e=>{const t=e.target;

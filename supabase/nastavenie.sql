@@ -1,5 +1,5 @@
 -- ============================================================
--- FORMA – nastavenie projektu Supabase (spusti raz: Supabase → SQL Editor → New query → vlož → Run)
+-- NEXUS – nastavenie projektu Supabase (spusti raz: Supabase → SQL Editor → New query → vlož → Run)
 -- 1) úložisko profilových fotiek „avatars“ (verejne čitateľné, zapisovať môže len majiteľ do svojho priečinka)
 -- 2) funkcia zmaz_ucet() – prihlásený používateľ si ňou zmaže vlastný účet
 -- Skript sa dá spustiť aj opakovane.

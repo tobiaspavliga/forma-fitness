@@ -44,7 +44,7 @@ async function vKluc(){if(DB.me.qk)return true;if(!DB.fit.on)return false;
 
 /* ---------- B) a C): appka pošle serveru dôkaz „som pri turnikete“ + svoj podpis ---------- */
 function vPred(){ // rovnaké kontroly ako predtým: fitko prepojené a platná permanentka
- if(!DB.fit.on){toast("Tvoje fitko ešte nie je pripojené k FORMA – vstup cez appku zatiaľ nejde.");return false}
+ if(!DB.fit.on){toast("Tvoje fitko ešte nie je pripojené k NEXUS – vstup cez appku zatiaľ nejde.");return false}
  if(left()<=0){buy=true;render();toast(DB.me.plan=="Bez permanentky"?"Nemáš permanentku – turniket ťa nepustí. Kúp si ju tu v appke.":"Permanentka je expirovaná – turniket ťa nepustí. Najprv si ju predĺž.");return false}
  return true}
 async function vstupPoslat(x){
@@ -65,7 +65,7 @@ function vstupOk(d){DB.me.gym=true;if(typeof d.obsadenost=="number")DB.occ=d.obs
 function vstupQRkod(s){s=String(s).trim();
  if(/^FT1:/.test(s))return vstupPoslat({qr:s,gym:s.split(":")[1]});
  if(/[?&]vstup=/.test(s))return vstupUrl(s);
- toast(/^F1:/.test(s)?"Toto je QR kód člena – ten ukáž čítačke na turnikete.":"Toto nie je QR kód vstupu FORMA")}
+ toast(/^F1:/.test(s)?"Toto je QR kód člena – ten ukáž čítačke na turnikete.":"Toto nie je QR kód vstupu NEXUS")}
 // odkaz z NFC nálepky: …?vstup=<kód fitka>.<id nálepky>&e=…&c=… (NTAG 424 DNA) alebo &t=… (obyčajná nálepka)
 function vstupUrl(u){let q;try{q=new URL(u).searchParams}catch(e){return}
  const[gym,tag]=String(q.get("vstup")||"").split(".");if(!tag)return;
@@ -77,10 +77,10 @@ Object.assign(ACT,{
  nfc:async()=>{if(!vPred())return;
   if("NDEFReader" in window){ // Chrome na Androide vie čítať NFC priamo
    try{const r=new NDEFReader(),ac=new AbortController();await r.scan({signal:ac.signal});
-    toast("Prilož telefón k NFC nálepke FORMA pri turnikete");setTimeout(()=>ac.abort(),30000);
+    toast("Prilož telefón k NFC nálepke NEXUS pri turnikete");setTimeout(()=>ac.abort(),30000);
     r.onreading=e=>{const x=e.message.records.find(x=>x.recordType=="url");if(x){ac.abort();vstupUrl(new TextDecoder().decode(x.data))}}}
    catch(e){toast("NFC sa nepodarilo zapnúť – zapni NFC v telefóne alebo použi QR.")}}
-  else toast(NATIVE&&/android/i.test(navigator.userAgent)?"Prilož telefón k NFC nálepke FORMA pri turnikete – appka ťa pustí sama.":"Prilož telefón k NFC nálepke FORMA pri turnikete (na iPhone sa otvorí Safari). Nejde? Použi QR pri vstupe.")}});
+  else toast(NATIVE&&/android/i.test(navigator.userAgent)?"Prilož telefón k NFC nálepke NEXUS pri turnikete – appka ťa pustí sama.":"Prilož telefón k NFC nálepke NEXUS pri turnikete (na iPhone sa otvorí Safari). Nejde? Použi QR pri vstupe.")}});
 
 /* ---------- odkaz z NFC nálepky pri otvorení appky ---------- */
 if(/[?&]vstup=/.test(location.search)){const u=location.href,z=location.search.replace(/[?&](vstup|e|c|t)=[^&]*/g,"").replace(/^&/,"?"); // odkaz z adresy zmažeme (aby sa po obnovení neposlal znova)

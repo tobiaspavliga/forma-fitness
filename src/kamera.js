@@ -19,7 +19,7 @@ function kamOpen(mode){kamClose();
  el.innerHTML=`<div class="kamb" data-k="x"></div>
   <div class="kamp" role="dialog" aria-label="${vst?"QR kód pri vstupe":kod?"Čiarový kód":"Fotka jedla"}">
    <video playsinline muted autoplay></video>${kod?`<i class="kamr ${vst?"sq":""}"></i>`:""}
-   <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód FORMA pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo – AI spočíta kalórie"}</div>
+   <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód NEXUS pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo – AI spočíta kalórie"}</div>
    <button class="kamc kl" data-k="x" aria-label="Zavrieť">‹</button>
    ${kod?"":'<button class="kams" data-k="s" aria-label="Odfotiť"></button>'}
    ${vst?"":`<button class="kamc kr" data-k="m" aria-label="${kod?"Napísať číslo kódu":"Vybrať fotku z galérie"}">${kod?"123":"⋯"}</button>`}

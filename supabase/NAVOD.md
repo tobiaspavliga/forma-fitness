@@ -1,4 +1,4 @@
-# Prihlásenie FORMA – nastavenie Supabase
+# Prihlásenie NEXUS – nastavenie Supabase
 
 Appka sa prihlasuje cez [Supabase](https://supabase.com) (zadarmo). Supabase ukladá účty a heslá (zahashované), posiela e-maily a zariadi prihlásenie cez Google a Facebook. Kód je v `src/ucet.js`, nastavenie v `src/config.js`.
 
@@ -21,7 +21,7 @@ Je zapnuté automaticky (**Authentication → Sign In / Providers → Email**, �
 Pozor: vstavaný odosielač e-mailov Supabase posiela len na adresy členov tímu projektu a len pár e-mailov za hodinu. Na testovanie stačí tvoj e-mail. Pre ostatných používateľov nastav vlastné SMTP (**Authentication → Emails → SMTP Settings**, napr. Brevo alebo Resend zadarmo).
 
 ## 4. Google (zadarmo, ~10 min)
-1. [console.cloud.google.com](https://console.cloud.google.com) → nový projekt → **APIs & Services → OAuth consent screen** (External, názov FORMA, tvoj e-mail).
+1. [console.cloud.google.com](https://console.cloud.google.com) → nový projekt → **APIs & Services → OAuth consent screen** (External, názov NEXUS, tvoj e-mail).
 2. **Credentials → Create credentials → OAuth client ID** → typ **Web application**.
    - Authorized redirect URI: `https://xxxx.supabase.co/auth/v1/callback` (tvoja Project URL + `/auth/v1/callback`)
 3. Client ID a Client secret vlož v Supabase: **Authentication → Sign In / Providers → Google** → Enable → Save.

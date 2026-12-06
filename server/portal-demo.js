@@ -163,7 +163,7 @@ module.exports.napln = function napln(g, H) {
   const PRI = (d, kat, suma, popis) => { if (d >= OKNO && d <= DNES) g.tx.push({ id: novyId(), d, t: ts(d, 18, 0), typ: "P", kat, suma: r2(suma), popis, kanal: "recepcia", platba: "prevod", rucne: true }) };
   for (let k = -15; k <= 0; k++) {
     const m = mesiac(k), mi = +m.slice(5) - 1, zima = Math.cos(mi / 12 * 2 * Math.PI); // január = najvyššie energie
-    V(m + "-01", "Nájom", 2900, "Nájom priestorov (1 200 m²)"); V(m + "-01", "Softvér", 49, "FORMA platforma – mesačné predplatné"); V(m + "-01", "Iné", 35, "Hudobná licencia SOZA");
+    V(m + "-01", "Nájom", 2900, "Nájom priestorov (1 200 m²)"); V(m + "-01", "Softvér", 49, "NEXUS platforma – mesačné predplatné"); V(m + "-01", "Iné", 35, "Hudobná licencia SOZA");
     V(m + "-03", "Poistenie", 140, "Poistenie zodpovednosti a majetku"); V(m + "-05", "Upratovanie", medzi(90, 160), "Čistiace a hygienické potreby");
     V(m + "-08", "Marketing", medzi(250, 650) + (m.endsWith("-11") ? 400 : 0), m.endsWith("-11") ? "Reklama Instagram/Facebook + Black Friday" : "Reklama Instagram/Facebook");
     V(m + "-12", "Účtovníctvo", 250, "Účtovná kancelária"); V(m + "-18", "Energie", 1080 + 380 * zima + medzi(-60, 60), "Elektrina, plyn, voda");
@@ -179,7 +179,7 @@ module.exports.napln = function napln(g, H) {
     ["Diana Pavlíková", "diana.p@example.com", "Odporúčanie", "novy", 1], ["Roman Šebo", "+421 917 640 228", "Google", "kontakt", 9], ["Tamara Blahová", "tamara.b@example.com", "Instagram", "clen", 18], ["Igor Urban", "+421 903 125 690", "Facebook", "strateny", 30]]
     .forEach(([meno, kontakt, zdroj, stav, ago]) => g.leady.push({ id: novyId(), meno, kontakt, zdroj, stav, pozn: stav === "skusobny" ? "Skúšobný tréning dohodnutý" : "", d: plusDni(DNES, -ago) }));
   [["Black Friday: −20 % na ročnú permanentku", "Len do nedele! Ročná permanentka so zľavou 20 % s kódom BLACKFRIDAY. 💪", "vsetci", "push", 4, .62], ["Chýbaš nám!", "Nevideli sme ťa vyše mesiaca. Príď tento týždeň – proteínový šejk máš od nás zadarmo.", "neaktivni", "email", 19, .38],
-    ["Nová lekcia: Mobilita a strečing", "Každý štvrtok 19:30 v malej sále. Prihlás sa v appke FORMA.", "aktivni", "push", 34, .55]]
+    ["Nová lekcia: Mobilita a strečing", "Každý štvrtok 19:30 v malej sále. Prihlás sa v appke NEXUS.", "aktivni", "push", 34, .55]]
     .forEach(([n, text, ciel, kanal, ago, o]) => { const poc = ciel === "vsetci" ? g.clenovia.length : Math.round(g.clenovia.length * (ciel === "aktivni" ? .55 : .12)); g.kampane.push({ id: novyId(), n, text, ciel, kanal, d: plusDni(DNES, -ago), t: ts(plusDni(DNES, -ago), 10, 0), poc, otv: Math.round(poc * o) }) });
   g.kody.push({ id: novyId(), kod: "BLACKFRIDAY", zlava: 20, do: plusDni(DNES, 5), max: 150, plany: [], pouz: 37 }, { id: novyId(), kod: "STUDENT10", zlava: 10, do: "", max: 0, plany: [], pouz: 64 }, { id: novyId(), kod: "LETO2026", zlava: 15, do: plusDni(DNES, -70), max: 100, plany: [], pouz: 81 });
 

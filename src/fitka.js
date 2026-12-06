@@ -1,6 +1,6 @@
 /* ============================================================
    FITKÁ V OKOLÍ – prehľad skutočných fitiek v Spišskej Novej Vsi a Poprade
-   Ukáže sa po ťuknutí na kartu „Tvoje fitko · Nepripojené“ na Domove (fitko ešte nie je v FORMA).
+   Ukáže sa po ťuknutí na kartu „Tvoje fitko · Nepripojené“ na Domove (fitko ešte nie je v NEXUS).
    Údaje sú prepísané z oficiálnych stránok fitiek (zdroj pri každom), overené 5. 12. 2026.
    Nič nie je vymyslené: čo stránka neuvádza, appka napíše „neuvedené“. Ceny sa môžu zmeniť –
    preto pri každom fitku je dátum overenia a odkaz na zdroj.
@@ -213,7 +213,7 @@ VIEWS.fitka = () => {
       <span class="mu sm" style="white-space:nowrap;margin-left:8px">${f.mes ? f.mes + " €/mes." : "›"}</span></button>`).join("")}</div>
     <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>
     <p class="mu sm snote">Pozn.: ${esc(FIT_NEOVERENE[m])}</p>
-    <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k FORMA. Keď sa majiteľ zaregistruje v portáli FORMA, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
+    <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k NEXUS. Keď sa majiteľ zaregistruje v portáli NEXUS, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
 };
 VIEWS.fitko = id => {
   const f = FITKA.find(x => x.id == id); if (!f) return { t: "Fitko", h: '<div class="card mu">Fitko sa nenašlo.</div>' };
@@ -229,7 +229,7 @@ VIEWS.fitko = id => {
     <div class="lab">Otváracie hodiny</div><div class="grp">${hod}</div>${f.hp ? `<p class="mu sm snote">${esc(f.hp)}</p>` : ""}
     <div class="lab">Vybavenie a služby</div><div class="grp">${f.v.map(x => `<div class="rw"><span style="flex:1;min-width:0">${esc(x)}</span></div>`).join("")}</div>
     <div class="lab">Kontakt</div><div class="grp">${f.tel ? `<a class="rw" style="text-decoration:none;color:inherit" href="tel:${f.tel}"><span>Telefón</span><span class="mu">${f.tel.replace(/^\+421(\d{3})(\d{3})(\d{3})$/, "0$1 $2 $3")}</span></a>` : ""}${f.mail ? `<a class="rw" style="text-decoration:none;color:inherit" href="mailto:${f.mail}"><span>E-mail</span><span class="mu">${esc(f.mail)}</span></a>` : ""}${f.web ? `<button class="rw" data-a="ext" data-i="${esc(f.web)}"><span>Web</span><span class="mu sm">${esc(f.web.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span></button>` : ""}<button class="rw" data-a="ext" data-i="${esc(mapa)}"><span>Mapa</span><span class="mu">›</span></button></div>
-    <p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k FORMA.</p>` }
+    <p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>` }
 };
 ACT.fitMesto = m => { ST.fm = m; render() };
 ACT.fitMS = () => { ST.fms = !ST.fms; render() };                     // filter „Len s MultiSport“

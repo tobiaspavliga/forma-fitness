@@ -1,5 +1,5 @@
 /* ============================================================
-   WEBSTRÁNKA FORMA (pred prihlásením) – „lievik“:
+   WEBSTRÁNKA NEXUS (pred prihlásením) – „lievik“:
    úvod → problém → riešenie → čo iní nemajú → appka pre členov → prechod za 1 deň
    → porovnanie → BALÍKY a KALKULAČKA → otázky → registrácia s platbou.
    Registrácia: 1) fitká a balík  2) účet  3) platba (kartou alebo Apple/Google Pay).
@@ -32,9 +32,9 @@ document.addEventListener("input", e => { // formátovanie počas písania: 4242
 });
 
 /* ---------- spoločné kúsky webu ---------- */
-const webHlava = () => `<header class="wh"><a class="logo" href="#/">FORMA<i>.</i></a><nav class="wn"><a data-sk="funkcie">Funkcie</a><a data-sk="appka">Appka pre členov</a><a data-sk="ai">AI asistent</a><a data-sk="cennik">Cenník</a><a data-sk="faq">Otázky</a></nav>
+const webHlava = () => `<header class="wh"><a class="logo" href="#/">NEXUS<i>.</i></a><nav class="wn"><a data-sk="funkcie">Funkcie</a><a data-sk="appka">Appka pre členov</a><a data-sk="ai">AI asistent</a><a data-sk="cennik">Cenník</a><a data-sk="faq">Otázky</a></nav>
   <div class="wa"><a class="btn g" href="#/prihlasenie">Prihlásiť sa</a><a class="btn" data-sk="cennik">Vypočítať cenu</a></div></header>`;
-const webPata = () => `<footer class="wf"><div class="logo">FORMA<i>.</i></div><p class="mu sm">Portál pre fitnescentrá + mobilná appka pre ich členov. Projekt SOČ ${new Date().getFullYear()}.</p>
+const webPata = () => `<footer class="wf"><div class="logo">NEXUS<i>.</i></div><p class="mu sm">Portál pre fitnescentrá + mobilná appka pre ich členov. Projekt SOČ ${new Date().getFullYear()}.</p>
   <div class="wfl"><a data-sk="cennik">Cenník</a><a href="#/registracia">Registrácia</a><a href="#/prihlasenie">Prihlásenie</a><a data-sk="faq">Otázky</a></div>
   <div class="wfl wfp">${pravneOdkazy()}</div></footer>`;
 const ok = t => `<li>${ik('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>${t}</span></li>`;
@@ -55,7 +55,7 @@ function kalkHTML(reg) {
      <div class="mu sm">${W.obdobie === "rocne" ? `platba ${eur2(v.platbaSDph)} s DPH ročne · ušetríte ${eur(v.usporaRok)}` : `platba ${eur2(v.platbaSDph)} s DPH mesačne, zrušiteľné kedykoľvek`}</div>
      ${v.zlava ? `<div class="pill ok" style="margin-top:8px">Zľava za sieť −${v.zlava * 100} %</div>` : ""}
      <div class="kn"><b>${NF2.format(v.naM2)} €</b><span class="mu sm">za 1 m² mesačne</span></div>
-     <ul class="chk2">${["Portál pre majiteľa aj tím", "Appka FORMA pre všetkých členov", "AI asistent a cenový poradca", "Hudba vo fitku a oznamy", ...CF.BEZ_POPLATKOV.slice(0, 3)].map(ok).join("")}</ul>
+     <ul class="chk2">${["Portál pre majiteľa aj tím", "Appka NEXUS pre všetkých členov", "AI asistent a cenový poradca", "Hudba vo fitku a oznamy", ...CF.BEZ_POPLATKOV.slice(0, 3)].map(ok).join("")}</ul>
      ${reg ? "" : `<a class="btn big" href="#/registracia">Pokračovať k registrácii ›</a>`}</div></div>`;
 }
 const prekresliKalk = reg => { const k = $(".kalk"); if (!k) return; const a = document.activeElement, id = a?.dataset?.kf && a.dataset.kf + a.dataset.i + a.type; k.outerHTML = kalkHTML(reg); if (id) { const n = [...$$("[data-kf]")].find(x => x.dataset.kf + x.dataset.i + x.type === id); if (n) { n.focus(); if (n.type !== "range") { const l = n.value.length; try { n.setSelectionRange(l, l) } catch (e) {} } } } if (reg) regSuhrn() };
@@ -86,47 +86,47 @@ const FUNKCIE = [["clenovia", "Členovia a permanentky", "Databáza, predaj na r
 function webUvod() {
   const B = CF.BALIKY.map((b, i) => { const m = [200, 500, 1000, 2000][i], od = Math.max(80, b.od + (b.od ? 1 : 100)); return `<div class="card bal ${i === 1 ? "hot" : ""}">${i === 1 ? '<span class="rib">Najčastejší</span>' : ""}<h3>${b.n}</h3><p class="mu sm">${b.popis}</p><div class="bm2">${b.do === Infinity ? `nad ${cis(b.od)} m²` : `${b.od ? cis(b.od) + "–" : "do "}${cis(b.do)} m²`}</div>
     <div class="bc">od ${eur(CF.cenaFitka(od))}<small> / mes. bez DPH</small></div><div class="mu sm">napr. ${cis(m)} m² = ${eur(CF.cenaFitka(m))} (${NF2.format(CF.cenaFitka(m) / m)} €/m²)</div><button class="btn g" data-a="balik" data-m2="${m}">Vypočítať pre ${cis(m)} m²</button></div>` }).join("");
-  const otazky = [["Môžeme vo fitku púšťať hudbu zo Spotify?", "Na verejné prehrávanie v prevádzke potrebujete licencie SOZA a SLOVGRAM a hudobnú službu, ktorej podmienky to dovoľujú – Spotify je podľa svojich podmienok na osobné použitie. FORMA vám pomôže s výberom playlistov, plánom hudby počas dňa a strážením platnosti licencií."],
-    ["Je FORMA v súlade s GDPR?", "Údaje vašich členov spracúvame ako sprostredkovateľ podľa zmluvy, ktorú dostanete pri registrácii. V portáli exportujete alebo vymažete údaje člena jedným klikom a bývalých členov portál po nastavenej dobe sám anonymizuje. Nepoužívame reklamné ani analytické cookies."],
+  const otazky = [["Môžeme vo fitku púšťať hudbu zo Spotify?", "Na verejné prehrávanie v prevádzke potrebujete licencie SOZA a SLOVGRAM a hudobnú službu, ktorej podmienky to dovoľujú – Spotify je podľa svojich podmienok na osobné použitie. NEXUS vám pomôže s výberom playlistov, plánom hudby počas dňa a strážením platnosti licencií."],
+    ["Je NEXUS v súlade s GDPR?", "Údaje vašich členov spracúvame ako sprostredkovateľ podľa zmluvy, ktorú dostanete pri registrácii. V portáli exportujete alebo vymažete údaje člena jedným klikom a bývalých členov portál po nastavenej dobe sám anonymizuje. Nepoužívame reklamné ani analytické cookies."],
     ["Ako dlho trvá prechod z iného systému?", "Väčšinou jeden deň. Členov, platby, zamestnancov aj stroje nahráte z Excelu alebo CSV – portál sám priradí stĺpce a duplicitných členov nevytvorí dvakrát."],
-    ["Musia si členovia niečo inštalovať?", "Stiahnu si appku FORMA. Tá im ukáže vaše permanentky, ceny, oznamy a obsadenosť a cez ňu aj platia a vchádzajú do fitka."],
+    ["Musia si členovia niečo inštalovať?", "Stiahnu si appku NEXUS. Tá im ukáže vaše permanentky, ceny, oznamy a obsadenosť a cez ňu aj platia a vchádzajú do fitka."],
     ["Platím za každého člena?", "Nie. Cena závisí len od plochy a počtu fitiek. Či máte 200 alebo 2 000 členov, platíte rovnako."],
     ["Môžem predplatné zrušiť?", "Áno, kedykoľvek v Predplatnom vypnete automatickú platbu. Portál beží do konca zaplateného obdobia a dáta si môžete exportovať do Excelu."],
     ["Čo AI asistent robí s mojimi dátami?", "Dostane len súhrnné čísla fitka (počty, tržby, ceny) – nie mená ani kontakty členov. Bez AI kľúča odpovedá z návodu a z vašich čísel priamo v portáli."],
     ["Je to bezpečné?", "Heslá ukladáme len ako bezpečný hash, prihlásenie je chránené proti hádaniu hesla a kolegovia vidia len to, čo ich rola dovolí (recepcia napr. nevidí financie)."]];
   return webHlava() + `<main class="web">
   <section class="hero"><div class="hl"><span class="tag2">Pre fitnescentrá na Slovensku</span><h1>Celé fitko v jednom systéme.<br><span class="grad">Aj s appkou pre vašich členov.</span></h1>
-    <p class="lead">FORMA spája správu fitka, mobilnú appku pre členov a AI asistenta. Permanentky sa predávajú samé, turniket vidíte naživo a peniaze máte konečne pod kontrolou.</p>
-    <div class="pa"><a class="btn big2" data-sk="cennik">Vypočítať cenu pre moje fitko ›</a><a class="btn g big2" data-sk="funkcie">Čo všetko FORMA vie</a></div>
+    <p class="lead">NEXUS spája správu fitka, mobilnú appku pre členov a AI asistenta. Permanentky sa predávajú samé, turniket vidíte naživo a peniaze máte konečne pod kontrolou.</p>
+    <div class="pa"><a class="btn big2" data-sk="cennik">Vypočítať cenu pre moje fitko ›</a><a class="btn g big2" data-sk="funkcie">Čo všetko NEXUS vie</a></div>
     <ul class="hpo"><li>✓ Bez inštalácie</li><li>✓ Prechod zo starého systému za 1 deň</li><li>✓ Bez poplatku za člena</li></ul></div>
    <div class="hv" aria-hidden="true"><div class="mock"><div class="mk1"><span class="dot on"></span><b>47</b> / 90 vo fitku<span class="mu sm" style="margin-left:auto">naživo</span></div>
      <div class="mk2">${[["Aktívni členovia", "512"], ["Príjmy · mesiac", "18 940 €"], ["Riziko odchodu", "23"]].map(([a, b]) => `<div><span class="mu sm">${a}</span><b>${b}</b></div>`).join("")}</div>
      <div class="mk3">${[8, 14, 22, 18, 12, 10, 15, 24, 38, 52, 47, 30, 18].map((h, i) => `<i style="height:${h * 1.6}px;${i === 10 ? "background:var(--ac)" : ""}"></i>`).join("")}</div>
      <div class="mk4">💳 Marek N. si v appke kúpil Mesačnú Premium · <span class="mu">teraz</span></div></div>
-    <div class="phone2"><div class="ph2i"><div class="mu sm">FORMA Gym</div><div class="ozb">📣 <b>Sviatočné otváracie hodiny</b><span>24. 12. otvorené 8:00 – 12:00</span></div><div class="ph2c"><span class="mu sm">Permanentka</span><b>Mesačná Premium</b><span class="pill ok">Aktívna</span></div><div class="ph2b">Vstúpiť (NFC)</div></div></div>
+    <div class="phone2"><div class="ph2i"><div class="mu sm">NEXUS Gym</div><div class="ozb">📣 <b>Sviatočné otváracie hodiny</b><span>24. 12. otvorené 8:00 – 12:00</span></div><div class="ph2c"><span class="mu sm">Permanentka</span><b>Mesačná Premium</b><span class="pill ok">Aktívna</span></div><div class="ph2b">Vstúpiť (NFC)</div></div></div>
     <p class="mu sm hvl">Ilustračná ukážka portálu a appky</p></div></section>
 
   <section class="ws"><h2>Poznáte to?</h2><div class="g3w">${[["📋", "Permanentky v Exceli a na papieri", "Kto má platnú permanentku, kto dlží, kto už mesiac nebol? Odpoveď hľadáte v troch tabuľkách."],
     ["🧩", "Päť programov na jedno fitko", "Pokladňa, rezervácie, mzdy, sklad, sociálne siete… Každý zvlášť, nič spolu nekomunikuje."],
     ["🚪", "Členovia odchádzajú potichu", "Zistíte to, až keď nepredĺžia permanentku. Vtedy už je neskoro niečo urobiť."]].map(([i, t, p]) => `<div class="card pain"><div class="pi">${i}</div><h3>${t}</h3><p class="mu">${p}</p></div>`).join("")}</div></section>
 
-  <section class="ws" id="funkcie"><span class="tag2">Riešenie</span><h2>FORMA: jeden systém pre celé fitko</h2><p class="lead2 mu">Všetko, čo fitko potrebuje, prepojené medzi sebou aj s appkou vašich členov.</p>
+  <section class="ws" id="funkcie"><span class="tag2">Riešenie</span><h2>NEXUS: jeden systém pre celé fitko</h2><p class="lead2 mu">Všetko, čo fitko potrebuje, prepojené medzi sebou aj s appkou vašich členov.</p>
    <div class="g4w">${FUNKCIE.map(([i, t, p]) => `<div class="card fe"><span class="ii">${IKO[i]}</span><h3>${t}</h3><p class="mu sm">${p}</p></div>`).join("")}</div></section>
 
-  <section class="ws uniq"><div><span class="tag2">Čo u iných nenájdete</span><h2>Nielen evidencia.<br>Systém, ktorý vám radí.</h2><p class="mu">Bežné programy zapisujú, čo sa stalo. FORMA vám povie, čo urobiť ďalej – a s väčšinou to rovno pomôže.</p><a class="btn" data-sk="cennik">Pozrieť ceny ›</a></div>
+  <section class="ws uniq"><div><span class="tag2">Čo u iných nenájdete</span><h2>Nielen evidencia.<br>Systém, ktorý vám radí.</h2><p class="mu">Bežné programy zapisujú, čo sa stalo. NEXUS vám povie, čo urobiť ďalej – a s väčšinou to rovno pomôže.</p><a class="btn" data-sk="cennik">Pozrieť ceny ›</a></div>
    <ul class="chk2 big">${["Živé prepojenie s appkou – nákup permanentky v appke vidíte o sekundu", "Riziko odchodu pri každom členovi – skôr, než odíde", "AI cenový poradca: najvýhodnejšia cena podľa veľkosti, služieb a konkurencie", "Simulátor ceny „čo ak zdražím“ a bod zvratu", "Výplaty s odvodmi a daňou podľa slovenských pravidiel", "Import starej databázy z Excelu za pár minút", "Oznamy priamo do appky členov", "Predpoveď obsadenosti a príjmov na ďalšie dni"].map(ok).join("")}</ul></section>
 
   <section class="ws appw" id="appka"><div class="phone2 big"><div class="ph2i"><div class="mu sm">Domov</div><div class="ozb">🏷️ <b>Black Friday −20 % na ročnú</b><span>Platí do nedele, kód BLACKFRIDAY</span></div><div class="ph2c"><span class="mu sm">Obsadenosť fitka</span><b style="color:var(--ok)">Voľno · 18 ľudí</b></div><div class="ph2c"><span class="mu sm">Kúpiť permanentku</span><b>Mesačná Basic · 29 €</b><span class="pill in">Apple Pay</span></div><div class="ph2b">Vstúpiť (NFC)</div></div></div>
-   <div><span class="tag2">Appka FORMA pre vašich členov</span><h2>Vaše fitko v ich mobile</h2><p class="mu">Členovia nemusia čakať na recepcii. Všetko, čo nastavíte v portáli, vidia hneď v appke.</p>
+   <div><span class="tag2">Appka NEXUS pre vašich členov</span><h2>Vaše fitko v ich mobile</h2><p class="mu">Členovia nemusia čakať na recepcii. Všetko, čo nastavíte v portáli, vidia hneď v appke.</p>
     <ul class="chk2">${["Kúpa a predĺženie permanentky kartou, Apple Pay alebo Google Pay", "Vstup cez turniket mobilom (NFC alebo QR kód)", "Obsadenosť fitka naživo – vedia, kedy je voľno", "Oznamy fitka priamo na úvodnej obrazovke", "Tréningy, strava, progres a komunita fitka"].map(ok).join("")}</ul></div></section>
 
   <section class="ws" id="ai"><span class="tag2">AI asistent v cene</span><h2>Pýtajte sa, ako by ste sa pýtali kolegu</h2>
    <div class="aidemo card"><div class="aim u">Aká cena permanentky je pre mňa najvýhodnejšia?</div><div class="aim a">Pri vašich 650 m², saune a skupinových lekciách odporúčam Mesačnú Basic za <b>35 €</b> a Premium za <b>45 €</b>. Vo špičke máte plno na 88 %, takže zdraženie unesiete – odhad +620 € mesačne.<div><span class="pill in">Použiť tieto ceny</span></div></div>
     <div class="aim u">Napíš oznam, že v sobotu je zatvorené.</div><div class="aim a">„Sobota zatvorené – v sobotu 14. 12. bude fitko z technických dôvodov zatvorené. Ďakujeme za pochopenie!“<div><span class="pill in">Zverejniť v appke</span></div></div><p class="mu sm" style="margin:6px 0 0">Ilustračný rozhovor</p></div></section>
 
-  <section class="ws"><span class="tag2">Prechod za jeden deň</span><h2>Ako začať</h2><div class="g3w kroky">${[["1", "Zaregistrujte fitko", "Zadajte plochu a počet fitiek, cenu uvidíte hneď. Zaplatíte kartou a portál je pripravený."], ["2", "Nahrajte starú databázu", "Export z vášho súčasného systému (Excel/CSV) – členovia, permanentky, platby aj zamestnanci."], ["3", "Pošlite členom appku", "Členovia si stiahnu FORMA, nájdu svoje fitko a môžu kupovať aj vchádzať mobilom."]].map(([n, t, p]) => `<div class="card krok"><span class="kn2">${n}</span><h3>${t}</h3><p class="mu sm">${p}</p></div>`).join("")}</div></section>
+  <section class="ws"><span class="tag2">Prechod za jeden deň</span><h2>Ako začať</h2><div class="g3w kroky">${[["1", "Zaregistrujte fitko", "Zadajte plochu a počet fitiek, cenu uvidíte hneď. Zaplatíte kartou a portál je pripravený."], ["2", "Nahrajte starú databázu", "Export z vášho súčasného systému (Excel/CSV) – členovia, permanentky, platby aj zamestnanci."], ["3", "Pošlite členom appku", "Členovia si stiahnu NEXUS, nájdu svoje fitko a môžu kupovať aj vchádzať mobilom."]].map(([n, t, p]) => `<div class="card krok"><span class="kn2">${n}</span><h3>${t}</h3><p class="mu sm">${p}</p></div>`).join("")}</div></section>
 
-  <section class="ws"><h2>FORMA vs. Excel a päť programov</h2><div class="tw"><table class="porov"><thead><tr><th></th><th>FORMA</th><th>Excel + viac programov</th></tr></thead><tbody>${[["Členovia, permanentky, recepcia", "✓", "čiastočne"], ["Appka pre členov s platbou a vstupom", "✓", "✕"], ["Obsadenosť a nákupy naživo", "✓", "✕"], ["Výplaty s odvodmi SR", "✓", "ďalší program"], ["Rozpočet, bod zvratu, predpoveď", "✓", "ručne"], ["AI asistent a cenový poradca", "✓", "✕"], ["Import starej databázy", "✓", "—"], ["Poplatok za každého člena", "nie", "často áno"]].map(r => `<tr><td>${r[0]}</td><td class="ok"><b>${r[1]}</b></td><td class="mu">${r[2]}</td></tr>`).join("")}</tbody></table></div></section>
+  <section class="ws"><h2>NEXUS vs. Excel a päť programov</h2><div class="tw"><table class="porov"><thead><tr><th></th><th>NEXUS</th><th>Excel + viac programov</th></tr></thead><tbody>${[["Členovia, permanentky, recepcia", "✓", "čiastočne"], ["Appka pre členov s platbou a vstupom", "✓", "✕"], ["Obsadenosť a nákupy naživo", "✓", "✕"], ["Výplaty s odvodmi SR", "✓", "ďalší program"], ["Rozpočet, bod zvratu, predpoveď", "✓", "ručne"], ["AI asistent a cenový poradca", "✓", "✕"], ["Import starej databázy", "✓", "—"], ["Poplatok za každého člena", "nie", "často áno"]].map(r => `<tr><td>${r[0]}</td><td class="ok"><b>${r[1]}</b></td><td class="mu">${r[2]}</td></tr>`).join("")}</tbody></table></div></section>
 
   <section class="ws" id="cennik"><span class="tag2">Cenník</span><h2>Platíte podľa veľkosti fitka, nie podľa počtu členov</h2><p class="lead2 mu">Väčšie fitko platí viac, ale za každý m² menej. Všetky funkcie sú v každom balíku.</p>
    <div class="g4w">${B}</div><div class="card bezp"><b>Bez skrytých poplatkov</b><ul class="chk2">${CF.BEZ_POPLATKOV.map(ok).join("")}${ok("Ceny sú bez DPH – DPH 23 % vždy uvidíte pred platbou")}</ul></div><h3 style="margin:34px 0 14px">Vypočítajte cenu pre vaše fitko</h3>${kalkHTML(false)}</section>
@@ -168,7 +168,7 @@ function webRegistracia() {
       <div class="fp"><label for="email">E-mail *</label><input id="email" type="email" autocomplete="email" value="${esc(u.email || "")}" required></div>
       <div class="fp pol"><label for="heslo">Heslo *</label><div class="pw"><input id="heslo" type="password" autocomplete="new-password" minlength="8" value="${esc(u.heslo || "")}"><button type="button" class="lnk" data-a="ukazHeslo">Zobraziť</button></div><small class="mu" id="sila">Aspoň 8 znakov, písmeno aj číslo.</small></div>
       <div class="fp pol"><label for="heslo2">Heslo znova *</label><input id="heslo2" type="password" autocomplete="new-password" value="${esc(u.heslo2 || "")}"></div>
-      <div class="fp pol"><label for="firma">Firma (na faktúru)</label><input id="firma" autocomplete="organization" value="${esc(u.firma || "")}" placeholder="napr. FORMA Gym s.r.o."></div>
+      <div class="fp pol"><label for="firma">Firma (na faktúru)</label><input id="firma" autocomplete="organization" value="${esc(u.firma || "")}" placeholder="napr. NEXUS Gym s.r.o."></div>
       <div class="fp pol"><label for="ico">IČO</label><input id="ico" inputmode="numeric" value="${esc(u.ico || "")}"></div></div>
       <label class="chk"><input type="checkbox" id="demo" ${u.demo !== false ? "checked" : ""}><span>Naplniť prvé fitko ukážkovými dátami (na vyskúšanie – svoju databázu môžete nahrať neskôr v Import dát)</span></label>`
     : `<h2>Platba</h2><p class="mu sm">Prvé obdobie zaplatíte teraz, ďalšie sa strhne automaticky.</p>
@@ -213,7 +213,7 @@ async function regOdosli(f) {
 
 /* ---------- vykreslenie webu podľa adresy ---------- */
 function obrazovkaPrihlasenia(rezim = rezimWebu()) {
-  document.body.className = "auth"; document.title = "FORMA – portál a appka pre fitnescentrá";
+  document.body.className = "auth"; document.title = "NEXUS – portál a appka pre fitnescentrá";
   $("#app").innerHTML = rezim === "prihlasenie" ? webPrihlasenie() : rezim === "registracia" ? webRegistracia() : rezim === "pravne" ? webHlava() + `<main class="web">${dokHTML(location.hash.slice(9))}</main>` + webPata() : webUvod();
   if (rezim === "registracia") { regSuhrn(); $("#regf").onsubmit = e => { e.preventDefault(); regOdosli(e.target) }; if (W.krok === 1) mapaPo() }
   if (rezim === "prihlasenie") {

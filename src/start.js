@@ -32,8 +32,8 @@ const SOCLOG=[["apple","Apple","lg-a",'<svg viewBox="0 0 24 24" width="19" heigh
 const socBtns=()=>SOCLOG.map(([k,n,c,l])=>`<button class="lgb ${c}" data-a="obSoc" data-i="${k}">${l}<span>Pokračovať cez ${n}</span></button>`).join("");
 const obPole=(id,typ,ph,ac,x="")=>`<input id="${id}" type="${typ}" placeholder="${ph}" autocomplete="${ac}" ${x} style="margin-top:10px">`;
 /* 1) PRIHLÁSENIE – prvá obrazovka appky */
-VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj vo <span style="color:var(--ac)">FORMA</span></h1>
- </div>
+VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1>
+ <p class="mu" style="margin:8px 0 0">Celý gym v jednej appke</p></div>
  <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
   ${obPole("li_e","text","E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
   ${obPole("li_p","password","Heslo","current-password",'data-enter="obLogin"')}
