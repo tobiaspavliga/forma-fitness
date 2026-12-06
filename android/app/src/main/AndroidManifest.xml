@@ -19,6 +19,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- návrat z prihlásenia cez Google / Facebook (Supabase OAuth) → sk.forma.fitness://login?code=… (start.js appUrlOpen) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sk.forma.fitness" android:host="login" />
+            </intent-filter>
             <!-- NFC nálepka FORMA pri turnikete (odkaz na appku) → Android otvorí rovno FORMA (MainActivity.java) -->
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />

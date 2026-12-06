@@ -10,7 +10,7 @@
 const CFG=window.FORMA_SUPABASE||{};
 const SB=CFG.url&&CFG.key&&window.supabase?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
 const AU={tab:"in",busy:false,msg:"",err:"",user:null,f:{}}; // stav obrazovky účtu; f = rozpísané políčka (po chybe ostanú vyplnené)
-// OAuth v natívnej appke potrebuje presmerovanie späť do appky (deep link) – zatiaľ len na webe
+// web = OAuth presmerovaním; natívna appka = systémový prehliadač + odkaz späť sk.forma.fitness://login (start.js)
 const OAUTH=!(window.Capacitor?.isNativePlatform?.()); // native.js (REAL) sa načíta až neskôr
 const back=()=>location.origin+location.pathname+location.search.replace(/[?&](code|error[^=]*)=[^&]*/g,"");
 
@@ -30,11 +30,11 @@ function setUser(u){AU.user=u||null;if(SO.me||u)setTimeout(socStart);if(!u)retur
  const img=md.avatar_url||md.picture;if(img)DB.me.img=img}
 
 if(SB){
- SB.auth.getSession().then(({data})=>{setUser(data.session?.user);if(mode=="app")render()});
+ SB.auth.getSession().then(({data})=>{setUser(data.session?.user);if(mode=="app")render();window.obPoOAuth?.(data.session?.user)}); // obPoOAuth = start.js (návrat z Google/Facebooku)
  SB.auth.onAuthStateChange((ev,s)=>{setUser(s?.user);
   if(ev=="PASSWORD_RECOVERY"){tab="prof";S.prof=[{v:"prof"},{v:"account",bt:tx("prof")},{v:"pwd",p:"reset",bt:"Účet"}]} // odkaz z e-mailu → nové heslo
   if(ev=="SIGNED_IN"&&/[?&]code=/.test(location.search))history.replaceState(null,"",back()); // po Google/Facebook upraceme adresu
-  if(mode=="app")render()});
+  if(mode=="app")render();if(ev=="SIGNED_IN")window.obPoOAuth?.(s?.user)});
 } // bez nastavenia Supabase nie je nikto prihlásený (žiadna simulácia)
 
 const pole=(id,typ,ph,ac,extra="")=>`<input id="${id}" type="${typ}" value="${esc(AU.f[id]||"")}" data-au placeholder="${ph}" autocomplete="${ac}" ${extra} style="margin-top:8px">`;
@@ -50,7 +50,7 @@ Object.assign(VIEWS,{
   if(!A){const reg=AU.tab=="reg",forgot=AU.tab=="forgot";
    return{t:"Účet",h:`<div class="card" style="text-align:center;padding:24px 18px"><div style="font-size:40px">💪</div><h2 style="margin:8px 0 6px">${reg?"Vytvor si účet":forgot?"Zabudnuté heslo":"Prihlás sa do NEXUS"}</h2>
     <p class="mu sm" style="margin:0 0 16px">${forgot?"Pošleme ti e-mail s odkazom na nastavenie nového hesla.":"Účet uloží tvoje tréningy, permanentku a kamarátov – aj keď si zmeníš telefón."}</p>
-    ${!forgot&&OAUTH?`<button class="lgb lg-g" data-a="login" data-i="google">${LOGO.google}<span>Pokračovať cez Google</span></button>
+    ${!forgot?`<button class="lgb lg-g" data-a="login" data-i="google">${LOGO.google}<span>Pokračovať cez Google</span></button>
     <button class="lgb lg-f" data-a="login" data-i="facebook">${LOGO.facebook}<span>Pokračovať cez Facebook</span></button>
     <div class="ordiv"><span>alebo e-mailom</span></div>`:""}
     <div style="text-align:left">${reg?pole("lname","text","Meno a priezvisko","name"):""}${pole("lem","email","tvoj@email.sk","email")}
@@ -58,7 +58,6 @@ Object.assign(VIEWS,{
     <button class="btn big" style="width:100%;margin-top:12px" data-a="${reg?"signup":forgot?"forgot":"login"}" data-i="email" ${AU.busy?"disabled":""}>${AU.busy?"Chvíľu…":reg?"Vytvoriť účet":forgot?"Poslať odkaz":"Prihlásiť sa"}</button>
     ${auMsg()}
     <div class="sm" style="margin-top:14px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap">${reg||forgot?`<button class="lnk2" data-a="autab" data-i="in">Už mám účet – prihlásiť</button>`:`<button class="lnk2" data-a="autab" data-i="reg">Nemám účet – registrovať</button><button class="lnk2" data-a="autab" data-i="forgot">Zabudol som heslo</button>`}</div>
-    ${!OAUTH&&!forgot?`<p class="mu sm" style="margin:12px 0 0">Prihlásenie cez Google a Facebook je zatiaľ dostupné na webe.</p>`:""}
     <p class="mu sm" style="margin:14px 0 0">Pokračovaním súhlasíš s podmienkami používania a zásadami ochrany osobných údajov.</p></div>`}}
   const u=AU.user||{},pw=(u.identities||[]).some(i=>i.provider=="email");
   return{t:"Účet",h:`<div class="card" style="text-align:center"><button class="avbtn" data-a="avatar" aria-label="Zmeniť profilovú fotku">${av(usr("me"),88)}<span class="avcam">${CAM}</span></button>
@@ -84,7 +83,7 @@ const mailOk=e=>{if(!/^\S+@\S+\.\S+$/.test(e))throw new Error("Zadaj platný e-m
 Object.assign(ACT,{
  autab:t=>{AU.tab=t;AU.err=AU.msg="";render()},
  login:p=>{if(!SB)return;
-  if(p!="email")return auRun(async()=>{chk(await SB.auth.signInWithOAuth({provider:p,options:{redirectTo:back()}}))}); // presmeruje na Google/Facebook
+  if(p!="email")return ACT.obSoc(p); // Google/Facebook – web aj natívna appka (start.js)
   const e=val("lem"),pw=$("#lpw")?.value||"";
   auRun(async()=>{mailOk(e);if(!pw)throw new Error("Zadaj heslo.");chk(await SB.auth.signInWithPassword({email:e,password:pw}));toast("Prihlásený ✓")})},
  signup:()=>{const n=val("lname"),e=val("lem"),a=$("#lpw")?.value||"",b=$("#lpw2")?.value||"";
@@ -108,8 +107,7 @@ Object.assign(ACT,{
     if(old.length)await SB.storage.from("avatars").remove(old.map(o=>`${id}/${o.name}`)); // staré fotky zmažeme
     const pub=SB.storage.from("avatars").getPublicUrl(path).data.publicUrl;
     chk(await SB.auth.updateUser({data:{avatar_url:pub}}));DB.me.img=pub;return"Profilová fotka zmenená."}),"image/jpeg",.85)};img.src=url};i.click()},
- logout:()=>{if(!confirm("Naozaj sa chceš odhlásiť?"))return;
-  auRun(async()=>{await SB.auth.signOut();S.prof.length=1;toast("Odhlásený")})},
+ logout:()=>ACT.obOut(), // odhlásenie zo Supabase aj z appky → obrazovka Prihlásenie (start.js)
  /* zmazanie účtu: 2× ťuknúť + potvrdiť; najprv fotky, potom databázová funkcia zmaz_ucet() zmaže používateľa */
  delacc:()=>{if(!ST.del){ST.del=true;return render()}ST.del=false;
   if(!confirm("Natrvalo zmazať účet "+(ST.auth?.email||"")+"? Toto sa nedá vrátiť späť."))return render();
