@@ -49,6 +49,6 @@ document.head.insertAdjacentHTML("beforeend",`<style>.ozfit{display:grid;gap:8px
 .ozfit .ozb span{color:var(--mu);font-size:13px}.ozfit .ozb.dol{background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(251,191,36,.08));border-color:rgba(251,191,36,.55)}.ozfit .lnk2{justify-self:start}</style>`);
 const homeApp=VIEWS.home;
 VIEWS.home=(...a)=>{const v=homeApp(...a),L=DB.oznamy.slice(0,2);
- if(L.length)v.h=`<div class="ozfit">${L.map(o=>`<button class="ozb ${o.dolezite?"dol":""}" data-a="go" data-v="oznamyFitka">${o.ikona} <b>${esc(o.nadpis)}</b><span>${esc(o.text)}</span></button>`).join("")}${DB.oznamy.length>2?`<button class="lnk2" data-a="go" data-v="oznamyFitka">Všetky oznamy (${DB.oznamy.length}) ›</button>`:""}</div>`+v.h;
+ if(L.length)v.h=`<div class="ozfit">${L.map(o=>`<button class="ozb ${o.dolezite?"dol":""}" data-a="go" data-v="oznamyFitka">${o.ikona} <b>${esc(o.nadpis)}</b>${o.kratko!=null?(o.kratko?`<span>${esc(o.kratko)}</span>`:""):`<span>${esc(o.text)}</span>`}</button>`).join("")}${DB.oznamy.length>2?`<button class="lnk2" data-a="go" data-v="oznamyFitka">Všetky oznamy (${DB.oznamy.length}) ›</button>`:""}</div>`+v.h;
  return v};
 VIEWS.oznamyFitka=()=>({t:"Oznamy fitka",h:DB.oznamy.map(o=>`<div class="card"><b>${o.ikona} ${esc(o.nadpis)}</b><p style="margin:6px 0;white-space:pre-wrap">${esc(o.text)}</p><div class="mu sm">${o.od?new Date(o.od).toLocaleDateString("sk-SK"):""}${o.do?" – "+new Date(o.do).toLocaleDateString("sk-SK"):""}</div></div>`).join("")||'<p class="mu">Fitko zatiaľ nemá žiadne oznamy.</p>'});

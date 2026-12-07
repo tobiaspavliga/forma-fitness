@@ -77,10 +77,16 @@ UK.logo = "data:image/svg+xml;base64," + btoa(`<svg xmlns="http://www.w3.org/200
 // zdroje fotiek (licencie CC vyžadujú uviesť autora) – Nastavenia → O ukážke aj → Účet M GYM
 UK.zdroje = () => [["Fotky posilňovne", UK.foto], ["Profilovky členov", UK.ludia]].map(([t, L]) => `<div class="lab">${t}${L == UK.foto && UK.mgym.length ? "" : " (Wikimedia Commons)"}</div><div class="grp">${L.map(f => `<button class="rw" data-a="ext" data-i="${esc(f.s)}"><span class="row" style="justify-content:flex-start;gap:10px"><img src="${f.u}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><span class="sm">${esc(f.a)}<div class="mu">${esc(f.l)}</div></span></span><span class="mu">›</span></button>`).join("")}</div>`).join("")
   + `<p class="mu sm">Ľudia na fotkách sú modelky a modely z voľných fotobánk – nie členovia ${esc(UK.fitko.n)}. Mená, príspevky a správy sú vymyslené.</p>`;
-// oznam fitka: dnešné otváracie hodiny (z UK.fitko.hod) – v appke banner navrchu Domova aj príspevok fitka v Gym sociáli
+// oznam fitka: dnešné otváracie hodiny (z UK.fitko.hod) – banner navrchu Domova ukáže len dnešok (kratko = ""),
+// celý týždeň je až po rozkliknutí (obrazovka Oznamy fitka). Do Gym sociálu sa nedáva.
 UK.otvorenie = () => { const vikend = !(new Date().getDay() % 6);
-  return { id: "o1", ikona: "⏰", nadpis: `Otvorenie gymu – dnes ${vikend ? "7:00 – 20:00" : "6:00 – 22:00"}`, dolezite: true,
-    text: `${UK.fitko.n} je dnes otvorený ${vikend ? "od 7:00 do 20:00" : "od 6:00 do 22:00"}. Po – Pi 6:00 – 22:00, So – Ne a sviatky 7:00 – 20:00. Tešíme sa na teba! 💪` } };
+  return { id: "o1", ikona: "⏰", nadpis: `Otvorenie gymu – dnes ${vikend ? "7:00 – 20:00" : "6:00 – 22:00"}`, dolezite: true, kratko: "",
+    text: `${UK.fitko.n} je dnes otvorený ${vikend ? "od 7:00 do 20:00" : "od 6:00 do 22:00"}.
+
+Po – Pi: 6:00 – 22:00
+So – Ne a sviatky: 7:00 – 20:00
+
+Tešíme sa na teba! 💪` } };
 
 /* ---------- Gym sociál v prehliadači ---------- */
 const UKS = window.NEXUS_UKAZKA ? "nexus.ukazka.social" : "nexus.mgym.social"; // ukážka a účet M GYM majú sociál zvlášť
@@ -89,6 +95,8 @@ try { UKD = JSON.parse(localStorage.getItem(UKS) || "null") } catch (e) {}
 const ukUloz = () => { try { localStorage.setItem(UKS, JSON.stringify(UKD)) } catch (e) {} };
 // staršia verzia ukážky mala vymyslený oznam o vianočných hodinách – z uloženého sociálu ho odstránime
 if (UKD?.posts?.some(p => p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))) { UKD.posts = UKD.posts.filter(p => !(p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))); ukUloz() }
+// oznam o otváracích hodinách už v Gym sociáli nie je (je len navrchu Domova) – zo staršieho uloženého sociálu ho odstránime
+if (UKD?.posts?.some(p => p.uid == "fitko" && /Otvorenie gymu/.test(p.txt))) { UKD.posts = UKD.posts.filter(p => !(p.uid == "fitko" && /Otvorenie gymu/.test(p.txt))); ukUloz() }
 // staršia ukážka mala kreslené profilovky – vymeníme ich za fotky (UK.ludia) a nápis M GYM pri fitku
 if (UKD?.users) { let z = 0;
   for (const [id, x] of Object.entries(UKD.users)) { const i = /^u([1-8])$/.exec(id)?.[1], nova = i ? UK.ludia[i - 1].u : id == "fitko" ? UK.logo : "";
@@ -129,8 +137,6 @@ function ukSocial(me) {
   P("u3", F[9], "Dnes technika 👌 pomaly a poriadne", "Full", 7, ["u1", "u5"]);
   P("u6", F[10], "Leg press, potom už len domov ležať 😅", "Legs", 16, ["u4", "u7"], [["u4", "Nohy sa neodpúšťajú 💪"]]);
   P("u8", F[12], "Poobede plno, ale atmoška top 🔥", "", 24, ["u1", "u2", "u5"]);
-  const o = UK.otvorenie(); // oznam fitka (bez fotky) – rovnaký ako banner navrchu Domova
-  P("fitko", "", `${o.ikona} ${o.nadpis}\n${o.text}`, "", .5, ["u1", "u2", "u5"]);
   if (!window.NEXUS_UKAZKA) { // účet M GYM: aj vlastné príspevky
     P(me, F[11], "Upper day hotový ✅ bench išiel dobre", "Upper", 4, ["u1", "u2", "u4", "u5"], [["u2", "Pekne! Koľko si dal? 💪"]]);
     P(me, F[13], "Ranný tréning v M GYM – skoro prázdno 😎", "Lower", 30, ["u3", "u7"]);
@@ -155,7 +161,7 @@ if (UK_ZAP) window.fetch = (u, o = {}) => {
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
     hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
-    oznamy: [UK.otvorenie(), { id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
+    oznamy: [UK.otvorenie()], clen: null });
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
