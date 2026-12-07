@@ -11,7 +11,7 @@ const IMP = {
     ["plan", "Permanentka", ["permanentka", "clenstvo", "typ permanentky", "produkt", "membership", "plan", "tarif", "typ clenstva"]], ["cena", "Cena permanentky", ["cena", "price", "cena permanentky"]], ["do", "Platí do", ["platnost do", "plati do", "platnost", "koniec", "expiracia", "do", "valid to", "expiry", "end date", "konci"]],
     ["od", "Člen od", ["clen od", "registracia", "datum registracie", "od", "since", "created", "zaciatok", "datum vytvorenia"]], ["vstupy", "Zostávajúce vstupy", ["zostatok vstupov", "vstupy", "zostava vstupov", "entries left", "pocet vstupov"]],
     ["nar", "Rok / dátum narodenia", ["rok narodenia", "datum narodenia", "narodenie", "narodeny", "birth", "dob", "birthday"]], ["poh", "Pohlavie", ["pohlavie", "gender", "sex"]], ["pozn", "Poznámka", ["poznamka", "note", "notes", "pozn"]], ["tagy", "Štítky", ["stitky", "tagy", "tags", "skupina", "group"]]],
-    vzor: [["Meno a priezvisko", "E-mail", "Telefón", "Kód", "Permanentka", "Cena", "Platí do", "Člen od", "Rok narodenia", "Pohlavie", "Poznámka"], ["Ján Novák", "jan.novak@example.com", "+421 900 123 456", "FRM-10001-JN", "Mesačná Basic", "29", "31.12.2026", "15.3.2024", "1995", "M", ""]] },
+    vzor: [["Meno a priezvisko", "E-mail", "Telefón", "Kód", "Permanentka", "Cena", "Platí do", "Člen od", "Rok narodenia", "Pohlavie", "Poznámka"], ["Ján Novák", "jan.novak@example.com", "+421 900 123 456", "NXS-10001-JN", "Mesačná Basic", "29", "31.12.2026", "15.3.2024", "1995", "M", ""]] },
   platby: { n: "Platby a pohyby", ic: "financie", p: [["d", "Dátum", ["datum", "date", "den", "datum platby"]], ["suma", "Suma", ["suma", "castka", "amount", "cena", "total", "spolu"]], ["popis", "Popis / položka", ["popis", "polozka", "produkt", "description", "item", "text"]], ["typ", "Typ (príjem/výdavok)", ["typ", "type", "prijem/vydavok", "druh"]],
     ["kat", "Kategória", ["kategoria", "category"]], ["clen", "Člen (meno)", ["clen", "zakaznik", "meno", "customer", "name", "platitel"]], ["email", "E-mail člena", ["email", "e-mail"]], ["kod", "Kód člena", ["kod", "cislo karty", "member id"]], ["platba", "Spôsob platby", ["platba", "sposob platby", "payment", "metoda"]]],
     vzor: [["Dátum", "Suma", "Popis", "Typ", "Kategória", "Člen", "Spôsob platby"], ["1.11.2026", "29", "Mesačná Basic", "príjem", "Permanentky", "Ján Novák", "karta"], ["5.11.2026", "2900", "Nájom november", "výdavok", "Nájom", "", "prevod"]] },
@@ -89,7 +89,7 @@ AKC.impTyp = el => { P.imp = { typ: el.dataset.v, krok: 2 }; render() };
 AKC.impReset = () => { P.imp = null; render() };
 AKC.impVzor = () => { // stiahne vzorový CSV súbor (otvorí sa v Exceli)
   const V = IMP[P.imp.typ].vzor, csv = "﻿" + V.map(r => r.map(x => /[;"]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x).join(";")).join("\r\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `forma-vzor-${P.imp.typ}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `nexus-vzor-${P.imp.typ}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 async function impSubor(file) {
   if (!file) return; if (file.size > 25e6) return toast("Súbor je väčší ako 25 MB – rozdeľte ho", "bad");

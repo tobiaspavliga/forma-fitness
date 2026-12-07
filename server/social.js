@@ -19,7 +19,8 @@ let D = null;
 function load() {
   if (D) return D;
   try { D = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch (e) { D = { users: {}, posts: [], dm: {} }; }
-  D.users.fitko ??= { id: "fitko", n: "NEXUS Gym", u: "forma.gym", fitko: true, fol: [] }; // účet fitka pre oznamy
+  D.users.fitko ??= { id: "fitko", n: "NEXUS Gym", u: "nexus.gym", fitko: true, fol: [] }; // účet fitka pre oznamy
+  if (D.users.fitko.u === "forma.gym") D.users.fitko.u = "nexus.gym"; // prezývka z čias, keď sa appka volala FORMA
   return D;
 }
 const save = () => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); };

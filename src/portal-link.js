@@ -10,7 +10,7 @@
    ============================================================ */
 DB.oznamy??=[]; // posledné stiahnuté oznamy – v DB, aby boli v telefóne aj bez internetu
 const PLAN_ID=[];                  // id permanentiek z portálu v rovnakom poradí ako PRICES
-const GYM=window.FORMA_GYM||"";    // kód fitka (prázdne = fitko, ktoré je v portáli prepojené s appkou)
+const GYM=window.NEXUS_GYM||"";    // kód fitka (prázdne = fitko, ktoré je v portáli prepojené s appkou)
 const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gym:GYM,...b})}:undefined).then(r=>r.json());
 
 /* cenník, obsadenosť a oznam z portálu (pri štarte a potom každú minútu) */

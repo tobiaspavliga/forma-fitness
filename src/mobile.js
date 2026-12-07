@@ -303,7 +303,7 @@ const ACT={
  mfold:m=>{(ST.mo??={})[m]=!ST.mo[m];render()}, // šípka pri jedle dňa: skryť / ukázať zjedené
  wtadd:()=>{const v=f1(num("nw")/(ST.unit=="kg"?1:2.2046));if(!(v>30&&v<300))return toast("Zadaj váhu v kg (napr. 78.5)"); // váha (pôvodne „wadd“ – kolidovalo s pridaním série v tréningu)
   const d=TD.getDate()+"."+(TD.getMonth()+1)+".",l=DB.wt.at(-1);if(l[0]==d)l[1]=v;else DB.wt.push([d,v,l[2]]);render();toast("Váha zapísaná: "+wt(v))},
- info:s=>{if(s=="out")toast("Odhlásenie – v ostrej verzii ukončí reláciu");else toast(s=="Podpora"?"Podpora: support@forma.example":"Zásady sa otvoria v prehliadači")}};
+ info:s=>{if(s=="out")toast("Odhlásenie – v ostrej verzii ukončí reláciu");else toast(s=="Podpora"?"Podpora: support@nexus.example":"Zásady sa otvoria v prehliadači")}};
 const root=$("#root");
 root.addEventListener("click",e=>{if(mode!="app")return;const t=e.target.closest("[data-a]");if(!t||!ACT[t.dataset.a])return;const i=t.dataset.i;ACT[t.dataset.a](/^-?\d+$/.test(i||"")?+i:i,t)});
 root.addEventListener("input",e=>{if(mode!="app")return});

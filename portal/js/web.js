@@ -6,7 +6,7 @@
    Platba je ukážková – číslo karty a CVC neopustia prehliadač, na server ide len
    značka, posledné 4 číslice a platnosť (v ostrej verzii platobná brána Stripe).
    ============================================================ */
-const CF = window.FORMA_CENNIK;
+const CF = window.NEXUS_CENNIK;
 // stav webu: fitká z kalkulačky (prenesú sa do registrácie), obdobie platby, krok registrácie
 const W = { fitka: [{ nazov: "", mesto: "", m2: 500, kapacita: 90 }], obdobie: "mesacne", krok: 1, ucet: {}, platba: "karta" };
 const rezimWebu = () => location.hash.startsWith("#/pravne/") ? "pravne" : ({ "#/prihlasenie": "prihlasenie", "#/registracia": "registracia" }[location.hash] || "web");

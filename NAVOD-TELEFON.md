@@ -10,7 +10,7 @@ Prihlásenie zariaďuje Supabase. Kód v appke je hotový (`src/ucet.js`), treba
    - do `src/config.js` vlož **Project URL** a **publishable (anon) kľúč**. Nikdy nie service_role ani secret.
 2. **Adresy presmerovania**: Supabase → **Authentication → URL Configuration**:
    - Site URL: adresa appky (napr. `http://localhost:3000` alebo zverejnená adresa z časti B);
-   - Redirect URLs: rovnaká adresa s `/**` na konci (napr. `https://forma-xxxx.onrender.com/**`).
+   - Redirect URLs: rovnaká adresa s `/**` na konci (napr. `https://nexus-xxxx.onrender.com/**`).
 3. **Google** (zadarmo, ~10 min):
    - [console.cloud.google.com](https://console.cloud.google.com) → nový projekt → **APIs & Services → OAuth consent screen**. Zvoľ External, názov NEXUS a svoj e-mail.
    - **Credentials → Create credentials → OAuth client ID** → Web application.
@@ -37,14 +37,14 @@ Na počítači beží server `npm start` na `localhost`. Telefón ho nevidí, pr
    - Plán: Free
 3. **Environment → Add Environment Variable**: `GEMINI_API_KEY` = tvoj kľúč z [aistudio.google.com](https://aistudio.google.com/apikey) (zadarmo).
    - Kľúč patrí iba sem, nie do kódu ani na GitHub.
-4. Po nasadení dostaneš adresu, napr. `https://forma-xxxx.onrender.com`.
-   - Otvor ju v telefóne s `?app` na konci, napr. `https://forma-xxxx.onrender.com/?app`. Appka ide hneď, vrátane fotky jedla.
+4. Po nasadení dostaneš adresu, napr. `https://nexus-xxxx.onrender.com`.
+   - Otvor ju v telefóne s `?app` na konci, napr. `https://nexus-xxxx.onrender.com/?app`. Appka ide hneď, vrátane fotky jedla.
    - V Chrome → ⋮ → „Pridať na plochu“ ju máš ako ikonu.
    - **iPhone:** otvor adresu v **Safari** → tlačidlo **Zdieľať** (štvorec so šípkou) → **Pridať na plochu** → Pridať.
      Na ploche pribudne ikona NEXUS. Appka sa z nej otvorí na celú obrazovku bez lišty Safari (`index.html` + `src/manifest.json`, ikony `src/ikony/`).
      Appka z plochy má na iPhone vlastné uložené dáta, oddelené od Safari.
 5. **Pre APK (nainštalovaná appka)**:
-   - do `src/config.js` napíš `window.FORMA_API="https://forma-xxxx.onrender.com";`
+   - do `src/config.js` napíš `window.NEXUS_API="https://nexus-xxxx.onrender.com";`
    - potom spusti:
      ```powershell
      npm run apk

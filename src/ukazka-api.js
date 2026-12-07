@@ -1,7 +1,7 @@
 /* ============================================================
    UKÁŽKA – M GYM Fitness Madaras (ukazka.html)
    Neoficiálna ukážka, ako by NEXUS vyzerala v konkrétnom fitku: rovnaká appka, ale
-   • vlastné úložisko (FORMA_KLUC) – nezmieša sa so skutočnými dátami appky
+   • vlastné úložisko (NEXUS_KLUC) – nezmieša sa so skutočnými dátami appky
    • fitko, cenník, obsadenosť a Gym sociál beží priamo v prehliadači (bez servera):
      požiadavky na /api/app/* a /api/social vybaví táto „falošná“ sieť (fetch nižšie),
      sociál používa tú istú logiku ako server (src/social-jadro.js)
@@ -10,8 +10,8 @@
    fotky posilňovne = Wikimedia Commons (voľné licencie, autori v Nastaveniach → O ukážke).
    Načíta sa hneď po config.js a social-jadro.js – pred všetkými ostatnými skriptami.
    ============================================================ */
-window.FORMA_UKAZKA = true;
-window.FORMA_KLUC = "forma.ukazka.v1";
+window.NEXUS_UKAZKA = true;
+window.NEXUS_KLUC = "nexus.ukazka.v1";
 const UK = {
   // údaje o fitku: verejné informácie (adresa, plocha, otváracie hodiny), ceny podľa zadania ukážky
   fitko: { n: "M GYM Fitness Madaras", kod: "MGYM-SNV", adresa: "Mlynská 39, OC Madaras, Spišská Nová Ves", kap: 180, m2: 2000,
@@ -63,7 +63,7 @@ UK.avatar = (pozadie, plet, vlasy, uces, tricko) => {
 };
 
 /* ---------- Gym sociál v prehliadači ---------- */
-const UKS = "forma.ukazka.social";
+const UKS = "nexus.ukazka.social";
 let UKD = null;
 try { UKD = JSON.parse(localStorage.getItem(UKS) || "null") } catch (e) {}
 const ukUloz = () => { try { localStorage.setItem(UKS, JSON.stringify(UKD)) } catch (e) {} };

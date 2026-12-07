@@ -3,7 +3,7 @@
    ============================================================ */
 // starý dashboard v appke je preč – majiteľ fitka má vlastný web /portal/ (prihlásenie, členovia, financie…)
 // portál potrebuje server: lokálne ten istý, inde (GitHub Pages, appka z plochy) zverejnený server na Render
-const PORTAL=(window.FORMA_API||"")+(window.FORMA_API?"/portal/":"portal/");
+const PORTAL=(window.NEXUS_API||"")+(window.NEXUS_API?"/portal/":"portal/");
 $("#bDash").href=PORTAL;
 if(/[?&]dash\b/.test(location.search))location.replace(PORTAL); // staré odkazy s ?dash vedú do portálu
 function show(){mode="app";clearInterval(wI);mobile();fit()} // fit() z native.js – celá obrazovka podľa displeja

@@ -69,11 +69,11 @@ const sha = t => crypto.createHash("sha256").update(t).digest("hex");
 function novaRelacia(res, uid) {
   const t = crypto.randomBytes(32).toString("base64url");
   db().sessions[sha(t)] = { uid, exp: Date.now() + 7 * DEN }; uloz();
-  res.setHeader("Set-Cookie", `forma_s=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 86400}`);
+  res.setHeader("Set-Cookie", `nexus_s=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 86400}`);
 }
 // kto je prihlásený (podľa cookie) → {u: používateľ, g: jeho fitko}
 function kto(req) {
-  const m = (req.headers.cookie || "").match(/(?:^|;\s*)forma_s=([\w-]+)/); if (!m) return null;
+  const m = (req.headers.cookie || "").match(/(?:^|;\s*)nexus_s=([\w-]+)/); if (!m) return null;
   const k = sha(m[1]), s = db().sessions[k]; if (!s || s.exp < Date.now()) return null;
   const u = db().users.find(u => u.id === s.uid), g = u && db().gyms.find(g => g.id === u.gym);
   return g ? { u, g, k } : null;
@@ -274,7 +274,7 @@ const AKCIE = {
   "clen.ulozit": { s: "clenovia", f(g, d) {
     const meno = txt(d.meno, 60); if (meno.length < 3) throw chyba("Zadaj meno a priezvisko");
     const novy = !d.id, c = ulozDo(g.clenovia, d, { meno, email: d.email ? email(d.email) : "", tel: txt(d.tel, 20), nar: d.nar ? Math.round(cislo(d.nar, 1920, 2020, "Rok narodenia")) : null, poh: ["M", "Z"].includes(d.poh) ? d.poh : "", tagy: (Array.isArray(d.tagy) ? d.tagy : []).map(t => txt(t, 20)).filter(Boolean).slice(0, 8), pozn: txt(d.pozn, 500) });
-    if (novy) Object.assign(c, { kod: "FRM-" + String(10000 + Math.floor(Math.random() * 89999)) + "-" + meno.split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "recepcia", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null });
+    if (novy) Object.assign(c, { kod: "NXS-" + String(10000 + Math.floor(Math.random() * 89999)) + "-" + meno.split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "recepcia", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null });
     return (novy ? "Nový člen: " : "Upravený člen: ") + meno;
   } },
   "clen.zmazat": { s: "clenovia", f(g, d) { const c = najdi(g.clenovia, d.id, "Člen"); g.clenovia.splice(g.clenovia.indexOf(c), 1);
@@ -537,7 +537,7 @@ async function handle(req, res, url) {
     if (p === "/api/portal/fitka-mapa") return json(res, 200, FIRMA.mapa()), true;
     if (p === "/api/portal/odhlasenie" && POST) {
       const s = kto(req); if (s) { delete db().sessions[s.k]; uloz() }
-      res.setHeader("Set-Cookie", "forma_s=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"); json(res, 200, { ok: true });
+      res.setHeader("Set-Cookie", "nexus_s=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"); json(res, 200, { ok: true });
       return true;
     }
 
@@ -571,13 +571,13 @@ async function handle(req, res, url) {
       if (ucet ? u.rola !== "majitel" : !smie(u, "clenovia")) throw chyba("Na toto nemáš oprávnenie", 403);
       const data = ucet ? FIRMA.exportUcet(u) : FIRMA.exportClen(g, url.searchParams.get("id"));
       zapis(g, u, ucet ? "Export všetkých údajov účtu (GDPR)" : "Export údajov člena (GDPR): " + data.clen.meno); uloz();
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="forma-${ucet ? "ucet" : "clen"}-${iso()}.json"`, "Cache-Control": "no-store" });
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="nexus-${ucet ? "ucet" : "clen"}-${iso()}.json"`, "Cache-Control": "no-store" });
       res.end(JSON.stringify(data, null, 1)); return true;
     }
     const mx = p.match(/^\/api\/portal\/export\/(\w+)\.csv$/);
     if (mx && EXPORT[mx[1]]) {
       if (!smie(u, EXPORT[mx[1]].s)) throw chyba("Na toto nemáš oprávnenie", 403);
-      res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="forma-${mx[1]}-${iso()}.csv"`, "Cache-Control": "no-store" });
+      res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="nexus-${mx[1]}-${iso()}.csv"`, "Cache-Control": "no-store" });
       res.end(csv(EXPORT[mx[1]].f(g)));
       return true;
     }

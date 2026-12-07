@@ -64,4 +64,4 @@ VIEWS.hudba = {
       + karta("Tipy na dobrú hudbu", `<ul class="lst calc">${[["Tempo", "Kardio 120–140 BPM, silový tréning hip-hop alebo rock, jóga a strečing pod 90 BPM."], ["Čas dňa", "Ráno pozitívna energia, v špičke (16–20 h) najviac energie, večer hip-hop alebo chill."], ["Hlasitosť", "Hudba nesmie prekričať trénera ani recepciu. Zamestnanci sú tam celú smenu – pri 80 dB a viac treba riešiť ochranu sluchu (nariadenie vlády č. 115/2006 Z. z.)."], ["Bez explicitných textov", "Na lekcie s deťmi a ráno vyberajte „clean“ verzie piesní."]].map(([a, b]) => `<li><span>${a}<small class="mu">${b}</small></span></li>`).join("")}</ul>`);
   }
 };
-document.addEventListener("forma-suhlas", () => { if (P.g && (trasa()[0] || "") === "hudba") render() }); // po súhlase hneď ukáž prehrávač
+document.addEventListener("nexus-suhlas", () => { if (P.g && (trasa()[0] || "") === "hudba") render() }); // po súhlase hneď ukáž prehrávač

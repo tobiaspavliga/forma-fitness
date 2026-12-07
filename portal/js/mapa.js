@@ -69,7 +69,7 @@ async function mapaPo() {
   await mapaData(); mpKresli(); mpMapa();
   const q = $("#mpQ"); if (q) q.oninput = () => { MP.q = q.value; $("#mpL").innerHTML = mpZoznam() };
 }
-document.addEventListener("forma-suhlas", () => { if (rezimWebu() === "registracia" && W.krok === 1) mpMapa() });
+document.addEventListener("nexus-suhlas", () => { if (rezimWebu() === "registracia" && W.krok === 1) mpMapa() });
 AKC.mpMesto = el => { MP.mesto = el.dataset.v; $$(".mp .seg2 button").forEach(b => b.classList.toggle("on", b.dataset.v === MP.mesto)); $("#mpL").innerHTML = mpZoznam(); mpPriblizit() };
 AKC.mpVyber = el => {
   const f = MP.data.fitka.find(x => x.id === el.dataset.id); if (!f || f.obsadene) return;

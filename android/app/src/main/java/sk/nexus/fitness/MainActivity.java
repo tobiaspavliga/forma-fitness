@@ -1,4 +1,4 @@
-package sk.forma.fitness;
+package sk.nexus.fitness;
 
 import android.content.Intent;
 import android.nfc.NfcAdapter;
@@ -8,8 +8,8 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import org.json.JSONObject;
 
-/* NFC nálepka FORMA pri turnikete: Android otvorí appku (intent NDEF_DISCOVERED v AndroidManifest.xml)
-   a odkaz z nálepky pošleme do webovej časti ako udalosť "formaNfc" – spracuje ju src/vstup.js
+/* NFC nálepka NEXUS pri turnikete: Android otvorí appku (intent NDEF_DISCOVERED v AndroidManifest.xml)
+   a odkaz z nálepky pošleme do webovej časti ako udalosť "nexusNfc" – spracuje ju src/vstup.js
    (overenie na serveri, otvorenie turniketu). */
 public class MainActivity extends BridgeActivity {
     private String cakajuci = null; // odkaz, ktorý prišiel skôr, než sa stránka načítala
@@ -43,7 +43,7 @@ public class MainActivity extends BridgeActivity {
 
     private void posli() {
         if (cakajuci == null) return;
-        try { bridge.triggerWindowJSEvent("formaNfc", new JSONObject().put("url", cakajuci).toString()); } catch (Exception e) { }
+        try { bridge.triggerWindowJSEvent("nexusNfc", new JSONObject().put("url", cakajuci).toString()); } catch (Exception e) { }
         cakajuci = null;
     }
 }

@@ -7,10 +7,10 @@
    Heslá appka nikdy neukladá – overuje ich Supabase, v telefóne ostane len prihlasovací token.
    Načítava sa po settings.js – nahrádza jeho simuláciu (VIEWS.account, ACT.login, logout…).
    ============================================================ */
-const CFG=window.FORMA_SUPABASE||{};
+const CFG=window.NEXUS_SUPABASE||{};
 const SB=CFG.url&&CFG.key&&window.supabase?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
 const AU={tab:"in",busy:false,msg:"",err:"",user:null,f:{}}; // stav obrazovky účtu; f = rozpísané políčka (po chybe ostanú vyplnené)
-// web = OAuth presmerovaním; natívna appka = systémový prehliadač + odkaz späť sk.forma.fitness://login (start.js)
+// web = OAuth presmerovaním; natívna appka = systémový prehliadač + odkaz späť sk.nexus.fitness://login (start.js)
 const OAUTH=!(window.Capacitor?.isNativePlatform?.()); // native.js (REAL) sa načíta až neskôr
 const back=()=>location.origin+location.pathname+location.search.replace(/[?&](code|error[^=]*)=[^&]*/g,"");
 

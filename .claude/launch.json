@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "forma",
+      "name": "nexus",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "start"
@@ -10,7 +10,7 @@
       "port": 3000
     },
     {
-      "name": "forma-test",
+      "name": "nexus-test",
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",

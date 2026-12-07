@@ -180,7 +180,7 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
     return {
       turnikety: g.turnikety.map(t => ({ id: t.id, n: t.n, tlac: !!t.tlac, online: CAKA.has(t.id) || now - (t.posl || 0) < 60000, posl: t.posl || null, kluc: smieNast ? t.id + "." + t.kluc : undefined, qrTlac: t.tlac ? qrFitka(g, t, 0) : undefined })),
       nfc: g.nfc.map(n => ({ id: n.id, n: n.n, typ: n.typ, turniket: n.turniket, posl: n.posl || null, ctr: n.ctr ?? null, uid: n.uid || "", kluc: smieNast ? n.kluc : undefined })),
-      appUrl: process.env.FORMA_APP_URL || "https://tobiaspavliga.github.io/forma-fitness/"
+      appUrl: process.env.NEXUS_APP_URL || "https://tobiaspavliga.github.io/forma-fitness/"
     };
   }
 

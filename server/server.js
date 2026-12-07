@@ -34,7 +34,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 // Mock „databáza“ na serveri (v pamäti)
 const state = { occupancy: 47, capacity: 90, checkins: [] };
-const members = { "FRM-48213-MK": { name: "Marek Novák", until: "2026-12-03" }, "FRM-55102-DR": { name: "Dávid Rusnák", until: "2026-10-21" } };
+const members = { "NXS-48213-MK": { name: "Marek Novák", until: "2026-12-03" }, "NXS-55102-DR": { name: "Dávid Rusnák", until: "2026-10-21" } };
 
 function json(res, code, data) {
   res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });

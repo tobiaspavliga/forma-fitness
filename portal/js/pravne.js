@@ -10,7 +10,7 @@
    ============================================================ */
 const VERZIA_DOK = "2026-12-05", UCINNE = "5. 12. 2026";
 const PREV = { nazov: "NEXUS", forma: "[doplňte obchodné meno a právnu formu, napr. NEXUS s. r. o.]", sidlo: "[doplňte sídlo]", ico: "[doplňte IČO]", dic: "[doplňte DIČ / IČ DPH]",
-  register: "[doplňte zápis v Obchodnom registri]", email: "podpora@forma.example", hosting: "[doplňte poskytovateľa hostingu a krajinu]" };
+  register: "[doplňte zápis v Obchodnom registri]", email: "podpora@nexus.example", hosting: "[doplňte poskytovateľa hostingu a krajinu]" };
 const UOOU = "Úrad na ochranu osobných údajov Slovenskej republiky, Hraničná 12, 820 07 Bratislava 27, www.dataprotection.gov.sk";
 const DOK = {
   "obchodne-podmienky": { n: "Obchodné podmienky", s: [
@@ -97,9 +97,9 @@ const DOK = {
   ] }
 };
 // tabuľka cookies (Zásady cookies, bod 2)
-const COOK = [["forma_s", "Prihlásenie do portálu (bezpečná cookie, JavaScript ju nevidí)", "Nevyhnutná", "7 dní", "NEXUS"],
-  ["forma.suhlas.v1 (úložisko)", "Vaša voľba cookies – aby sme sa nepýtali stále dookola", "Nevyhnutná", "12 mesiacov", "NEXUS"],
-  ["forma.portal.tema (úložisko)", "Svetlá alebo tmavá téma, ktorú ste si zvolili", "Nevyhnutná (na vašu žiadosť)", "kým ju nezmeníte", "NEXUS"],
+const COOK = [["nexus_s", "Prihlásenie do portálu (bezpečná cookie, JavaScript ju nevidí)", "Nevyhnutná", "7 dní", "NEXUS"],
+  ["nexus.suhlas.v1 (úložisko)", "Vaša voľba cookies – aby sme sa nepýtali stále dookola", "Nevyhnutná", "12 mesiacov", "NEXUS"],
+  ["nexus.portal.tema (úložisko)", "Svetlá alebo tmavá téma, ktorú ste si zvolili", "Nevyhnutná (na vašu žiadosť)", "kým ju nezmeníte", "NEXUS"],
   ["Mapa OpenStreetMap", "Mapa pri výbere fitka. Nenastavuje cookies, poskytovateľ však uvidí vašu IP adresu.", "Externý obsah – len so súhlasom", "–", "OpenStreetMap Foundation"],
   ["Prehrávač Spotify", "Prehrávanie playlistov v sekcii Hudba. Spotify môže nastaviť vlastné cookies.", "Externý obsah – len so súhlasom", "podľa Spotify", "Spotify AB"]];
 function dokHTML(id) {
@@ -114,15 +114,15 @@ const pravneOdkazy = () => Object.entries(DOK).map(([k, x]) => `<a href="#/pravn
 VIEWS.pravne = { t: "Právne dokumenty", h(id) { return `<button class="bk" data-go="nastavenia">‹ Nastavenia</button>` + dokHTML(DOK[id] ? id : "obchodne-podmienky") } };
 
 /* ============================================================
-   COOKIE LIŠTA – voľba sa uloží v prehliadači (forma.suhlas.v1) na 12 mesiacov
+   COOKIE LIŠTA – voľba sa uloží v prehliadači (nexus.suhlas.v1) na 12 mesiacov
    ============================================================ */
-const SUHLAS_KLUC = "forma.suhlas.v1";
+const SUHLAS_KLUC = "nexus.suhlas.v1";
 let SUHLAS = (() => { try { const s = JSON.parse(localStorage.getItem(SUHLAS_KLUC) || "null"); return s && s.t > Date.now() - 365 * 864e5 ? s : null } catch (e) { return null } })();
 const suhlas = k => !!SUHLAS?.[k]; // "mapy" | "spotify"
 function ulozSuhlas(o) {
   SUHLAS = { mapy: !!o.mapy, spotify: !!o.spotify, t: Date.now(), v: VERZIA_DOK };
   try { localStorage.setItem(SUHLAS_KLUC, JSON.stringify(SUHLAS)) } catch (e) {}
-  $("#cookieL")?.remove(); document.dispatchEvent(new Event("forma-suhlas")); // mapa a prehrávač sa načítajú hneď
+  $("#cookieL")?.remove(); document.dispatchEvent(new Event("nexus-suhlas")); // mapa a prehrávač sa načítajú hneď
 }
 function cookieLista() {
   if (SUHLAS || $("#cookieL")) return;

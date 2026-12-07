@@ -8,8 +8,8 @@ const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-try { const t = localStorage.getItem("forma.portal.tema"); if (t) document.documentElement.dataset.theme = t } catch (e) {}
-AKC.tema = () => { const t = tema() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("forma.portal.tema", t) } catch (e) {} if (P.g) { kostraHorna(); kresliGrafy() } };
+try { const t = localStorage.getItem("nexus.portal.tema"); if (t) document.documentElement.dataset.theme = t } catch (e) {}
+AKC.tema = () => { const t = tema() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("nexus.portal.tema", t) } catch (e) {} if (P.g) { kostraHorna(); kresliGrafy() } };
 AKC.odhlasit = async () => { await api("/api/portal/odhlasenie", {}).catch(() => {}); location.hash = "#/"; location.reload() };
 
 /* ============================================================

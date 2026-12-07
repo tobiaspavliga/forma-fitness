@@ -33,7 +33,7 @@ module.exports.napln = function napln(g, H) {
   const appPodiel = d => { const a = rozdiel(d, DNES); return a > 270 ? 0 : .22 + .36 * (1 - a / 270) }; // appka beží ~9 mesiacov, podiel rastie
   function novyClen(meno, poh, nar, od, extra = {}) {
     MENA.add(meno);
-    const [k, pr] = meno.split(" "), kod = extra.kod || bezDia(`FRM-${medzi(10000, 99999)}-${k[0]}${pr[0]}`).toUpperCase();
+    const [k, pr] = meno.split(" "), kod = extra.kod || bezDia(`NXS-${medzi(10000, 99999)}-${k[0]}${pr[0]}`).toUpperCase();
     const c = { id: novyId(), meno, email: `${bezDia(k)}.${bezDia(pr)}${MENA.size % 7 ? "" : medzi(1, 99)}@example.com`, tel: `+421 9${medzi(0, 4)}${medzi(0, 9)} ${medzi(100, 999)} ${medzi(100, 999)}`,
       nar, poh, tagy: [], pozn: "", kod, od, zdroj: rnd() < appPodiel(od) ? "app" : rnd() < .12 ? "web" : "recepcia", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null, ...extra };
     if (rnd() < .12) c.tagy.push(vyber(["PT klient", "firemný", "ráno", "VIP", "po zranení"]));
@@ -60,8 +60,8 @@ module.exports.napln = function napln(g, H) {
     }
   }
   // členovia z mobilnej appky (src/data.js) – rovnaké kódy, posledná permanentka končí o `o` dní
-  for (const [meno, kod, pn, o, poh, nar, f] of [["Marek Novák", "FRM-48213-MK", "Mesačná Premium", 2, "M", 2009, 4.6], ["Tomáš Kováč", "FRM-77120-TK", "Ročná", 107, "M", 1996, 4], ["Lucia Mráz", "FRM-30981-LM", "Mesačná Basic", -1, "Z", 1999, 3],
-    ["Dávid Rusnák", "FRM-55102-DR", "Mesačná Basic", -41, "M", 2001, 2.5], ["Petra Hudecová", "FRM-90417-PH", "10-vstupová", 19, "Z", 1994, 1.5], ["Adam Štefan", "FRM-12874-AS", "Mesačná Premium", -62, "M", 1990, 2]]) {
+  for (const [meno, kod, pn, o, poh, nar, f] of [["Marek Novák", "NXS-48213-MK", "Mesačná Premium", 2, "M", 2009, 4.6], ["Tomáš Kováč", "NXS-77120-TK", "Ročná", 107, "M", 1996, 4], ["Lucia Mráz", "NXS-30981-LM", "Mesačná Basic", -1, "Z", 1999, 3],
+    ["Dávid Rusnák", "NXS-55102-DR", "Mesačná Basic", -41, "M", 2001, 2.5], ["Petra Hudecová", "NXS-90417-PH", "10-vstupová", 19, "Z", 1994, 1.5], ["Adam Štefan", "NXS-12874-AS", "Mesačná Premium", -62, "M", 1990, 2]]) {
     const p = P[pn], n = p.n === "Ročná" ? 2 : medzi(4, 9), koniec = plusDni(DNES, o), zac = plusDni(koniec, -(p.dni * n) + 1);
     const c = novyClen(meno, poh, nar, zac, { kod, zdroj: "app", f, pref: vyber([7, 16, 17, 18]) });
     for (let i = 0; i < n; i++) kupa(c, p, plusDni(zac, p.dni * i));

@@ -2,7 +2,7 @@
    PRVÉ SPUSTENIE – Prihlásenie a Registrácia
    1) obrazovka „vitaj“ = Prihlásenie: e-mail alebo prezývka + heslo, tlačidlá Apple / Google / Facebook,
       dole „Ešte nemáš účet? Zaregistruj sa“. Google a Facebook idú cez Supabase (OAuth): web presmeruje
-      na Google/Facebook a späť, natívna appka otvorí prehliadač a vráti sa odkazom sk.forma.fitness://login.
+      na Google/Facebook a späť, natívna appka otvorí prehliadač a vráti sa odkazom sk.nexus.fitness://login.
       Nový účet z Google/Facebooku ešte doplní telo a prezývku (registrácia bez hesla, p="oauth").
       Apple zatiaľ nie (potrebuje platený Apple Developer účet).
    2) obrazovka „registr“ = Registrácia: meno, priezvisko, prezývka, e-mail, pohlavie, vek, výška, váha,
@@ -19,8 +19,8 @@
 // nová inštalácia → najprv úvod (kým nie je hotový, sociál nič neposiela); ?demo v adrese = rovno ukážkové údaje (prezentácia)
 // staršia verzia appky (uložené dáta bez DB.demo) = ukážkové údaje → úvod ukážeme aj jej, s možnosťou dáta ponechať
 const STARE=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return !!d&&d.DB?.demo===undefined}catch(e){return false}})();
-const OAK="forma.oauth"; // rozbehnuté prihlásenie cez Google/Facebook (hodnota = google | facebook) – prežije presmerovanie
-window.ONB=((!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search)||DB.ucet&&!ST.prihl||!!localStorage.getItem(OAK))&&!window.FORMA_UKAZKA; // ukážka začína rovno s údajmi; odhlásený účet → Prihlásenie
+const OAK="nexus.oauth"; // rozbehnuté prihlásenie cez Google/Facebook (hodnota = google | facebook) – prežije presmerovanie
+window.ONB=((!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search)||DB.ucet&&!ST.prihl||!!localStorage.getItem(OAK))&&!window.NEXUS_UKAZKA; // ukážka začína rovno s údajmi; odhlásený účet → Prihlásenie
 if(window.ONB){S.home.length=0;S.home.push({v:"vitaj"});document.documentElement.classList.add("onb")}
 
 const sel=(id,L,v,w="")=>`<select id="${id}" style="${w?"width:"+w:"flex:1"}">${L.map((x,i)=>`<option value="${i}" ${i==v?"selected":""}>${x}</option>`).join("")}</select>`;
@@ -36,15 +36,13 @@ const SOCLOG=[["apple","Apple","lg-a",'<svg viewBox="0 0 24 24" width="19" heigh
 const socBtns=()=>SOCLOG.map(([k,n,c,l])=>`<button class="lgb ${c}" data-a="obSoc" data-i="${k}">${l}<span>Pokračovať cez ${n}</span></button>`).join("");
 const obPole=(id,typ,ph,ac,x="")=>`<input id="${id}" type="${typ}" placeholder="${ph}" autocomplete="${ac}" ${x} style="margin-top:10px">`;
 /* 1) PRIHLÁSENIE – prvá obrazovka appky */
-VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1>
- <p class="mu" style="margin:8px 0 0">Celý gym v jednej appke</p></div>
+VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1></div>
  <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
   ${obPole("li_e","text","E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
   ${obPole("li_p","password","Heslo","current-password",'data-enter="obLogin"')}
   <button class="btn big" style="width:100%;margin-top:14px" data-a="obLogin">Prihlásiť sa</button></div>
  <p style="text-align:center;margin:18px 0 0">Ešte nemáš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="go" data-v="registr">Zaregistruj sa</button></p>
- <button class="lnk2" style="display:block;margin:22px auto 8px;text-decoration:underline" data-a="vitajDemo">${STARE?"Ponechať doterajšie údaje v telefóne":"Pozrieť si appku s ukážkovými údajmi"}</button>
- <p class="mu sm" style="text-align:center;margin:6px 8px 0">Pokračovaním súhlasíš s podmienkami používania a zásadami ochrany osobných údajov.</p>`});
+ ${STARE?`<button class="lnk2" style="display:block;margin:22px auto 8px;text-decoration:underline" data-a="vitajDemo">Ponechať doterajšie údaje v telefóne</button>`:""}`}); // ukážkové údaje už len cez ?demo v adrese (prezentácia)
 /* požiadavky na silné heslo – kontrolujú sa počas písania (splnená = zelená ✓) */
 const HESLO=[["aspoň 8 znakov",x=>x.length>=8],["veľké aj malé písmeno",x=>/[a-zá-ž]/.test(x)&&/[A-ZÁ-Ž]/.test(x)],["aspoň jednu číslicu",x=>/\d/.test(x)],["aspoň jeden symbol (napr. ! ? # @ .)",x=>/[^\p{L}\d\s]/u.test(x)]];
 const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 5
@@ -114,7 +112,7 @@ Object.assign(ACT,{
   ST.prihl=true;
   // prázdna história – objekty len vyprázdnime (vedú na ne odkazy)
   const vcera=new Date(TD);vcera.setDate(vcera.getDate()-1),cele=n+" "+pr;
-  const ini=(n[0]+pr[0]).toUpperCase(),kod="FRM-"+String(Math.floor(1e4+Math.random()*9e4))+"-"+ini;
+  const ini=(n[0]+pr[0]).toUpperCase(),kod="NXS-"+String(Math.floor(1e4+Math.random()*9e4))+"-"+ini;
   Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",ciel:1,akt:1,
    plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
@@ -141,12 +139,15 @@ Object.assign(ACT,{
  obOut:()=>{if(!confirm("Naozaj sa chceš odhlásiť?"))return;if(SB&&AU.user)SB.auth.signOut();ST.prihl=false;window.ONB=true;document.documentElement.classList.add("onb");
   for(const k in S)S[k].length=1;S.home[0]={v:"vitaj"};tab="home";render()},
  /* Google / Facebook cez Supabase: web = presmerovanie tam a späť (ucet.js detectSessionInUrl),
-    natívna appka = systémový prehliadač (Google nepustí prihlásenie vo vnútri appky) a návrat odkazom sk.forma.fitness://login */
+    natívna appka = systémový prehliadač (Google nepustí prihlásenie vo vnútri appky) a návrat odkazom sk.nexus.fitness://login */
  obSoc:async k=>{const n={apple:"Apple",google:"Google",facebook:"Facebook"}[k];
   if(k=="apple")return toast("Prihlásenie cez Apple pripravujeme – zatiaľ sa prihlás e-mailom, cez Google alebo Facebook");
   if(!SB)return toast(`Prihlásenie cez ${n} ešte nie je zapnuté – zatiaľ sa prihlás e-mailom`); // chýba nastavenie Supabase (supabase/NAVOD.md)
+  // je Google/Facebook v Supabase zapnutý? (inak by presmerovanie skončilo na chybovej stránke) – bez internetu skúsime aj tak
+  const zap=await fetch(CFG.url+"/auth/v1/settings",{headers:{apikey:CFG.key}}).then(r=>r.json()).then(s=>s.external?.[k]).catch(()=>null);
+  if(zap===false)return toast(`Prihlásenie cez ${n} ešte nie je zapnuté v Supabase (návod: supabase/NAVOD.md) – zatiaľ sa prihlás e-mailom`);
   localStorage.setItem(OAK,k);save(); // po návrate appka vie, že pokračuje prihlásenie
-  const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back()}:{redirectTo:"sk.forma.fitness://login",skipBrowserRedirect:true}});
+  const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back()}:{redirectTo:"sk.nexus.fitness://login",skipBrowserRedirect:true}});
   if(r.error){localStorage.removeItem(OAK);return toast(AUERR(r.error))}
   if(!OAUTH)PL.Browser?PL.Browser.open({url:r.data.url}):window.open(r.data.url,"_system")},
  // „Prihlásiť sa iným účtom“ pri dokončovaní registrácie
@@ -168,8 +169,8 @@ function obPoOAuth(u){if(!u||!localStorage.getItem(OAK)||u.app_metadata?.provide
   DB.ucet={email:u.email||"",user:m.user,p:u.app_metadata?.provider,od:DB.ucet?.od||ISO};ST.prihl=true;return obHotovo()}
  if(S.home.at(-1)?.p=="oauth")return; // už dopĺňa údaje
  window.ONB=true;document.documentElement.classList.add("onb");tab="home";S.home.length=0;S.home.push({v:"vitaj"},{v:"registr",p:"oauth"});render()}
-// natívna appka: prehliadač sa vráti odkazom sk.forma.fitness://login?code=… → kód vymeníme za prihlásenie
-PL.App?.addListener("appUrlOpen",async e=>{if(!SB||!/^sk\.forma\.fitness:\/\/login/.test(e.url||""))return;PL.Browser?.close().catch(()=>{});
+// natívna appka: prehliadač sa vráti odkazom sk.nexus.fitness://login?code=… → kód vymeníme za prihlásenie
+PL.App?.addListener("appUrlOpen",async e=>{if(!SB||!/^sk\.nexus\.fitness:\/\/login/.test(e.url||""))return;PL.Browser?.close().catch(()=>{});
  const q=new URL(e.url.replace(/^[^:]+:\/\//,"https://x/")).searchParams;
  if(q.get("error"))return toast(q.get("error_description")||"Prihlásenie sa nepodarilo");
  const r=q.get("code")&&await SB.auth.exchangeCodeForSession(q.get("code"));if(r?.error)toast(AUERR(r.error))});

@@ -6,7 +6,7 @@
     fi/su/sa: vláknina/cukry/soľ, w: obrázok (Wikipédia), e: emoji}
    Načítava sa po mobile.js a social.js (dopĺňa VIEWS a ACT).
    ============================================================ */
-const API=window.FORMA_API||"";   // adresa servera; v natívnej appke treba zverejnený server (napr. Supabase)
+const API=window.NEXUS_API||"";   // adresa servera; v natívnej appke treba zverejnený server (napr. Supabase)
 const NK=["k","p","s","f","fi","su","sa","caf"]; // kcal, živiny a kofeín (mg)
 const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // hľadanie bez diakritiky
 // záznam do jedla: hodnoty na 100 g × gramy, alebo hodnoty porcie × počet porcií
@@ -68,7 +68,7 @@ function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:S.food.some(e=>
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note,opravy:DB.aiOpr.slice(-60)})});
   // odpoveď nemusí byť JSON (napr. GitHub Pages bez servera vráti HTML chybu) → zrozumiteľná hláška namiesto chyby prehliadača
-  let d;try{d=await r.json()}catch(e){throw new Error(API?`AI server odpovedal chybou (${r.status}). Skús to o chvíľu znova.`:"Na tejto stránke nebeží AI server – v src/config.js chýba adresa servera (FORMA_API).")}
+  let d;try{d=await r.json()}catch(e){throw new Error(API?`AI server odpovedal chybou (${r.status}). Skús to o chvíľu znova.`:"Na tejto stránke nebeží AI server – v src/config.js chýba adresa servera (NEXUS_API).")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");
   // ak AI našla jedlo z našej databázy (match), použijeme naše hodnoty na 100 g – sú stabilnejšie
   // ai = čo AI povedala (názov, gramy pred kalibráciou) – pri zápise to porovnáme s tým, čo používateľ potvrdil

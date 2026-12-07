@@ -6,9 +6,10 @@
    - API (/api/…) a cudzie adresy (Open Food Facts, Supabase, Wikipédia) nechávame tak
    Musí byť v koreni webu, aby riadil celú appku. V natívnej appke (Capacitor) sa neregistruje.
    ============================================================ */
-const KESA = "forma";
+const KESA = "nexus";
 self.addEventListener("install", () => self.skipWaiting());                     // nová verzia hneď, nečaká
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+// staré kópie (pôvodný názov FORMA) zmažeme, potom prevezmeme otvorené stránky
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== KESA).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || u.pathname.includes("/api/")) return;

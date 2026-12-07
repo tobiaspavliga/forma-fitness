@@ -9,7 +9,7 @@
    AI: Gemini / Claude podľa kľúča v .env (server/ai-jedlo.js); bez kľúča odpovedá pravidlami (demo).
    Modul dostane pomocné funkcie z portal.js (X) – tak sa súbory navzájom nevyžadujú dokola.
    ============================================================ */
-const { FORMA_CENNIK: C } = require("../portal/js/cennik-forma.js");
+const { NEXUS_CENNIK: C } = require("../portal/js/cennik-nexus.js");
 
 module.exports = function firma(X) {
   const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln, overHeslo } = X;
@@ -216,7 +216,7 @@ module.exports = function firma(X) {
       const kod = txt(x.kod, 24).toUpperCase().replace(/[^A-Z0-9-]/g, "");
       let c = (kod && g.clenovia.find(c => c.kod === kod)) || (mail && g.clenovia.find(c => c.email === mail)) || (x.tel && g.clenovia.find(c => norm(c.meno) === norm(meno) && c.tel === txt(x.tel, 20)));
       const novy = !c;
-      if (novy) { c = { id: novyId(), meno, email: "", tel: "", nar: null, poh: "", tagy: ["import"], pozn: "", kod: kod || "FRM-" + (10000 + Math.floor(Math.random() * 89999)) + "-" + norm(meno).split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "import", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null }; g.clenovia.push(c) }
+      if (novy) { c = { id: novyId(), meno, email: "", tel: "", nar: null, poh: "", tagy: ["import"], pozn: "", kod: kod || "NXS-" + (10000 + Math.floor(Math.random() * 89999)) + "-" + norm(meno).split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "import", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null }; g.clenovia.push(c) }
       if (mail) c.email = mail; if (x.tel) c.tel = txt(x.tel, 20); if (x.pozn) c.pozn = txt(x.pozn, 500);
       if (x.nar) { const n = +String(x.nar).slice(-4); if (n > 1920 && n < 2020) c.nar = n }
       if (x.poh) c.poh = pohlavie(x.poh) || c.poh;
@@ -280,7 +280,7 @@ module.exports = function firma(X) {
     ["clen pridat novy registr zakaznik", "Nový člen", "Členovia → „Nový člen“. Kód na vstup sa vytvorí sám. Permanentku predáte v detaile člena tlačidlom „Predať permanentku“. Členovia z appky sa pridávajú sami pri nákupe.", "clenovia"],
     ["predat predaj permanentk recepci platba kart hotovost", "Predaj permanentky", "Otvorte člena (Členovia alebo hľadanie hore) → „Predať permanentku“, vyberte permanentku, spôsob platby a prípadne zľavový kód. Nová permanentka sa pripočíta ku koncu aktuálnej.", "clenovia"],
     ["zmraz chorob dovolenk pozastav", "Zmrazenie permanentky", "V detaile člena kliknite „Zmraziť“ a zadajte počet dní (max. 90). Dni sa pripočítajú ku koncu permanentky, člen počas nich nevojde.", "clenovia"],
-    ["turniket recepci vstup pipnut qr nfc", "Recepcia a turniket", "V Recepcii zadajte kód z appky (FRM-…) alebo meno člena a stlačte Pípnuť vstup. Neplatnú permanentku turniket nepustí. Vidíte aj, kto je práve vo fitku.", "recepcia"],
+    ["turniket recepci vstup pipnut qr nfc", "Recepcia a turniket", "V Recepcii zadajte kód z appky (NXS-…) alebo meno člena a stlačte Pípnuť vstup. Neplatnú permanentku turniket nepustí. Vidíte aj, kto je práve vo fitku.", "recepcia"],
     ["vyplat mzd plat odvod dan", "Výplaty", "Výplaty → vyberte mesiac → „Vypočítať výplaty“ (hodiny sa vezmú z rozpisu smien). Skontrolujte, prípadne pridajte prémie, a kliknite Vyplatiť – suma sa zapíše do výdavkov.", "vyplaty"],
     ["rozpoc bod zvrat naklad plan vydavk", "Rozpočet", "Rozpočet porovná plánované výdavky so skutočnosťou, ukáže odhad do konca mesiaca, bod zvratu a predpoveď príjmov. Plán zmeníte tlačidlom Upraviť rozpočet.", "rozpocet"],
     ["export excel stiahn csv", "Export do Excelu", "Členovia, Financie a Výplaty majú tlačidlo Export (Excel) – stiahne sa súbor CSV, ktorý otvoríte v Exceli.", "clenovia"],

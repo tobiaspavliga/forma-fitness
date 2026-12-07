@@ -85,4 +85,4 @@ Object.assign(ACT,{
 /* ---------- odkaz z NFC nálepky pri otvorení appky ---------- */
 if(/[?&]vstup=/.test(location.search)){const u=location.href,z=location.search.replace(/[?&](vstup|e|c|t)=[^&]*/g,"").replace(/^&/,"?"); // odkaz z adresy zmažeme (aby sa po obnovení neposlal znova)
  history.replaceState(null,"",location.pathname+z);setTimeout(()=>vstupUrl(u),400)}
-window.addEventListener("formaNfc",e=>e.url&&vstupUrl(e.url)); // natívna Android appka (MainActivity.java)
+window.addEventListener("nexusNfc",e=>e.url&&vstupUrl(e.url)); // natívna Android appka (MainActivity.java)

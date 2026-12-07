@@ -43,12 +43,24 @@ function fit(){
  h.style.setProperty("--app-h",H+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
  h.classList.toggle("ram",NATIVE&&!h.classList.contains("full")&&mode=="app"); // ?app na počítači: vzhľad iPhonu 17 Pro (CSS)
- h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/914,(innerWidth-32)/450).toFixed(3)); // celý telefón aj s rámom (914) a tlačidlami (450)
+ h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/1074,(innerWidth-32)/530).toFixed(3)); // celé okno simulátora (530×1074) aj s telefónom
+ if(h.classList.contains("ram"))simOkno();
  // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
  h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
  if(kb&&!wasKb)setTimeout(()=>document.activeElement?.scrollIntoView?.({block:"center"}),50);
  wasKb=kb}
+// Okno ako iOS Simulátor v Xcode (len ?app na počítači): lišta s názvom zariadenia hore, ovládacie tlačidlá dole.
+// Je to len vzhľad – telefón (appka) je v strede okna, okno sa zmenšuje spolu s ním (--ph-s).
+function simOkno(){
+ if(document.getElementById("sim"))return;
+ const ic=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+ const s=document.createElement("div");s.id="sim";
+ s.innerHTML=`<div class="sb"><span class="ic">${ic('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/>')}</span>
+  <span><b>iPhone 17 Pro</b><small>iOS 26.5</small></span>
+  <span class="r">${ic('<path d="m6 7 5 5-5 5M13 7l5 5-5 5"/>')}${ic('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>')}${ic('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>')}${ic('<path d="M12 10v10" stroke-width="2.2"/><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/>')}</span></div>
+  <div class="tb">${ic('<path d="M5 5h2v2H5zM11 5h2v2h-2zM17 5h2v2h-2zM5 11h2v2H5zM11 11h2v2h-2zM17 11h2v2h-2zM5 17h2v2H5zM11 17h2v2h-2zM17 17h2v2h-2z"/>')}${ic('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="2"/>')}${ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>')}${ic('<rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 4h7a3 3 0 0 1 3 3v1M17 4l-1.5-1.5M17 4l-1.5 1.5"/>')}</div>`;
+ document.body.prepend(s)}
 addEventListener("resize",fit);addEventListener("orientationchange",fit);
 window.visualViewport?.addEventListener("resize",fit);window.visualViewport?.addEventListener("scroll",fit);
 PHONE.addEventListener?.("change",fit);TOUCH.addEventListener?.("change",fit);
@@ -84,7 +96,7 @@ if(!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())&&"serviceWorker" in navi
  navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---------- ukladanie dát ---------- */
-const KEY=window.FORMA_KLUC||"forma.v2"; // ukážka (ukazka.html) má vlastné úložisko – nezmieša sa so skutočnými dátami
+const KEY=window.NEXUS_KLUC||"nexus.v2"; // ukážka (ukazka.html) má vlastné úložisko – nezmieša sa so skutočnými dátami
 const plain=o=>o&&typeof o=="object"&&!Array.isArray(o);
 // Objekty dopĺňame cez Object.assign (nie nahrádzame), lebo na ne vedú odkazy –
 // napr. PLANS[0][1] je ten istý objekt ako DB.split.

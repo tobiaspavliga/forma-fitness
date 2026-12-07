@@ -9,6 +9,9 @@
    pred platbou aj na faktúre (žiadne skryté poplatky). Sadzba DPH v SR je 23 % (od 1. 1. 2025).
    Žiadne ďalšie poplatky: zriadenie, import dát, počet členov ani zrušenie sa neplatia.
    ============================================================ */
+// premenovanie FORMA → NEXUS: nastavenia portálu zo starých kľúčov „forma.*“ presunieme na „nexus.*“ (len v prehliadači)
+if (typeof window !== "undefined") try { for (let i = localStorage.length; i--;) { const k = localStorage.key(i); if (k?.startsWith("forma.")) { const n = "nexus." + k.slice(6);
+  if (localStorage.getItem(n) == null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } } } catch (e) {}
 (function (E) {
   const BALIKY = [
     { id: "start", n: "Štart", od: 0, do: 300, popis: "Menšie fitko alebo štúdio" },
@@ -36,5 +39,5 @@
       mesacneEfektivne: rocne ? r2(mesacne * MESIACE_ROCNE / 12) : mesacne, usporaRok: rocne ? r2(mesacne * (12 - MESIACE_ROCNE)) : 0,
       platbaDph: dph(rocne ? mesacne * MESIACE_ROCNE : mesacne), platbaSDph: sDph(rocne ? mesacne * MESIACE_ROCNE : mesacne) }; // čo sa naozaj zaplatí
   }
-  E.FORMA_CENNIK = { BALIKY, balik, cenaFitka, zlavaSiet, vypocet, MESIACE_ROCNE, DPH, sDph, dph, BEZ_POPLATKOV };
+  E.NEXUS_CENNIK = { BALIKY, balik, cenaFitka, zlavaSiet, vypocet, MESIACE_ROCNE, DPH, sDph, dph, BEZ_POPLATKOV };
 })(typeof module !== "undefined" ? module.exports : window);

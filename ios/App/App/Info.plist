@@ -2,15 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- návrat z prihlásenia cez Google / Facebook (Supabase OAuth): sk.forma.fitness://login -->
+	<!-- návrat z prihlásenia cez Google / Facebook (Supabase OAuth): sk.nexus.fitness://login -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>sk.forma.fitness</string>
+			<string>sk.nexus.fitness</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>sk.forma.fitness</string>
+				<string>sk.nexus.fitness</string>
 			</array>
 		</dict>
 	</array>
