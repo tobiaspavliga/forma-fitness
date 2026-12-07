@@ -12,7 +12,7 @@ const dnesHod = f => { const h = f.hod?.[(new Date().getDay() + 6) % 7]; return 
 const vybrane = () => new Set(W.fitka.map(x => x.fitId).filter(Boolean));
 async function mapaData() { if (!MP.data) { try { MP.data = await api("/api/portal/fitka-mapa") } catch (e) { MP.data = { fitka: [], chyba: e.message } } } return MP.data }
 
-// HTML kroku 1: zoznam + mapa + vybrané fitká s plochou
+// HTML kroku 1: zoznam + mapa + vybrané fitká s návštevnosťou (podľa nej je cena)
 function mapaHTML() {
   return `<h2>Vaše fitko</h2><p class="mu sm">Nájdite svoje fitko na mape alebo v zozname – portál si z neho prevezme adresu, otváracie hodiny, cenník a vybavenie. Máte viac fitiek? Vyberte všetky.</p>
    <div class="mp"><div class="mpl"><div class="seg2" role="tablist">${Object.entries(MPM).map(([k, n]) => `<button class="${MP.mesto === k ? "on" : ""}" data-a="mpMesto" data-v="${k}">${n}</button>`).join("")}</div>
@@ -31,9 +31,10 @@ function mpZoznam() {
 function mpVybrane() {
   const neurcene = W.fitka.filter(x => !x.fitId && !x.rucne).length;
   return `<h3 style="margin:18px 0 10px">Vybrané fitká</h3>${W.fitka.filter(x => x.fitId || x.rucne).map(x => { const i = W.fitka.indexOf(x); return `<div class="kf"><div class="kfh">${x.fitId ? `<b>${esc(x.nazov)}</b><span class="mu sm">${esc(x.adresa || "")}</span>` : `<input data-kf="nazov" data-i="${i}" placeholder="Názov fitka *" value="${esc(x.nazov)}" aria-label="Názov fitka"><input data-kf="mesto" data-i="${i}" placeholder="Mesto" value="${esc(x.mesto)}" aria-label="Mesto">`}<button class="xb" data-a="kfDel" data-i="${i}" aria-label="Odobrať fitko">✕</button></div>
-     <div class="fg"><div class="fp pol"><label>Plocha (m²) – podľa nej je cena${x.m2odhad ? " · <span class='warn'>odhad, upravte</span>" : x.fitId && !x.m2odhad ? " · z webu fitka" : ""}</label><input type="number" min="30" max="50000" value="${x.m2}" data-kf="m2" data-i="${i}" aria-label="Plocha v m²"></div>
+     <div class="fg"><div class="fp pol"><label>Návštevnosť (ľudí za deň) – podľa nej je cena${x.navOdhad ? " · <span class='warn'>odhad, upravte</span>" : ""}</label><input type="number" min="1" max="20000" value="${x.nav}" data-kf="nav" data-i="${i}" aria-label="Návštevnosť – koľko ľudí priemerne denne príde"></div>
       <div class="fp pol"><label>Kapacita (ľudí naraz)</label><input type="number" min="5" max="2000" value="${x.kapacita}" data-kf="kapacita" data-i="${i}" aria-label="Kapacita"></div></div>
-     <div class="kfp"><span class="pill in">${CF.balik(x.m2).n}</span><span>${eur(CF.cenaFitka(x.m2))} bez DPH / mes.</span></div></div>` }).join("") || '<p class="mu sm">Zatiaľ ste nevybrali žiadne fitko.</p>'}
+     <div class="kfp"><span class="pill in">${CF.balik(x.nav).n}</span><span>${eur(CF.cenaFitka(x.nav))} bez DPH / mes.</span><span class="mu">${centy(CF.naNavstevu(CF.cenaFitka(x.nav), x.nav))} za 1 návštevu</span></div></div>` }).join("") || '<p class="mu sm">Zatiaľ ste nevybrali žiadne fitko.</p>'}
+   ${W.fitka.some(x => x.fitId || x.rucne) ? '<p class="mu sm">Návštevnosť = koľko ľudí k vám priemerne za deň príde. Stačí odhad – keď začnete používať turniket NEXUS, ďalšie platby sa vypočítajú zo skutočného priemeru za posledných 28 dní.</p>' : ""}
    <button class="btn g" data-a="mpRucne">${IKO.plus}Moje fitko nie je v zozname</button>${neurcene ? "" : ""}`;
 }
 // prekreslí zoznam, vybrané a farby bodov – mapa ostane (netreba ju znova načítať)
@@ -76,10 +77,11 @@ AKC.mpVyber = el => {
   const i = W.fitka.findIndex(x => x.fitId === f.id);
   if (i >= 0) W.fitka.splice(i, 1);                                     // druhé kliknutie = odobrať
   else {
-    const prazdne = W.fitka.findIndex(x => !x.fitId && !x.rucne);        // miesto z kalkulačky (plocha) sa použije
-    const m2 = f.m2 || (prazdne >= 0 ? W.fitka[prazdne].m2 : 500), x = { fitId: f.id, nazov: f.n, mesto: f.mesto, adresa: f.a, m2, m2odhad: !f.m2, kapacita: Math.max(20, Math.round(m2 / 10)) };
+    const prazdne = W.fitka.findIndex(x => !x.fitId && !x.rucne);        // návštevnosť z kalkulačky sa použije
+    // plochu z webu fitka si nechá cenový poradca (cena permanentiek), predplatné NEXUS je podľa návštevnosti
+    const nav = prazdne >= 0 ? W.fitka[prazdne].nav : 150, x = { fitId: f.id, nazov: f.n, mesto: f.mesto, adresa: f.a, nav, navOdhad: prazdne < 0, m2: f.m2 || undefined, kapacita: f.m2 ? Math.max(20, Math.round(f.m2 / 10)) : 80 };
     if (prazdne >= 0) W.fitka[prazdne] = x; else W.fitka.push(x);
   }
   MP.mapa?.closePopup(); mpKresli();
 };
-AKC.mpRucne = () => { W.fitka = W.fitka.filter(x => x.fitId || x.rucne); W.fitka.push({ nazov: "", mesto: "", m2: 400, kapacita: 80, rucne: true }); mpKresli(); $$('[data-kf="nazov"]').at(-1)?.focus() };
+AKC.mpRucne = () => { W.fitka = W.fitka.filter(x => x.fitId || x.rucne); W.fitka.push({ nazov: "", mesto: "", nav: 100, kapacita: 80, rucne: true }); mpKresli(); $$('[data-kf="nazov"]').at(-1)?.focus() };

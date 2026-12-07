@@ -32,7 +32,7 @@ Repozitár: https://github.com/tobiaspavliga/forma-fitness
 
 ## 1b. Portál majiteľa fitka (samostatná web stránka)
 1. `npm start` → otvor **http://localhost:3000/portal/** – najprv sa ukáže webstránka NEXUS (funkcie, cenník, kalkulačka).
-2. *Vypočítať cenu* → *Pokračovať k registrácii*: zadáš fitká (plocha v m²), účet a zaplatíš (ukážková platba –
+2. *Vypočítať cenu* → *Pokračovať k registrácii*: zadáš fitká (návštevnosť – koľko ľudí denne príde), účet a zaplatíš (ukážková platba –
    testovacia karta `4242 4242 4242 4242`, ľubovoľná budúca platnosť a CVC). Môžeš zaškrtnúť ukážkové dáta.
 3. Starú databázu z iného systému nahráš v *Import dát* (Excel .xlsx alebo CSV).
 4. *Oznamy pre členov* sa hneď zobrazia v appke (banner na Domove + Gym sociál). Vpravo dole je **AI asistent**

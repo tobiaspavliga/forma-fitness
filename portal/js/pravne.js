@@ -8,7 +8,7 @@
    a dokumenty nechať skontrolovať právnikom (projekt SOČ).
    VERZIA_DOK musí sedieť so server/portal-firma.js (ukladá sa, s ktorou verziou zákazník súhlasil).
    ============================================================ */
-const VERZIA_DOK = "2026-12-05", UCINNE = "5. 12. 2026";
+const VERZIA_DOK = "2026-12-07", UCINNE = "7. 12. 2026";
 const PREV = { nazov: "NEXUS", forma: "[doplňte obchodné meno a právnu formu, napr. NEXUS s. r. o.]", sidlo: "[doplňte sídlo]", ico: "[doplňte IČO]", dic: "[doplňte DIČ / IČ DPH]",
   register: "[doplňte zápis v Obchodnom registri]", email: "podpora@nexus.example", hosting: "[doplňte poskytovateľa hostingu a krajinu]" };
 const UOOU = "Úrad na ochranu osobných údajov Slovenskej republiky, Hraničná 12, 820 07 Bratislava 27, www.dataprotection.gov.sk";
@@ -19,13 +19,13 @@ const DOK = {
       "Službu uzatvárajú podnikatelia (prevádzkovatelia fitnescentier) pri svojej podnikateľskej činnosti. Vzťah sa riadi zákonom č. 513/1991 Zb. (Obchodný zákonník). Služba nie je určená spotrebiteľom."]],
     ["2. Registrácia a účet", ["Pri registrácii uvádzate pravdivé údaje. Za heslo a prístupy, ktoré vytvoríte kolegom, zodpovedáte vy; podozrenie na zneužitie nám hneď oznámte.",
       "Fitko si môžete vybrať zo zoznamu skutočných fitiek na mape. Ak už vybrané fitko má účet, nový účet preň nevytvoríme – kontaktujte nás."]],
-    ["3. Cena predplatného – bez skrytých poplatkov", ["Cena závisí len od plochy a počtu fitiek (cena za 1 fitko = 19 € + 2,6 × m²^0,62 mesačne). Pri 2–3 fitkách je zľava 10 %, pri 4–9 fitkách 15 %, pri 10 a viac 20 %. Ročná platba stojí ako 10 mesiacov.",
+    ["3. Cena predplatného – bez skrytých poplatkov", ["Cena závisí len od návštevnosti a počtu fitiek. Návštevnosť je priemerný počet vstupov do fitka za deň (cena za 1 fitko = 19 € + 5 × návštevnosť^0,6 mesačne, návštevnosť pod 20 sa počíta ako 20). Pri registrácii platí návštevnosť, ktorú zadáte. Ak fitko eviduje vstupy v NEXUS (turniket, recepcia, appka) aspoň 28 dní, pri každej ďalšej platbe sa použije skutočný priemer za posledných 28 dní – cenu vždy vidíte v Predplatnom a 7 dní pred platbou vás upozorníme. Pri 2–3 fitkách je zľava 10 %, pri 4–9 fitkách 15 %, pri 10 a viac 20 %. Ročná platba stojí ako 10 mesiacov.",
       "Ceny sú uvedené bez DPH. DPH (23 %) sa pripočíta a zobrazí ešte pred platbou, v súhrne aj na faktúre.",
       "Neplatíte nič ďalšie: žiadny poplatok za zriadenie, za počet členov, za import dát ani za zrušenie. Iné poplatky môžeme zaviesť len zmenou podmienok podľa bodu 13."]],
     ["4. Platba a automatické obnovenie", ["Predplatné sa platí vopred kartou, cez Apple Pay alebo Google Pay prostredníctvom platobnej brány. Údaje o karte spracúva platobná brána – NEXUS si ukladá len značku karty, posledné 4 číslice a platnosť.",
       "Predplatné sa na konci obdobia automaticky obnoví rovnakou platobnou metódou. 7 dní pred obnovením vás na to upozorníme v portáli. Automatickú platbu vypnete kedykoľvek v časti Predplatné.",
       "Ak platba neprejde, máte 14 dní na úhradu. Potom môžeme prístup do portálu obmedziť na čítanie a export dát – údaje nezmažeme."]],
-    ["5. Pobočky a zmena plochy", ["Pridaním fitka (pobočky) alebo zväčšením plochy sa cena prepočíta. Pomerný doplatok za zvyšok obdobia vám zobrazíme pred potvrdením."]],
+    ["5. Pobočky a zmena návštevnosti", ["Pridaním fitka (pobočky) alebo zmenou návštevnosti sa cena prepočíta – pri pobočke hneď, pri zmene návštevnosti od ďalšej platby. Pomerný doplatok za zvyšok obdobia vám zobrazíme pred potvrdením."]],
     ["6. Zrušenie a vrátenie peňazí", ["Predplatné zrušíte kedykoľvek jedným klikom v portáli. Ktoré peniaze vám vrátime, určujú Podmienky vrátenia peňazí – výpočet uvidíte ešte pred zrušením."]],
     ["7. Dostupnosť služby", ["Snažíme sa o dostupnosť 99 % mesačne. Plánovanú údržbu ohlásime vopred. Pri výpadku dlhšom ako 24 hodín vám pomernú časť ceny vrátime podľa Podmienok vrátenia peňazí."]],
     ["8. Vaše povinnosti", ["Ako prevádzkovateľ fitka zodpovedáte za to, že údaje členov a zamestnancov spracúvate zákonne (máte právny základ, informujete ich, nevkladáte do poznámok údaje o zdraví bez súhlasu).",

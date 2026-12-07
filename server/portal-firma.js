@@ -15,7 +15,7 @@ module.exports = function firma(X) {
   const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln, overHeslo } = X;
   const MAPA = require("./fitka-mapa"); // fitká na mape pri registrácii (src/fitka.js + súradnice)
   // verzia právnych dokumentov (portal/js/pravne.js) – pri registrácii sa uloží, s ktorou zákazník súhlasil
-  const VERZIA_DOK = "2026-12-05";
+  const VERZIA_DOK = "2026-12-07";
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); // bez diakritiky
 
   /* ============================================================
@@ -23,8 +23,19 @@ module.exports = function firma(X) {
      Predplatné patrí majiteľovi (u.firma), fitká (pobočky) sú v u.gyms.
      ============================================================ */
   const fitkaFirmy = u => (u.gyms || [u.gym]).map(id => db().gyms.find(g => g.id === id)).filter(Boolean);
-  const vypocetFirmy = (u, obdobie) => C.vypocet(fitkaFirmy(u).map(g => ({ m2: g.m2 })), obdobie || u.firma.predplatne.obdobie);
-  function prepocitaj(u) { // nová cena po zmene plochy, počtu fitiek alebo obdobia
+  /* NÁVŠTEVNOSŤ – podľa nej fitko platí (portal/js/cennik-nexus.js).
+     Ak fitko má v NEXUS aspoň 28 dní vstupov cez turniket/recepciu, berie sa skutočný priemer
+     za posledných 28 dní. Inak odhad, ktorý fitko zadalo pri registrácii (g.nav). */
+  const NAV_DNI = 28;
+  function navstevnost(g) {
+    const V = g.vstupy || [], od = Date.now() - NAV_DNI * 864e5;
+    if (!V.length || V[0].i > od) return { nav: g.nav || C.NAV_MIN, zdroj: "odhad" }; // krátka história → odhad
+    let n = 0; for (let i = V.length - 1; i >= 0 && V[i].i >= od; i--) n++; // vstupy sú zoradené podľa času
+    return { nav: Math.max(1, Math.round(n / NAV_DNI)), zdroj: "turniket", vstupy: n, dni: NAV_DNI };
+  }
+  const vypocetFirmy = (u, obdobie) => C.vypocet(fitkaFirmy(u).map(g => ({ nav: navstevnost(g).nav })), obdobie || u.firma.predplatne.obdobie);
+  const navCislo = (x, n = "Návštevnosť (ľudí za deň)") => Math.round(cislo(x, 1, 20000, n));
+  function prepocitaj(u) { // nová cena po zmene návštevnosti, počtu fitiek alebo obdobia
     if (!u.firma) return null; const v = vypocetFirmy(u), P = u.firma.predplatne;
     P.mesacne = v.mesacne; P.platba = v.platba; return v;
   }
@@ -57,9 +68,9 @@ module.exports = function firma(X) {
       catch (e) { P.stav = "neuhradene"; return }
     }
   }
-  // staré účty (registrované pred predplatným): 14 dní skúšobne, plocha odhadnutá z kapacity
+  // staré účty (registrované pred predplatným): 14 dní skúšobne; návštevnosť odhadnutá z kapacity (≈ 2 × ľudí naraz za deň)
   function migruj(D) {
-    for (const g of D.gyms) { g.m2 ??= Math.round((g.kapacita || 80) * 6); g.oznamy ??= []; g.hudba ??= { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie ??= 24 }
+    for (const g of D.gyms) { g.nav ??= Math.round((g.kapacita || 80) * 2); g.oznamy ??= []; g.hudba ??= { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie ??= 24 }
     for (const u of D.users) if (u.rola === "majitel") {
       u.gyms ??= [u.gym];
       u.firma ??= { nazov: D.gyms.find(g => g.id === u.gym)?.nazov || "", ico: "", karty: [], wallet: "", faktury: [],
@@ -79,7 +90,7 @@ module.exports = function firma(X) {
       if (f.fitId && !z) throw chyba("Vybrané fitko sa nenašlo – obnovte stránku");
       if (z && db().gyms.some(x => x.fitId === z.id)) throw chyba(`${z.n} už má účet v NEXUS – prihláste sa, alebo napíšte podpore`, 409);
       const g = noveFitko(z ? { nazov: z.n, mesto: "", kapacita: f.kapacita } : f, mail);
-      g.m2 = Math.round(cislo(f.m2 || 400, 30, 50000, "Plocha fitka (m²)")); g.oznamy = []; g.hudba = { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie = 24;
+      g.nav = navCislo(f.nav || 150, "Návštevnosť fitka (ľudí za deň)"); if (+f.m2 > 0) g.m2 = Math.round(cislo(f.m2, 30, 50000, "Plocha (m²)")); g.oznamy = []; g.hudba = { playlisty: [], plan: [], licencie: {} }; g.nast.uchovavanie = 24;
       if (z) MAPA.prisposob(g, z, novyId); // portál sa prispôsobí: adresa, hodiny, cenník, vybavenie, konkurencia
       if (i) g.app = false; return g;
     });
@@ -87,9 +98,9 @@ module.exports = function firma(X) {
       suhlasy: ["vop", "dpa"].map(dok => ({ dok, verzia: VERZIA_DOK, t: Date.now() })),
       firma: { nazov: txt(b.firma?.nazov, 80) || G[0].nazov, ico: txt(b.firma?.ico, 12), karty: k ? [k] : [], wallet: w, faktury: [],
         predplatne: { obdobie, od: iso(), do: dalsia(iso(), obdobie), stav: "aktivne", auto: true } } };
-    const v = C.vypocet(G.map(g => ({ m2: g.m2 })), obdobie);
+    const v = C.vypocet(G.map(g => ({ nav: g.nav })), obdobie);
     Object.assign(u.firma.predplatne, { mesacne: v.mesacne, platba: v.platba });
-    zaplat(u, v.platba, `Predplatné NEXUS (${obdobieN(obdobie)}) – ${G.length} ${G.length === 1 ? "fitko" : "fitká"}, ${v.m2} m²`);
+    zaplat(u, v.platba, `Predplatné NEXUS (${obdobieN(obdobie)}) – ${G.length} ${G.length === 1 ? "fitko" : "fitká"}, návštevnosť ${v.nav} ľudí denne`);
     if (b.demo) { // ukážkové dáta, ale skutočný názov, hodiny a cenník fitka z mapy
       const g = G[0], z = { n: g.nazov, pl: g.plany, otv: g.nast.otv }; napln(g);
       if (g.fitId) {
@@ -264,7 +275,7 @@ module.exports = function firma(X) {
   function suhrn(g, u) {
     const A = agregaty(g), d = iso(), m = d.slice(0, 7), mm = plusDni(m + "-01", -1).slice(0, 7), C2 = g.clenovia, akt = C2.filter(c => ["aktivny", "konci"].includes(stav(c)));
     const sumM = (mes, typ) => r2(g.tx.filter(t => t.d.startsWith(mes) && t.typ === typ).reduce((a, t) => a + t.suma, 0));
-    return { fitko: g.nazov, mesto: g.mesto, m2: g.m2, kapacita: g.kapacita, otvaracie: g.nast.otv.map(o => o.join("–")),
+    return { fitko: g.nazov, mesto: g.mesto, m2: g.m2, navstevnostDenne: navstevnost(g).nav, kapacita: g.kapacita, otvaracie: g.nast.otv.map(o => o.join("–")),
       permanentky: g.plany.filter(p => p.aktivny).map(p => ({ n: p.n, cena: p.cena, dni: p.dni, vstupy: p.vstupy, aktivnych: akt.filter(c => c.planId === p.id).length })),
       clenovia: { spolu: C2.length, aktivni: akt.length, koncia7dni: C2.filter(c => stav(c) === "konci").length, nechodia30dni: akt.filter(c => !(A.clen[c.id]?.n30 > 0)).length, zmrazeni: C2.filter(c => stav(c) === "zmrazeny").length },
       teraz: { voFitku: A.obsadenost, vstupyDnes: A.dnesVstupy, spickaPriemer: Math.max(0, ...A.hodTyp) },
@@ -286,7 +297,7 @@ module.exports = function firma(X) {
     ["export excel stiahn csv", "Export do Excelu", "Členovia, Financie a Výplaty majú tlačidlo Export (Excel) – stiahne sa súbor CSV, ktorý otvoríte v Exceli.", "clenovia"],
     ["zamestnan smen rozpis trener recepcn", "Zamestnanci a smeny", "Zamestnanci a smeny → Nový zamestnanec, potom „+ Smena“. Rozpis ukáže aj hodiny, kedy recepcia nie je obsadená.", "zamestnanci"],
     ["pristup kolega heslo recepcn tim rola", "Prístup pre kolegov", "Nastavenia → Tím a prístupy → Pridať. Zvoľte rolu (recepcia, tréner, manažér) a dočasné heslo. Recepcia nevidí financie ani výplaty.", "nastavenia"],
-    ["predplatn faktur kart platb balik pobock", "Predplatné NEXUS", "Systém → Predplatné: vidíte balík, cenu, ďalšiu platbu, faktúry a karty. Tam pridáte aj pobočku (ďalšie fitko) – cena sa prepočíta podľa plochy.", "predplatne"],
+    ["predplatn faktur kart platb balik pobock", "Predplatné NEXUS", "Systém → Predplatné: vidíte balík, cenu, ďalšiu platbu, faktúry a karty. Tam pridáte aj pobočku (ďalšie fitko). Cena sa počíta podľa návštevnosti – koľko ľudí k vám priemerne denne príde (s turniketom NEXUS skutočný priemer za 28 dní).", "predplatne"],
     ["kampan marketing zaujemc lead push email", "Marketing", "Marketing → Nová kampaň: vyberte skupinu (napr. tí, čo 30 dní neprišli) a správa príde do appky alebo e-mailom. Záujemcov posúvate šípkami od kontaktu po člena.", "marketing"],
     ["stroj servis porucha vybaven", "Stroje a servis", "Stroje a vybavenie: evidencia kusov, stav, servisný plán. „Servis ✓“ zapíše servis aj výdavok, kliknutím na stav nahlásite poruchu.", "stroje"],
     ["riziko odchod odide neprisiel analyt", "Riziko odchodu", "Analytika a Členovia (filter Riziko odchodu) ukazujú aktívnych členov, ktorí dlho neprišli alebo chodia menej. Pošlite im kampaň v Marketingu.", "analytika"],
@@ -421,7 +432,7 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
     "fitko.prepnut": { s: "*", f(g, d, u) { if (!u.gyms?.includes(d.id)) throw chyba("K tomuto fitku nemáte prístup", 403); u.gym = d.id; return "Prepnuté na fitko " + db().gyms.find(x => x.id === d.id).nazov } },
     "fitko.pridat": { s: "predplatne", f(g, d, u) {
       jeMajitel(u); const P = u.firma.predplatne, pred = P.mesacne || vypocetFirmy(u).mesacne;
-      const n = noveFitko({ nazov: d.nazov, mesto: d.mesto, kapacita: d.kapacita || 80 }, u.email); n.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); n.oznamy = []; n.app = false;
+      const n = noveFitko({ nazov: d.nazov, mesto: d.mesto, kapacita: d.kapacita || 80 }, u.email); n.nav = navCislo(d.nav); n.oznamy = []; n.app = false;
       db().gyms.push(n); u.gyms.push(n.id); const v = prepocitaj(u);
       let dopl = "";
       if (P.stav === "aktivne" && P.do > iso()) { // doplatok za zvyšok obdobia
@@ -430,9 +441,9 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
         if (s > 0) { const f = zaplat(u, s, `Doplatok za pobočku ${n.nazov} (${Math.round(dni)} dní)`); dopl = `, doplatok ${eur(f.suma)}` }
       }
       if (d.demo) napln(n);
-      return `Nová pobočka: ${n.nazov} (${n.m2} m²) – predplatné ${eur(v.mesacne)} mesačne${dopl}`;
+      return `Nová pobočka: ${n.nazov} (${n.nav} ľudí denne) – predplatné ${eur(v.mesacne)} mesačne${dopl}`;
     } },
-    "fitko.m2": { s: "nastavenia", f(g, d, u) { g.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) prepocitaj(own); return `Plocha fitka: ${g.m2} m²` } },
+    "fitko.nav": { s: "nastavenia", f(g, d, u) { g.nav = navCislo(d.nav); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) prepocitaj(own); return `Návštevnosť fitka: ${g.nav} ľudí denne` } },
     "predplatne.obdobie": { s: "predplatne", f(g, d, u) { jeMajitel(u); const P = u.firma.predplatne; P.obdobie = d.obdobie === "rocne" ? "rocne" : "mesacne"; const v = prepocitaj(u); return `Platba ${obdobieN(P.obdobie)} (${eur(v.platba)}) – platí od ďalšej platby ${P.do || ""}` } },
     "predplatne.zaplatit": { s: "predplatne", f(g, d, u) {
       jeMajitel(u); const P = u.firma.predplatne, v = prepocitaj(u), od = P.stav === "aktivne" && P.do > iso() ? P.do : iso();
@@ -512,16 +523,17 @@ Nepoužité polia akcie nechaj prázdne. Ak akcia netreba, pole "akcie" je práz
   /* dáta pre portál (pridajú sa k dataPre v portal.js) */
   function dataFirma(u, g, smie) {
     if (g.clenovia) retencia(g); // automatické mazanie bývalých členov podľa nastavenej doby
-    const out = { m2: g.m2, oznamy: smie(u, "oznamy") ? g.oznamy || [] : undefined, hudba: smie(u, "hudba") ? g.hudba : undefined,
+    const N = navstevnost(g); // návštevnosť otvoreného fitka: odhad alebo skutočná z turniketu
+    const out = { m2: g.m2, nav: g.nav, navMerana: N.zdroj === "turniket" ? N.nav : null, oznamy: smie(u, "oznamy") ? g.oznamy || [] : undefined, hudba: smie(u, "hudba") ? g.hudba : undefined,
       // údaje z mapy fitiek (ak si fitko vybralo pri registrácii) – AI cenový poradca z nich vychádza
       fitId: g.fitId || "", web: g.web || "", lat: g.lat, lon: g.lon, mestoTyp: g.mestoTyp || "", vybavenie: g.vybavenie || [], typFitka: g.typFitka || "", konkurencia: g.konkurencia || [], cennikZdroj: g.cennikZdroj || "", multisport: !!g.multisport };
     if (u.rola === "majitel" && u.firma) {
       obnov(u); const v = vypocetFirmy(u), F = u.firma;
-      out.fitka = fitkaFirmy(u).map(x => ({ id: x.id, nazov: x.nazov, mesto: x.mesto, m2: x.m2, kapacita: x.kapacita, cena: C.cenaFitka(x.m2), balik: C.balik(x.m2).n }));
+      out.fitka = fitkaFirmy(u).map(x => { const n = navstevnost(x); return { id: x.id, nazov: x.nazov, mesto: x.mesto, nav: n.nav, navZdroj: n.zdroj, navOdhad: x.nav, kapacita: x.kapacita, cena: C.cenaFitka(n.nav), balik: C.balik(n.nav).n } });
       out.firma = { nazov: F.nazov, ico: F.ico, dic: F.dic || "", adresa: F.adresa || "", karty: F.karty, wallet: F.wallet, faktury: F.faktury.slice(-36).reverse(), predplatne: F.predplatne, vypocet: v, rocne: vypocetFirmy(u, "rocne"),
         zrusenie: nahladZrusenia(u), suhlasy: u.suhlasy || [], zarukaPouzita: !!F.zarukaPouzita };
     }
     return out;
   }
-  return { AKCIE, registruj, migruj, dataFirma, oznamyApp, ai, prepocitaj, obnov, exportUcet, exportClen, mapa: () => MAPA.zoznam(db().gyms) };
+  return { AKCIE, registruj, migruj, dataFirma, oznamyApp, ai, prepocitaj, obnov, navCislo, exportUcet, exportClen, mapa: () => MAPA.zoznam(db().gyms) };
 };

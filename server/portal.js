@@ -46,7 +46,7 @@ function db() {
   if (D) return D;
   try { D = JSON.parse(fs.readFileSync(FILE, "utf8")) } catch (e) { D = { users: [], sessions: {}, gyms: [] } }
   for (const k in D.sessions) if (D.sessions[k].exp < Date.now()) delete D.sessions[k]; // staré prihlásenia preč
-  FIRMA.migruj(D); // staršie účty: predplatné (skúšobné), plocha fitka, oznamy
+  FIRMA.migruj(D); // staršie účty: predplatné (skúšobné), návštevnosť fitka, oznamy
   return D;
 }
 let tUloz = null;
@@ -247,7 +247,7 @@ function dataPre(u, g) {
   if (u.rola === "majitel") out.tim = db().users.filter(x => x.gym === g.id || x.gyms?.includes(g.id)).map(x => ({ id: x.id, meno: x.meno, email: x.email, rola: x.rola, at: x.at }));
   if (smie(u, "analytika") || smie(u, "financie")) out.tx = g.tx;
   out.agg = agregaty(g);
-  Object.assign(out, FIRMA.dataFirma(u, g, smie)); // predplatné, pobočky, oznamy, plocha (server/portal-firma.js)
+  Object.assign(out, FIRMA.dataFirma(u, g, smie)); // predplatné, pobočky, oznamy, návštevnosť (server/portal-firma.js)
   if (out.clenovia) out.clenovia = out.clenovia.map(({ qk, qt, ...c }) => ({ ...c, qr: !!qk })); // tajný kľúč člena neopustí server
   if (smie(u, "turnikety")) Object.assign(out, VSTUP.dataVstup(g, smie(u, "nastavenia"))); // turnikety a NFC nálepky
   return out;
@@ -435,7 +435,8 @@ const AKCIE = {
     const nazov = txt(d.nazov, 60); if (nazov.length < 2) throw chyba("Zadaj názov fitka");
     Object.assign(g, { nazov, mesto: txt(d.mesto, 60), adresa: txt(d.adresa, 100), ico: txt(d.ico, 12), tel: txt(d.tel, 20), email: d.email ? email(d.email) : "", kapacita: Math.round(cislo(d.kapacita, 5, 2000, "Kapacita")) });
     if (Array.isArray(d.otv) && d.otv.length === 7) g.nast.otv = d.otv.map(([a, b]) => [cas(a), cas(b)]);
-    if (d.m2) { g.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) FIRMA.prepocitaj(own) } // cena predplatného podľa plochy
+    if (d.m2) g.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); // plocha – len pre cenového poradcu
+    if (d.nav) { g.nav = FIRMA.navCislo(d.nav); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) FIRMA.prepocitaj(own) } // cena predplatného podľa návštevnosti
     return "Upravený profil fitka";
   } },
   "nast.sadzby": { s: "nastavenia", f(g, d) {

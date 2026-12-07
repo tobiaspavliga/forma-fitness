@@ -19,6 +19,8 @@ const TAB = Math.random().toString(36).slice(2); // id tohto okna – vlastné z
 
 /* ---------- formátovanie (slovenské) ---------- */
 const NF = new Intl.NumberFormat("sk-SK"), NF1 = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 1 }), NF2 = new Intl.NumberFormat("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// cena jednej návštevy v centoch, napr. „2,7 centu“ (predplatné NEXUS sa platí podľa návštevnosti)
+const centy = e => new Intl.NumberFormat("sk-SK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((e || 0) * 100) + " centu";
 const eur = (n, d = 0) => new Intl.NumberFormat("sk-SK", { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0);
 const eur2 = n => eur(n, 2), cis = n => NF.format(Math.round(n || 0)), cis1 = n => NF1.format(n || 0);
 const pct = n => NF1.format(r2(n || 0)) + " %";
