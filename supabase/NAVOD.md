@@ -48,6 +48,13 @@ Pozor: vstavaný odosielač e-mailov Supabase posiela len na adresy členov tím
 - Bezpečnosť: pravidlá RLS – prihlásený používateľ číta a mení len svoj riadok, cudzie údaje appka nedostane. Zmazanie účtu zmaže aj jeho riadok.
 - Nastavenia → **Účet** v appke ukazuje, kedy sa údaje naposledy uložili do databázy.
 
+## 7. Ukážkový účet M GYM (permanentka v M GYM Fitness Madaras)
+Skutočný účet, ktorý sa po prihlásení otvorí s permanentkou M GYM, splitom Upper / Lower / Rest, 8 týždňami tréningov, jedlami s kofeínom, suplementami a nastaveniami. Fitko, oznamy (Otvorenie gymu…) a Gym sociál s členmi a príspevkami M GYM bežia pre tento účet priamo v telefóne (`src/mgym.js`, `src/ukazka-api.js`).
+1. E-mail pre účet si vytvor sám (napr. nový Gmail) – appka ho nepotrebuje overovať.
+2. Supabase → **Authentication → Users → Add user → Create new user**: e-mail, heslo, zaškrtni **Auto Confirm User** → **Create user**.
+3. Otvor appku s `?mgym` na konci adresy, napr. `https://tobiaspavliga.github.io/forma-fitness/?mgym` (ak si v nej prihlásený iným účtom, najprv sa odhlás).
+4. Na obrazovke Prihlásenie zadaj e-mail a heslo účtu M GYM → údaje sa uložia do databázy a po prihlásení na inom telefóne (aj v Android appke) sa načítajú samé.
+
 ## Ako to funguje v appke
 - Nastavenia → **Účet**: registrácia (meno, e-mail, heslo aspoň 8 znakov s písmenami aj číslicami), potvrdenie e-mailom, prihlásenie, zabudnuté heslo (odkaz v e-maile → nové heslo).
 - Po prihlásení: zmena mena, profilovej fotky (zmenší sa na 256 px), nastavenie/zmena hesla, odhlásenie, zmazanie účtu (aj s fotkou).

@@ -6,12 +6,16 @@
      požiadavky na /api/app/* a /api/social vybaví táto „falošná“ sieť (fetch nižšie),
      sociál používa tú istú logiku ako server (src/social-jadro.js)
    • AI fotka jedla, recepty a výrobky idú na skutočný server NEXUS
-   Ľudia, príspevky a čísla sú vymyslené (na prezentáciu). Profilovky = vlastné kreslené SVG,
-   fotky posilňovne = Wikimedia Commons (voľné licencie, autori v Nastaveniach → O ukážke).
+   Ľudia, príspevky a čísla sú vymyslené (na prezentáciu). Profilovky aj fotky posilňovne =
+   Wikimedia Commons (voľné licencie CC, autori v Nastaveniach → O ukážke / Účet M GYM) – nie fotky skutočných členov M GYM.
+   Kde to beží:
+   • ukazka.html – vždy (window.NEXUS_UKAZKA a vlastné úložisko nastaví stránka, scripts/ukazka-html.js)
+   • bežná appka (index.html) – len pre ukážkový účet M GYM (src/mgym.js: DB.mgym) alebo adresa ?mgym bez prihlásenia
+     → skutočné prihlásenie a databáza (src/cloud.js), ale fitko a Gym sociál M GYM sú len v tomto prehliadači
    Načíta sa hneď po config.js a social-jadro.js – pred všetkými ostatnými skriptami.
    ============================================================ */
-window.NEXUS_UKAZKA = true;
-window.NEXUS_KLUC = "nexus.ukazka.v1";
+const UK_ULOZ = (() => { try { return JSON.parse(localStorage.getItem(window.NEXUS_KLUC || "nexus.v2")) || {} } catch (e) { return {} } })(); // uložené údaje appky
+const UK_ZAP = !!window.NEXUS_UKAZKA || !!UK_ULOZ.DB?.mgym || /[?&]mgym\b/.test(location.search) && !UK_ULOZ.ST?.prihl;
 const UK = {
   // údaje o fitku: verejné informácie (adresa, plocha, otváracie hodiny), ceny podľa zadania ukážky
   fitko: { n: "M GYM Fitness Madaras", kod: "MGYM-SNV", adresa: "Mlynská 39, OC Madaras, Spišská Nová Ves", kap: 180, m2: 2000,
@@ -30,9 +34,28 @@ const UK = {
     ["3/3d/Pair_of_kettlebells_on_a_shelf%2C_Results_Gym.jpg", "Ser Amantio di Nicolao", "CC BY-SA 4.0"],
     ["8/84/Health_club_in_Gothenburg_Sweden_in_March_2025.jpg", "R. Henrik Nilsson", "CC BY 4.0"],
     ["2/2e/Interior_of_new_modern_gym_with_equipment.jpg", "Shixart1985", "CC BY 2.0"],
-    ["d/d8/Interior_of_a_Gym.jpg", "IrishMalcolm", "CC BY-SA 4.0"]
-  ].map(([f, a, l]) => { const n = f.split("/")[2]; return { u: `https://upload.wikimedia.org/wikipedia/commons/thumb/${f}/960px-${n}`, a, l, s: "https://commons.wikimedia.org/wiki/File:" + decodeURIComponent(n) } })
+    ["d/d8/Interior_of_a_Gym.jpg", "IrishMalcolm", "CC BY-SA 4.0"],
+    // ľudia pri tréningu (voľné fotobanky na Commons) – F[9] až F[13]
+    ["1/1d/Woman_performing_strength_training_exercises_in_a_fitness_center.jpg", "Shixart1985", "CC BY 2.0"],
+    ["6/6b/Young_man_using_a_leg_press_machine_at_the_gym.jpg", "Nenad Stojkovic", "CC BY 2.0"],
+    ["7/73/Person_preparing_to_lift_a_barbell_at_a_gym_with_water_bottle_nearby_during_a_workout_session.jpg", "Shixart1985", "CC BY 2.0"],
+    ["e/e3/Individuals_focus_on_their_workouts_in_a_busy_gym%2C_using_specialized_air_resistance_machines.jpg", "Shixart1985", "CC BY 2.0"],
+    ["3/30/Design_and_equipment_in_modern_gym.jpg", "Shixart1985", "CC BY 2.0"]
+  ].map(([f, a, l]) => UK_FOTO(f, a, l, 960)),
+  // profilovky členov: fotky z fotobánk (CC BY 2.0), nie fotky skutočných členov M GYM – poradie = u1 až u8 v ukSocial
+  ludia: [
+    ["f/f9/Woman_doing_squat_workout_in_gym_with_barbell%2C_back_view.jpg", "Nenad Stojkovic"],
+    ["5/51/Young_attractive_man_athlete_doing_exercise_with_the_barbell_in_the_gym.jpg", "Nenad Stojkovic"],
+    ["e/ec/Woman_in_the_gym_with_a_bar_with_weights_on_her_back.jpg", "Shixart1985"],
+    ["7/7c/Fit_young_man_doing_deadlift_exercise_in_gym.jpg", "Nenad Stojkovic"],
+    ["0/0f/Woman_doing_dumbbell_curls_in_front_of_a_mirror.jpg", "Shixart1985"],
+    ["0/01/Young_man_running_on_treadmill_during_sports_training_in_a_gym.jpg", "Nenad Stojkovic"],
+    ["f/f2/Young_attractive_man_doing_leg_with_machine_in_gym._Back_view_closeup.jpg", "Nenad Stojkovic"],
+    ["e/e0/Young_blonde_woman_running_on_a_treadmill_in_the_gym_closeup.jpg", "Shixart1985"]
+  ].map(([f, a]) => UK_FOTO(f, a, "CC BY 2.0", 330))
 };
+// fotka z Wikimedia Commons: náhľad v danej šírke + autor, licencia a stránka súboru (uvedené v Nastaveniach)
+function UK_FOTO(f, a, l, w) { const n = f.split("/")[2]; return { u: `https://upload.wikimedia.org/wikipedia/commons/thumb/${f}/${w}px-${n}`, a, l, s: "https://commons.wikimedia.org/wiki/File:" + decodeURIComponent(n) } }
 // skutočné fotky z M GYM: súbory v src/img/mgym/ (vlastné fotky alebo so súhlasom fitka) – [súbor, autor]
 // idú v príspevkoch pred fotkami z Commons; prázdny zoznam = len Commons
 UK.mgym = [];
@@ -47,45 +70,47 @@ UK.teraz = () => {
   return a || b ? Math.max(0, Math.round(v + Math.sin(Date.now() / 9e5) * 4)) : 0; // plynulá zmena počas dňa, v noci zatvorené
 };
 
-/* ---------- kreslené profilovky (vlastné SVG – žiadne fotky skutočných ľudí) ---------- */
-UK.avatar = (pozadie, plet, vlasy, uces, tricko) => {
-  const H = { kratke: `<path d="M30 46c0-16 9-24 20-24s20 8 20 24c-4-8-10-11-20-11s-16 3-20 11z" fill="${vlasy}"/>`,
-    dlhe: `<path d="M27 50c0-19 10-28 23-28s23 9 23 28v28H62V50c-4-8-8-11-12-11s-9 3-12 11v28H27z" fill="${vlasy}"/>`,
-    cop: `<path d="M30 48c0-17 9-26 20-26s20 9 20 26c-4-9-10-12-20-12s-16 3-20 12z" fill="${vlasy}"/><circle cx="50" cy="20" r="8" fill="${vlasy}"/>`,
-    plesina: `<path d="M31 44c2-13 10-19 19-19s17 6 19 19c-4-6-11-8-19-8s-15 2-19 8z" fill="${vlasy}" opacity=".35"/>`,
-    kucery: `<g fill="${vlasy}"><circle cx="35" cy="38" r="8"/><circle cx="45" cy="30" r="9"/><circle cx="57" cy="30" r="9"/><circle cx="66" cy="39" r="8"/></g>` }[uces];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${pozadie}"/>
-    <path d="M18 100c2-20 15-30 32-30s30 10 32 30z" fill="${tricko}"/><rect x="44" y="60" width="12" height="14" rx="5" fill="${plet}"/>
-    ${uces === "dlhe" ? H : ""}<ellipse cx="50" cy="48" rx="19" ry="22" fill="${plet}"/>${uces === "dlhe" ? "" : H}
-    <circle cx="43" cy="49" r="2.2" fill="#2b2118"/><circle cx="57" cy="49" r="2.2" fill="#2b2118"/>
-    <path d="M44 59c4 3 8 3 12 0" stroke="#7a4a3a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
-  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
-};
+/* ---------- profilovka fitka: vlastný jednoduchý nápis „M GYM“ (SVG), nie logo fitka ---------- */
+UK.logo = "data:image/svg+xml;base64," + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0b0b0c"/>
+  <text x="50" y="58" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="44" fill="#0799a5">M</text>
+  <text x="50" y="80" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17" letter-spacing="3" fill="#fff">GYM</text></svg>`);
+// zdroje fotiek (licencie CC vyžadujú uviesť autora) – Nastavenia → O ukážke aj → Účet M GYM
+UK.zdroje = () => [["Fotky posilňovne", UK.foto], ["Profilovky členov", UK.ludia]].map(([t, L]) => `<div class="lab">${t}${L == UK.foto && UK.mgym.length ? "" : " (Wikimedia Commons)"}</div><div class="grp">${L.map(f => `<button class="rw" data-a="ext" data-i="${esc(f.s)}"><span class="row" style="justify-content:flex-start;gap:10px"><img src="${f.u}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><span class="sm">${esc(f.a)}<div class="mu">${esc(f.l)}</div></span></span><span class="mu">›</span></button>`).join("")}</div>`).join("")
+  + `<p class="mu sm">Ľudia na fotkách sú modelky a modely z voľných fotobánk – nie členovia ${esc(UK.fitko.n)}. Mená, príspevky a správy sú vymyslené.</p>`;
+// oznam fitka: dnešné otváracie hodiny (z UK.fitko.hod) – v appke banner navrchu Domova aj príspevok fitka v Gym sociáli
+UK.otvorenie = () => { const vikend = !(new Date().getDay() % 6);
+  return { id: "o1", ikona: "⏰", nadpis: `Otvorenie gymu – dnes ${vikend ? "7:00 – 20:00" : "6:00 – 22:00"}`, dolezite: true,
+    text: `${UK.fitko.n} je dnes otvorený ${vikend ? "od 7:00 do 20:00" : "od 6:00 do 22:00"}. Po – Pi 6:00 – 22:00, So – Ne a sviatky 7:00 – 20:00. Tešíme sa na teba! 💪` } };
 
 /* ---------- Gym sociál v prehliadači ---------- */
-const UKS = "nexus.ukazka.social";
+const UKS = window.NEXUS_UKAZKA ? "nexus.ukazka.social" : "nexus.mgym.social"; // ukážka a účet M GYM majú sociál zvlášť
 let UKD = null;
 try { UKD = JSON.parse(localStorage.getItem(UKS) || "null") } catch (e) {}
 const ukUloz = () => { try { localStorage.setItem(UKS, JSON.stringify(UKD)) } catch (e) {} };
 // staršia verzia ukážky mala vymyslený oznam o vianočných hodinách – z uloženého sociálu ho odstránime
 if (UKD?.posts?.some(p => p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))) { UKD.posts = UKD.posts.filter(p => !(p.uid == "fitko" && /Vianočné otváracie hodiny/.test(p.txt))); ukUloz() }
+// staršia ukážka mala kreslené profilovky – vymeníme ich za fotky (UK.ludia) a nápis M GYM pri fitku
+if (UKD?.users) { let z = 0;
+  for (const [id, x] of Object.entries(UKD.users)) { const i = /^u([1-8])$/.exec(id)?.[1], nova = i ? UK.ludia[i - 1].u : id == "fitko" ? UK.logo : "";
+    if (nova && x.img != nova && (!x.img || /^data:image\/svg/.test(x.img))) { x.img = nova; z = 1 } }
+  if (z) ukUloz() }
 // prvé spustenie: vymyslení členovia M GYM, ich príspevky, komentáre a správy (me = id tohto telefónu)
 function ukSocial(me) {
   const H = 36e5, now = Date.now(), F = UK.foto.map(f => f.u), jedlo = n => (typeof POBR == "object" && POBR[n]) || F[0];
-  const L = [ // id, meno, prezývka, poznámka, avatar, sleduje ma, vo fitku, split, posledné tréningy
-    ["u1", "Lucia Kováčová", "lucia.fit", "Nohy dnes 🦵", ["#ffd6e0", "#f1c7a6", "#5a3825", "dlhe", "#ff375f"], 1, 1, "Glute,Voľno,Upper,Voľno,Glute,Cardio,Voľno", [["Glute", "Hip thrust 100 kg × 8"], ["Upper", "Lat pulldown 45 kg"]]],
-    ["u2", "Tomáš Hudák", "tomas_lifts", "Cut týždeň 3/8", ["#d6e8ff", "#e9b98f", "#2b2118", "kratke", "#0799a5"], 1, 1, "Push,Pull,Legs,Push,Pull,Legs,Voľno", [["Push", "Bench 110 kg × 5"], ["Legs", "Drep 140 kg × 6"]]],
-    ["u3", "Simona Horváthová", "simi.moves", "", ["#e5ffd6", "#f3d2b6", "#c48a3a", "cop", "#30d158"], 1, 0, "Full,Voľno,Full,Voľno,Full,Voľno,Voľno", [["Full", "Mŕtvy ťah 90 kg"]]],
-    ["u4", "Martin Petrík", "martin.petrik", "Nový PR v drepe 🎉", ["#fff1d6", "#d9a47c", "#3b2a1e", "plesina", "#ff9f0a"], 1, 0, "Upper,Lower,Voľno,Upper,Lower,Voľno,Voľno", [["Lower", "Drep 160 kg × 3"]]],
-    ["u5", "Natália Bérešová", "nati.gym", "", ["#ecdcff", "#f0c9a8", "#1d1712", "dlhe", "#5e5ce6"], 1, 1, "Push,Pull,Legs,Voľno,Push,Pull,Voľno", [["Pull", "Zhyby 4×8"]]],
-    ["u6", "Patrik Šimko", "patres", "", ["#d6fff6", "#e2b18a", "#6b4426", "kucery", "#64d2ff"], 0, 0, null, []],
-    ["u7", "Erik Novotný", "erik.strong", "Powerlifting 🏋️", ["#ffe0d6", "#c98d68", "#2b2118", "kratke", "#ff375f"], 0, 1, null, []],
-    ["u8", "Kristína Jurčová", "kika.fit", "", ["#fff6d6", "#f6d6bf", "#a0522d", "cop", "#30d158"], 0, 0, null, []]
+  const L = [ // id, meno, prezývka, poznámka, sleduje ma, vo fitku, split, posledné tréningy (profilovka = UK.ludia v rovnakom poradí)
+    ["u1", "Lucia Kováčová", "lucia.fit", "Nohy dnes 🦵", 1, 1, "Glute,Voľno,Upper,Voľno,Glute,Cardio,Voľno", [["Glute", "Hip thrust 100 kg × 8"], ["Upper", "Lat pulldown 45 kg"]]],
+    ["u2", "Tomáš Hudák", "tomas_lifts", "Cut týždeň 3/8", 1, 1, "Push,Pull,Legs,Push,Pull,Legs,Voľno", [["Push", "Bench 110 kg × 5"], ["Legs", "Drep 140 kg × 6"]]],
+    ["u3", "Simona Horváthová", "simi.moves", "", 1, 0, "Full,Voľno,Full,Voľno,Full,Voľno,Voľno", [["Full", "Mŕtvy ťah 90 kg"]]],
+    ["u4", "Martin Petrík", "martin.petrik", "Nový PR v drepe 🎉", 1, 0, "Upper,Lower,Voľno,Upper,Lower,Voľno,Voľno", [["Lower", "Drep 160 kg × 3"]]],
+    ["u5", "Natália Bérešová", "nati.gym", "", 1, 1, "Push,Pull,Legs,Voľno,Push,Pull,Voľno", [["Pull", "Zhyby 4×8"]]],
+    ["u6", "Patrik Šimko", "patres", "", 0, 0, null, []],
+    ["u7", "Erik Novotný", "erik.strong", "Powerlifting 🏋️", 0, 1, null, []],
+    ["u8", "Kristína Jurčová", "kika.fit", "", 0, 0, null, []]
   ];
   const D = { users: {}, posts: [], dm: {} };
-  D.users.fitko = { id: "fitko", n: UK.fitko.n, u: "mgym.madaras", fitko: true, fol: [], img: UK.avatar("#0799a5", "#0799a5", "#fff", "plesina", "#044d55") };
+  D.users.fitko = { id: "fitko", n: UK.fitko.n, u: "mgym.madaras", fitko: true, fol: [], img: UK.logo };
   D.users[me] = { id: me, fol: L.map(x => x[0]), n: "", u: "", note: "" };
-  for (const [id, n, u, note, a, fme, gym, sp, tr] of L) D.users[id] = { id, n, u, note, img: UK.avatar(...a), fol: fme ? [me] : [], gymTs: gym ? now - 40 * 6e4 : 0,
+  for (const [i, [id, n, u, note, fme, gym, sp, tr]] of L.entries()) D.users[id] = { id, n, u, note, img: UK.ludia[i].u, fol: fme ? [me] : [], gymTs: gym ? now - 40 * 6e4 : 0,
     split: sp && Object.fromEntries(["Po", "Ut", "St", "Št", "Pi", "So", "Ne"].map((d, i) => [d, sp.split(",")[i]])),
     tr: tr.map((t, i) => [new Date(now - (i + 1) * 2 * 864e5).toLocaleDateString("sk-SK"), t[0], t[1]]) };
   const P = (uid, img, txt, w, h, lk, cm = []) => D.posts.push({ id: "p" + D.posts.length, uid, img, txt, w, ts: now - h * H, likes: lk, sh: 0,
@@ -101,16 +126,25 @@ function ukSocial(me) {
   P("u2", F[0], "Kardio zóna – 30 min na páse po tréningu", "Legs", 45, ["u5"]);
   P("u5", F[5], "Kettlebell výzva: 100 swingov 💥", "Full", 60, ["u1", "u3", "u7"], [["u3", "Idem do toho zajtra!"]]);
   P("fitko", F[7], "Nové stroje Panatta a Prime postupne pribúdajú – príďte ich vyskúšať! 💪", "", 50, ["u2", "u4", "u7", "u8"]);
+  P("u3", F[9], "Dnes technika 👌 pomaly a poriadne", "Full", 7, ["u1", "u5"]);
+  P("u6", F[10], "Leg press, potom už len domov ležať 😅", "Legs", 16, ["u4", "u7"], [["u4", "Nohy sa neodpúšťajú 💪"]]);
+  P("u8", F[12], "Poobede plno, ale atmoška top 🔥", "", 24, ["u1", "u2", "u5"]);
+  const o = UK.otvorenie(); // oznam fitka (bez fotky) – rovnaký ako banner navrchu Domova
+  P("fitko", "", `${o.ikona} ${o.nadpis}\n${o.text}`, "", .5, ["u1", "u2", "u5"]);
+  if (!window.NEXUS_UKAZKA) { // účet M GYM: aj vlastné príspevky
+    P(me, F[11], "Upper day hotový ✅ bench išiel dobre", "Upper", 4, ["u1", "u2", "u4", "u5"], [["u2", "Pekne! Koľko si dal? 💪"]]);
+    P(me, F[13], "Ranný tréning v M GYM – skoro prázdno 😎", "Lower", 30, ["u3", "u7"]);
+  }
   const k = (a, b) => [a, b].sort().join("|");
   D.dm[k(me, "u1")] = [{ f: "u1", t: "Ahoj! Ideš dnes večer na nohy? 🦵", ts: now - 2 * H }, { f: me, t: "Jasné, o 18:00 som tam", ts: now - 1.8 * H }, { f: "u1", t: "Super, vidíme sa pri drepoch 💪", ts: now - 1.7 * H }];
   D.dm[k(me, "u2")] = [{ f: "u2", t: "Pozri môj bench 😎", ts: now - H, p: "p0" }];
   return D;
 }
 
-/* ---------- „sieť“ ukážky: odpovede na požiadavky appky ---------- */
+/* ---------- „sieť“ ukážky: odpovede na požiadavky appky (len keď je M GYM zapnutý – UK_ZAP) ---------- */
 const ukFetch = window.fetch.bind(window);
 const ukOdp = (d, s = 200) => Promise.resolve(new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } }));
-window.fetch = (u, o = {}) => {
+if (UK_ZAP) window.fetch = (u, o = {}) => {
   const p = String(typeof u == "string" ? u : u.url).replace(/^https?:\/\/[^/]+/, "").split("?")[0], b = (() => { try { return JSON.parse(o.body || "{}") } catch (e) { return {} } })();
   if (p == "/api/social") {
     try {
@@ -121,7 +155,7 @@ window.fetch = (u, o = {}) => {
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
     hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
-    oznamy: [{ id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
+    oznamy: [UK.otvorenie(), { id: "o2", ikona: "🏷️", nadpis: "Zľavnená mesačná 30 €", text: "Pre študentov, ZŤP a ľudí nad 60 rokov – kúpiš ju priamo tu v appke.", dolezite: false }], clen: null });
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });

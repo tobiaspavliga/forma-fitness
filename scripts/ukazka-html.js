@@ -12,7 +12,9 @@ nahrad('<meta name="apple-mobile-web-app-title" content="NEXUS">', '<meta name="
 // vlastný manifest: ikona na ploche otvorí ukazka.html, nie bežnú appku (start_url)
 nahrad('<link rel="manifest" href="src/manifest.json">', '<link rel="manifest" href="src/manifest-ukazka.json">');
 nahrad("SOČ · ukážka platformy</span>", "Ukážka · M GYM Fitness Madaras</span>");
-nahrad('<script src="src/config.js"></script>', '<script src="src/config.js"></script>\n<script src="src/social-jadro.js"></script>\n<script src="src/ukazka-api.js"></script>');
+// ukážka: zapnúť M GYM vždy a vlastné úložisko (ukazka-api.js je už v index.html, tam sa zapne len pre účet M GYM)
+nahrad('<script src="src/config.js"></script>', '<script src="src/config.js"></script>\n<script>window.NEXUS_UKAZKA = true; window.NEXUS_KLUC = "nexus.ukazka.v1"</script>');
+nahrad('<script src="src/mgym.js"></script>\n', ""); // účet M GYM do ukážky nepatrí
 nahrad('<script src="src/main.js"></script>', '<script src="src/ukazka.js"></script>\n<script src="src/main.js"></script>');
 fs.writeFileSync(path.join(ROOT, "ukazka.html"), h);
 console.log("Hotovo → ukazka.html");
