@@ -207,5 +207,5 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
     "clen.qrReset": { s: "clenovia", f(g, d) { const c = g.clenovia.find(c => c.id === d.id); if (!c) throw chyba("Člen neexistuje", 404); delete c.qk; c.qt = 0; return "Nový QR kľúč (prihlási sa nový telefón): " + c.meno } }
   };
 
-  return { handle, AKCIE, clenZQR, clenApp, qrPreTablet, dataVstup, sun, podpis, okno };
+  return { handle, AKCIE, overClena, clenZQR, clenApp, qrPreTablet, dataVstup, sun, podpis, okno };
 };

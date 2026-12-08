@@ -147,6 +147,40 @@ function ukSocial(me) {
   return D;
 }
 
+/* ---------- služby a rezervácie v ukážke (src/sluzby-jadro.js – rovnaké pravidlá ako na serveri) ----------
+   Skutočnú ponuku M GYM (trénerov, masáže, lekcie) nepoznáme – je to UKÁŽKA, ktorú si fitko upraví v portáli.
+   Ľudia sú bez mien (žiadni vymyslení zamestnanci fitka). Obsadenosť robia vymyslení členovia u1 – u8. */
+const UKSL = window.NEXUS_UKAZKA ? "nexus.ukazka.sluzby" : "nexus.mgym.sluzby";
+const UK_ZAM = [{ id: "t1", meno: "Tréner M GYM" }, { id: "t2", meno: "Trénerka M GYM" }, { id: "m1", meno: "Masér (externý)" }];
+let UKG = null;
+function ukSluzby() {
+  const dnes = SLJ.iso();
+  if (!UKG) try { UKG = JSON.parse(localStorage.getItem(UKSL) || "null") } catch (e) {}
+  if (UKG?.v === 1 && UKG.den === dnes) return UKG;
+  const moje = (UKG?.rezervacie || []).filter(r => r.c === "ja" && r.stav !== "zrusena" && r.d >= dnes); // moje rezervácie prežijú nový deň
+  const g = UKG = { v: 1, den: dnes, zam: UK_ZAM, nast: { storno: 2 }, rezervacie: [],
+    // [názov, tréner, deň 0 = Po, čas, minút, kapacita, sála]
+    lekcie: [["Kruhový tréning", "t1", 0, "18:00", 50, 14, "Funkčná zóna"], ["Mobilita a strečing", "t2", 1, "19:00", 45, 12, "Funkčná zóna"], ["Kruhový tréning", "t1", 2, "18:00", 50, 14, "Funkčná zóna"],
+      ["Core a brucho", "t2", 3, "19:00", 40, 12, "Funkčná zóna"], ["Funkčný tréning", "t1", 5, "10:00", 60, 14, "Funkčná zóna"]]
+      .map(([n, z, den, cas, min, kap, sala], i) => ({ id: "l" + i, n, z, den, cas, min, kap, sala })),
+    sluzby: [{ id: "s1", typ: "trener", n: "Osobný tréning 60 min", popis: "Technika, plán a motivácia – ukážka, cenu nastaví fitko", min: 60, cena: 25, z: "t1", dni: [0, 1, 2, 3, 4], od: "07:00", do: "20:00", aktivna: true },
+      { id: "s2", typ: "trener", n: "Osobný tréning 60 min", popis: "Chudnutie, formovanie postavy – ukážka", min: 60, cena: 25, z: "t2", dni: [1, 3, 5], od: "09:00", do: "18:00", aktivna: true },
+      { id: "s3", typ: "trener", n: "Tréningový plán na mieru", popis: "Vstupné meranie a plán na 4 týždne – ukážka", min: 45, cena: 20, z: "t1", dni: [5], od: "09:00", do: "12:00", aktivna: true },
+      { id: "s4", typ: "masaz", n: "Športová masáž 60 min", popis: "Regenerácia po tréningu – ukážka", min: 60, cena: 30, z: "m1", dni: [1, 3, 4], od: "14:00", do: "20:00", aktivna: true },
+      { id: "s5", typ: "masaz", n: "Masáž šije a chrbta 30 min", popis: "Ukážka", min: 30, cena: 18, z: "m1", dni: [5], od: "10:00", do: "14:00", aktivna: true }] };
+  // obsadenosť od vymyslených členov – náhoda podľa dňa, aby sa pri každom načítaní nemenila
+  let s = +dnes.replace(/-/g, ""); const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const o = { menoZ: id => UK_ZAM.find(z => z.id === id)?.meno || "", novyId: () => Math.random().toString(36).slice(2, 9), platnaPerm: true };
+  for (let i = 0; i < SLJ.DNI; i++) {
+    const d = SLJ.plus(dnes, i), now = Date.now();
+    for (const l of g.lekcie.filter(l => l.den === SLJ.wd(d))) for (let k = Math.round(l.kap * (.35 + rnd() * .55)); k > 0; k--) try { SLJ.rezervuj(g, { id: "u" + (1 + k % 8) + "-" + k, meno: "Člen", kod: "" }, { typ: "lekcia", id: l.id, d }, { ...o, now }) } catch (e) {}
+    for (const sv of g.sluzby) for (const [c, vol] of SLJ.terminy(g, sv, d, now)) if (vol && rnd() < .3) try { SLJ.rezervuj(g, { id: "u" + Math.ceil(rnd() * 8), meno: "Člen", kod: "" }, { typ: "sluzba", id: sv.id, d, cas: c }, { ...o, now }) } catch (e) {}
+  }
+  g.rezervacie.push(...moje.filter(r => !g.rezervacie.some(x => x.ref === r.ref && x.d === r.d && x.cas === r.cas && r.typ === "sluzba"))); // termín nemôže mať 2 ľudia
+  ukSlUloz(); return g;
+}
+const ukSlUloz = () => { try { localStorage.setItem(UKSL, JSON.stringify(UKG)) } catch (e) {} };
+
 /* ---------- „sieť“ ukážky: odpovede na požiadavky appky (len keď je M GYM zapnutý – UK_ZAP) ---------- */
 const ukFetch = window.fetch.bind(window);
 const ukOdp = (d, s = 200) => Promise.resolve(new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } }));
@@ -165,5 +199,15 @@ if (UK_ZAP) window.fetch = (u, o = {}) => {
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
+  // služby a rezervácie (v ukážke som vždy člen „ja“; permanentka podľa appky)
+  if (p == "/api/app/sluzby") { const g = ukSluzby(); return ukOdp({ ...SLJ.ponuka(g, "ja", id => UK_ZAM.find(z => z.id === id)?.meno || ""), clen: true, perm: left() > 0 }) }
+  if (p == "/api/app/rezervacia") {
+    try {
+      const g = ukSluzby(), ja = { id: "ja", meno: DB.me.name, kod: DB.me.code };
+      if (b.op == "zrus") { SLJ.zrus(g, ja, b.id); ukSlUloz(); return ukOdp({ ok: true }) }
+      const r = SLJ.rezervuj(g, ja, b, { menoZ: id => UK_ZAM.find(z => z.id === id)?.meno || "", novyId: () => Math.random().toString(36).slice(2, 9), platnaPerm: left() > 0 });
+      ukSlUloz(); return ukOdp({ ok: true, id: r.id, n: r.n, d: r.d, cas: r.cas, cena: r.cena });
+    } catch (e) { return ukOdp({ error: e.message }, e.code || 400) }
+  }
   return ukFetch(u, o); // AI fotka, recepty, výrobky → skutočný server NEXUS
 };

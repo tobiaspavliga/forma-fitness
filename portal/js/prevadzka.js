@@ -146,20 +146,22 @@ function formLekcia(l = {}) {
     { k: "n", l: "Názov lekcie", v: l.n, req: true, ph: "napr. Jóga" }, { k: "z", l: "Tréner", t: "select", v: l.z, o: [["", "– bez trénera –"], ...T.map(z => [z.id, z.meno])] },
     { k: "den", l: "Deň", t: "select", v: l.den ?? 0, o: DNI.map((d, i) => [i, d]), pol: 1 }, { k: "cas", l: "Začiatok", t: "time", v: l.cas || "18:00", req: true, pol: 1 },
     { k: "min", l: "Dĺžka (min)", t: "number", v: l.min || 60, min: 15, max: 240, pol: 1 }, { k: "kap", l: "Kapacita", t: "number", v: l.kap || 15, min: 1, max: 200, pol: 1 },
-    { k: "prihl", l: "Prihlásení", t: "number", v: l.prihl || 0, min: 0, max: 200, pol: 1 }, { k: "sala", l: "Sála", v: l.sala || "Veľká sála", pol: 1 }
+    { k: "sala", l: "Sála", v: l.sala || "Veľká sála" }
   ], formAkcia("lekcia.ulozit", { id: l.id }), l.id ? { zmaz: () => akcia("lekcia.zmazat", { id: l.id }), zmazT: "Zrušiť lekciu" } : {});
 }
 AKC.lekcia = el => formLekcia(P.g.lekcie.find(l => l.id === el.dataset.id) || {});
 VIEWS.rozvrh = {
   t: "Rozvrh lekcií",
   h() {
-    const L = P.g.lekcie, ob = L.length ? sum(L.map(l => l.prihl)) / sum(L.map(l => l.kap)) * 100 : 0;
+    // prihlásení = rezervácie z appky (src/sluzby-jadro.js) na najbližší termín lekcie (dnes až o 6 dní)
+    const R = (P.g.rezervacie || []).filter(r => r.typ === "lekcia" && r.stav !== "zrusena"), dTerm = l => plusDni(P.dnes, (l.den - wd(P.dnes) + 7) % 7);
+    const L = P.g.lekcie.map(l => ({ ...l, d: dTerm(l), prihl: R.filter(r => r.ref === l.id && r.d === dTerm(l)).length })), ob = L.length ? sum(L.map(l => l.prihl)) / sum(L.map(l => l.kap)) * 100 : 0;
     const top = L.slice().sort((a, b) => b.prihl / b.kap - a.prihl / a.kap)[0], tr = {};
     L.forEach(l => { if (l.z) tr[l.z] = (tr[l.z] || 0) + 1 });
     const tt = Object.entries(tr).sort((a, b) => b[1] - a[1])[0], dnes = wd(P.dnes);
-    return hlava("Rozvrh skupinových lekcií", "Týždenný rozvrh – cvičenci sa prihlasujú v appke NEXUS.", tlac("Nová lekcia", "lekcia", { ic: "plus" }))
+    return hlava("Rozvrh skupinových lekcií", "Týždenný rozvrh – cvičenci sa prihlasujú v appke NEXUS (počty = najbližší termín).", tlac("Rezervácie", "#rezervacie", { cls: "g" }) + tlac("Nová lekcia", "lekcia", { ic: "plus" }))
       + `<div class="kpis">${kpi("Lekcií týždenne", cis(L.length))}${kpi("Priemerná obsadenosť", pct(ob), "", { extra: bar(ob) })}${kpi("Najobľúbenejšia", top ? esc(top.n) : "–", top ? `${DNI[top.den]} ${top.cas} · ${top.prihl}/${top.kap}` : "")}${kpi("Najviac lekcií vedie", tt ? esc(P.zm.get(tt[0])?.meno || "–") : "–", tt ? `${tt[1]} lekcií týždenne` : "")}</div>`
-      + `<div class="tyzden">${DNI.map((d, i) => `<div class="den ${i === dnes ? "dnes" : ""}"><h4>${d}${i === dnes ? ' <span class="pill in">dnes</span>' : ""}</h4>${L.filter(l => l.den === i).sort((a, b) => a.cas.localeCompare(b.cas)).map(l => { const p = l.prihl / l.kap * 100; return `<button class="lek" data-a="lekcia" data-id="${l.id}"><span class="lc">${l.cas} · ${l.min} min</span><b>${esc(l.n)}</b><span class="mu sm">${esc(P.zm.get(l.z)?.meno || "bez trénera")} · ${esc(l.sala)}</span>${bar(p, p >= 90 ? "wa" : "")}<span class="sm">${l.prihl}/${l.kap} prihlásených</span></button>` }).join("") || '<p class="mu sm">Bez lekcií</p>'}</div>`).join("")}</div>`;
+      + `<div class="tyzden">${DNI.map((d, i) => `<div class="den ${i === dnes ? "dnes" : ""}"><h4>${d}${i === dnes ? ' <span class="pill in">dnes</span>' : ""}</h4>${L.filter(l => l.den === i).sort((a, b) => a.cas.localeCompare(b.cas)).map(l => { const p = l.prihl / l.kap * 100; return `<button class="lek" data-a="lekcia" data-id="${l.id}"><span class="lc">${l.cas} · ${l.min} min</span><b>${esc(l.n)}</b><span class="mu sm">${esc(P.zm.get(l.z)?.meno || "bez trénera")} · ${esc(l.sala)}</span>${bar(p, p >= 90 ? "wa" : "")}<span class="sm">${l.prihl}/${l.kap} prihlásených · ${dmy(l.d).slice(0, -5)}</span></button>` }).join("") || '<p class="mu sm">Bez lekcií</p>'}</div>`).join("")}</div>`;
   }
 };
 

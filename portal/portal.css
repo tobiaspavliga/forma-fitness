@@ -203,3 +203,9 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 .shell:has(.tabqr) .side,.shell:has(.tabqr) .top,body:has(.tabqr) .aibtn{display:none}.shell:has(.tabqr){grid-template-columns:1fr}
 .tabqr{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.tabqr h1{font-size:40px;margin:0}.tabqr p{font-size:20px;margin:0}
 pre.kod{display:block;padding:10px 12px;margin:8px 0;overflow:auto}
+/* Rezervácie a služby (portal/js/rezervacie.js): lekcie s rozbaliteľným zoznamom prihlásených */
+.lekz{display:grid;gap:8px}.lekd{background:var(--card2);border:1px solid var(--line);border-radius:12px}.lekd[open]{border-color:var(--ac)}
+.lekd summary{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) minmax(0,1fr) 170px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;list-style:none}.lekd summary::-webkit-details-marker{display:none}
+.lkb{display:flex;align-items:center;gap:8px}.lkb .bar{flex:1}.lekl{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.lekc{display:inline-flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:99px;padding:3px 6px 3px 3px;font-size:13px}
+@media (max-width:760px){.lekd summary{grid-template-columns:1fr 1fr}}

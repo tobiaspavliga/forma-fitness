@@ -18,7 +18,7 @@ module.exports.napln = function napln(g, H) {
   const rozdiel = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
   const bezDia = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-  Object.assign(g, { demo: true, plany: PLANY0(), cenyHist: [], kody: [], clenovia: [], tx: [], vstupy: [], stroje: [], servis: [], zam: [], smeny: [], vyplaty: [], lekcie: [], produkty: [], leady: [], kampane: [] });
+  Object.assign(g, { demo: true, plany: PLANY0(), cenyHist: [], kody: [], clenovia: [], tx: [], vstupy: [], stroje: [], servis: [], zam: [], smeny: [], vyplaty: [], lekcie: [], sluzby: [], rezervacie: [], produkty: [], leady: [], kampane: [] });
   const P = Object.fromEntries(g.plany.map(p => [p.n, p]));
   // zmeny cien v minulosti (história cenníka)
   const ZMENY = [["Mesačná Basic", 27, 29, plusDni(DNES, -150)], ["Ročná", 329, 349, plusDni(DNES, -95)]];
@@ -186,5 +186,42 @@ module.exports.napln = function napln(g, H) {
   /* ---------- rozpočet ---------- */
   g.rozpocet = { "Nájom": 2900, "Energie": 1300, "Mzdy": 8600, "Servis strojov": 350, "Nákup tovaru": 1300, "Marketing": 500, "Upratovanie": 150, "Poistenie": 140, "Účtovníctvo": 250, "Softvér": 60, "Vybavenie": 500, "Iné": 250 };
   g.nast.cielPrijem = Math.round(N * 27 / 100) * 100;
+  sluzbyDemo(g, H); // služby na termín a rezervácie (funkcia nižšie)
+
   g.log.push({ t: NOW, u: "Systém", a: `Načítané ukážkové dáta (${g.clenovia.length} členov, ${g.tx.length} platieb, ${g.vstupy.length} vstupov)` });
 };
+
+/* ---------- služby na termín (osobný tréner, masáž) a rezervácie z appky: posledné 2 týždne + najbližší týždeň ----------
+   Samostatne, aby ich dostalo aj staršie ukážkové fitko bez mazania ostatných dát (portal.js pri načítaní).
+   Rezervácie robí to isté jadro ako appka (src/sluzby-jadro.js) – rovnaké pravidlá (kapacita, voľný tréner…). */
+function sluzbyDemo(g, H) {
+  const J = require("../src/sluzby-jadro.js"), { iso, plusDni, novyId } = H;
+  let seed = 20261208; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+  const vyber = L => L[Math.floor(rnd() * L.length)], medzi = (a, b) => a + Math.floor(rnd() * (b - a + 1)), DNES = iso(), NOW = Date.now();
+  const T = g.zam.filter(z => /osobn/i.test(z.poz)), t1 = T[0]?.id || "", t2 = T[1]?.id || t1;
+  g.sluzby = []; g.rezervacie = [];
+  // [typ, názov, popis, minút, €, kto (id zamestnanca), dni (0 = Po), od, do]
+  [["trener", "Osobný tréning 60 min", "Tréning na mieru – technika, plán a motivácia", 60, 30, t1, [0, 1, 2, 3, 4], "07:00", "20:00"],
+    ["trener", "Osobný tréning 60 min", "Silový tréning, chudnutie, návrat po zranení", 60, 28, t2, [0, 2, 4, 5], "08:00", "18:00"],
+    ["trener", "Konzultácia a tréningový plán", "Vstupné meranie, ciele a plán na 4 týždne", 45, 25, t1, [5], "09:00", "13:00"],
+    ["masaz", "Športová masáž 60 min", "Regenerácia po tréningu (externý masér)", 60, 35, "", [1, 3], "14:00", "20:00"],
+    ["masaz", "Relaxačná masáž 30 min", "Šija a chrbát (externý masér)", 30, 20, "", [5], "10:00", "16:00"]]
+    .forEach(([typ, n, popis, min, cena, z, dni, od, dok]) => g.sluzby.push({ id: novyId(), typ, n, popis, min, cena, z, dni, od, do: dok, aktivna: true }));
+  const menoZ = id => g.zam.find(z => z.id === id)?.meno || "", akt = g.clenovia.filter(c => c.do && c.do >= DNES), mes1 = DNES.slice(0, 8) + "01";
+  if (!akt.length) return;
+  for (let d = plusDni(DNES, -14); d <= plusDni(DNES, 6); d = plusDni(d, 1)) {
+    const o = { menoZ, novyId, platnaPerm: true, now: J.kedy(d, "00:00") - 1 }, minule = d < DNES;
+    for (const l of g.lekcie.filter(l => l.den === J.wd(d))) for (let i = Math.round(l.kap * (.45 + rnd() * .55)); i > 0; i--)
+      try { J.rezervuj(g, vyber(akt), { typ: "lekcia", id: l.id, d }, o) } catch (e) {} // plná lekcia / člen už prihlásený → preskočiť
+    for (const s of g.sluzby) for (const [c, vol] of J.terminy(g, s, d, o.now)) if (vol && rnd() < (minule ? .4 : .28))
+      try { J.rezervuj(g, vyber(akt), { typ: "sluzba", id: s.id, d, cas: c }, { ...o, kto: rnd() < .7 ? "app" : "recepcia" }) } catch (e) {}
+  }
+  for (const r of g.rezervacie) {
+    r.t = J.kedy(r.d, r.cas) - medzi(2, 120) * 36e5; // rezervované 2 h až 5 dní vopred
+    if (r.d >= DNES) continue;
+    r.prisiel = rnd() < .9; // minulé: väčšina prišla a služby zaplatila na recepcii
+    if (r.cena && r.prisiel) { r.zapl = true; if (r.d >= mes1) g.tx.push({ id: novyId(), d: r.d, t: J.kedy(r.d, r.cas) + r.min * 6e4, typ: "P", kat: r.styp === "trener" ? "Osobné tréningy" : "Iné", suma: r.cena, popis: `${r.n} – ${r.meno}${r.tr ? " (" + r.tr + ")" : ""}`, clen: r.c, kanal: "recepcia", platba: rnd() < .6 ? "karta" : "hotovost" }) }
+  }
+  for (const r of g.rezervacie.filter(r => r.d >= DNES && rnd() < .06)) Object.assign(r, { stav: "zrusena", zrus: NOW - medzi(1, 40) * 36e5, zrusKto: "člen" }); // pár zrušených
+}
+module.exports.sluzbyDemo = sluzbyDemo;

@@ -88,7 +88,8 @@ function mgymDen(){
 
 /* Prihlásenie: upozornenie, že účet M GYM čaká na prihlásenie */
 const mgVitaj=VIEWS.vitaj;
-VIEWS.vitaj=(...a)=>{const v=mgVitaj(...a);if(DB.mgym&&!ST.prihl)v.h=`<div class="card" style="border:1px solid var(--ac);margin-top:8px"><b>🏋️ Účet M GYM je pripravený</b><p class="mu sm" style="margin:6px 0 0;line-height:1.5">Prihlás sa e-mailom a heslom účtu M GYM – tréningy, jedlá, permanentka a nastavenia sa uložia do databázy a uvidíš ich na každom telefóne.</p></div>`+v.h;return v};
+// karta ide dovnútra .obw (stred displeja), nad nadpis „Vitaj v NEXUS“
+VIEWS.vitaj=(...a)=>{const v=mgVitaj(...a);if(DB.mgym&&!ST.prihl)v.h=v.h.replace('<div class="obw">','<div class="obw"><div class="card" style="border:1px solid var(--ac);margin:0 0 18px"><b>🏋️ Účet M GYM je pripravený</b><p class="mu sm" style="margin:6px 0 0;line-height:1.5">Prihlás sa e-mailom a heslom účtu M GYM – tréningy, jedlá, permanentka a nastavenia sa uložia do databázy a uvidíš ich na každom telefóne.</p></div>');return v};
 
 /* Nastavenia: karta navrchu → Účet M GYM (čo je skutočné, čo ukážka, zdroje fotiek) */
 VIEWS.mgymInfo=()=>({t:"Účet M GYM",h:`<div class="card"><b style="font-size:18px">${esc(UK.fitko.n)}</b>

@@ -30,19 +30,26 @@ const fld=(n,h)=>`<div class="rw"><span style="flex:1">${n}</span>${h}</div>`;
 const obInp=(id,w,ph,u="",x="")=>`<span class="row" style="gap:6px"><input id="${id}" style="width:${w}px;text-align:right" ${x}><span class="mu sm" style="width:24px">${u}</span></span>`;
 const obCis=(id,w,ph,u,dec)=>obInp(id,w,ph,u,`type="number" inputmode="${dec?"decimal":"numeric"}"${dec?' step=".1"':""}`);
 const obTxt=(id,ph,ac)=>obInp(id,150,ph,"",`maxlength="30" autocomplete="${ac}"`);
+/* registrácia: riadok = názov vľavo (pevná šírka) + políčko cez celý zvyšok → všetky políčka majú rovnaký ľavý aj pravý okraj.
+   Jednotka (cm, kg…) je vnútri políčka vpravo, „@“ pri prezývke vľavo. Ťuk na názov = kurzor do políčka (<label>). */
+const obR=(n,h)=>`<label class="obr"><span>${n}</span>${h}</label>`;
+const obF=(id,x,u="",pre="")=>`<span class="obf${u?" u":""}${pre?" p":""}">${pre?`<i class="pre">${pre}</i>`:""}<input id="${id}" ${x}>${u?`<i>${u}</i>`:""}</span>`;
+const OBC='type="number" inputmode="numeric"'; // číselné políčko (na telefóne číselná klávesnica)
 /* tlačidlá prihlásenia cez Apple / Google / Facebook (Apple zatiaľ len oznámenie) */
 const SOCLOG=[["apple","Apple","lg-a",'<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.9 2.3s1.6-.7 3-.7 1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.7zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></svg>'],
  ["google","Google","lg-g",LOGO.google],["facebook","Facebook","lg-f",LOGO.facebook]];
-const socBtns=()=>SOCLOG.map(([k,n,c,l])=>`<button class="lgb ${c}" data-a="obSoc" data-i="${k}">${l}<span>Pokračovať cez ${n}</span></button>`).join("");
+// .lgs = mriežka so 4 stĺpcami (okraj | logo | text | okraj); tlačidlá ju zdieľajú cez subgrid →
+// logá aj texty všetkých troch tlačidiel začínajú pod sebou a celá skupina je v strede
+const socBtns=()=>`<div class="lgs">${SOCLOG.map(([k,n,c,l])=>`<button class="lgb ${c}" data-a="obSoc" data-i="${k}"><span class="lgi">${l}</span><span>Pokračovať cez ${n}</span></button>`).join("")}</div>`;
 const obPole=(id,typ,ph,ac,x="")=>`<input id="${id}" type="${typ}" placeholder="${ph}" autocomplete="${ac}" ${x} style="margin-top:10px">`;
-/* 1) PRIHLÁSENIE – prvá obrazovka appky */
-VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div style="text-align:center;margin:18px 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1></div>
+/* 1) PRIHLÁSENIE – prvá obrazovka appky; .obw = obsah v strede displeja (zvisle aj vodorovne) */
+VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div class="obw"><div style="text-align:center;margin:0 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1></div>
  <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
   ${obPole("li_e","text","E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
   ${obPole("li_p","password","Heslo","current-password",'data-enter="obLogin"')}
   <button class="btn big" style="width:100%;margin-top:14px" data-a="obLogin">Prihlásiť sa</button></div>
  <p style="text-align:center;margin:18px 0 0">Ešte nemáš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="go" data-v="registr">Zaregistruj sa</button></p>
- ${STARE?`<button class="lnk2" style="display:block;margin:22px auto 8px;text-decoration:underline" data-a="vitajDemo">Ponechať doterajšie údaje v telefóne</button>`:""}`}); // ukážkové údaje už len cez ?demo v adrese (prezentácia)
+ ${STARE?`<button class="lnk2" style="display:block;margin:22px auto 8px;text-decoration:underline" data-a="vitajDemo">Ponechať doterajšie údaje v telefóne</button>`:""}</div>`}); // ukážkové údaje už len cez ?demo v adrese (prezentácia)
 /* požiadavky na silné heslo – kontrolujú sa počas písania (splnená = zelená ✓) */
 const HESLO=[["aspoň 8 znakov",x=>x.length>=8],["veľké aj malé písmeno",x=>/[a-zá-ž]/.test(x)&&/[A-ZÁ-Ž]/.test(x)],["aspoň jednu číslicu",x=>/\d/.test(x)],["aspoň jeden symbol (napr. ! ? # @ .)",x=>/[^\p{L}\d\s]/u.test(x)]];
 const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 5
@@ -50,18 +57,16 @@ const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 
 VIEWS.registr=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{},cez=O?PROV[AU.user.app_metadata?.provider]||"":"";
  return{t:"Registrácia",after:()=>{if(!O||$("#ob_n").value)return; // meno z Google/Facebooku predvyplníme
   const c=(md.full_name||md.name||"").trim().split(/\s+/);$("#ob_n").value=md.given_name||c[0]||"";$("#ob_p").value=md.family_name||c.slice(1).join(" ")},
- h:`<p class="mu" style="margin:4px 4px 14px">${O?`Už si prihlásený cez ${cez}. Ešte doplň pár údajov – podľa nich ti nastavíme kalórie, makrá a pitný režim.`:"Vytvor si účet – podľa týchto údajov ti nastavíme kalórie, makrá a pitný režim. Všetko sa dá neskôr zmeniť v Nastaveniach."}</p>
- <div class="lab">O tebe</div><div class="grp">
-  ${fld("Meno",obTxt("ob_n","","given-name"))}
-  ${fld("Priezvisko",obTxt("ob_p","","family-name"))}
-  ${fld("Prezývka",obInp("ob_u",150,"","",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"'))}</div>
+ h:`<div class="grp obg">
+  ${obR("Meno",obF("ob_n",'maxlength="30" autocomplete="given-name"'))}
+  ${obR("Priezvisko",obF("ob_p",'maxlength="30" autocomplete="family-name"'))}
+  ${obR("Prezývka",obF("ob_u",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"',"","@"))}</div>
  <div id="ob_uh" class="prezh"></div>
- <p class="mu sm" style="margin:6px 4px 0">Prezývku uvidia ostatní v Gym sociáli a nájdu ťa podľa nej. Meno a priezvisko je len na tvojom profile pod prezývkou.</p>
- <div class="lab">Telo</div><div class="grp">
-  ${fld("Pohlavie",`<span class="row" style="gap:6px"><select id="ob_s" style="width:96px"><option value="" selected disabled hidden></option><option value="0">Muž</option><option value="1">Žena</option></select><span style="width:24px"></span></span>`)}
-  ${fld("Vek",obCis("ob_a",64,"17","r."))}
-  ${fld("Výška",obCis("ob_h",64,"180","cm"))}
-  ${fld("Váha",obCis("ob_w",64,"75","kg",1))}</div>
+ <div class="grp obg">
+  <div class="obr"><span>Pohlavie</span><span class="obf obsx"><button type="button" data-a="obSex" data-i="0">Muž</button><button type="button" data-a="obSex" data-i="1">Žena</button><input type="hidden" id="ob_s"></span></div>
+  ${obR("Vek",obF("ob_a",OBC,"rokov"))}
+  ${obR("Výška",obF("ob_h",OBC,"cm"))}
+  ${obR("Váha",obF("ob_w",OBC.replace("numeric","decimal")+' step=".1"',"kg"))}</div>
  <p class="mu sm" style="margin:6px 4px 0">Cieľ (schudnúť, udržať, nabrať) a koľkokrát týždenne trénuješ nastavíš neskôr v Nastavenia → Ciele a parametre.</p>
  ${O?`<div class="lab">Účet</div><div class="grp"><div class="rw"><span style="flex:1">${esc(cez)}</span><span class="mu">${esc(AU.user.email||"")}</span></div></div>`:`<div class="lab">Prihlasovacie údaje</div><div class="card" style="padding:4px 16px 16px">
   ${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
@@ -150,6 +155,8 @@ Object.assign(ACT,{
   const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back()}:{redirectTo:"sk.nexus.fitness://login",skipBrowserRedirect:true}});
   if(r.error){localStorage.removeItem(OAK);return toast(AUERR(r.error))}
   if(!OAUTH)PL.Browser?PL.Browser.open({url:r.data.url}):window.open(r.data.url,"_system")},
+ // registrácia: pohlavie = prepínač Muž | Žena (hodnota v skrytom políčku ob_s – číta ju ACT.registr)
+ obSex:i=>{$("#ob_s").value=i;document.querySelectorAll(".obsx button").forEach(b=>b.classList.toggle("on",b.dataset.i==i))},
  // „Prihlásiť sa iným účtom“ pri dokončovaní registrácie
  obZrus:()=>{localStorage.removeItem(OAK);SB?.auth.signOut();S.home.length=0;S.home.push({v:"vitaj"});render()},
  vitajDemo:()=>{DB.demo=true;vitajKoniec();if(!STARE)toast("Ukážkové údaje – vlastné si nastavíš v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne")},

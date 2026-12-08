@@ -50,8 +50,8 @@ Object.assign(VIEWS,{
   if(!A){const reg=AU.tab=="reg",forgot=AU.tab=="forgot";
    return{t:"Účet",h:`<div class="card" style="text-align:center;padding:24px 18px"><div style="font-size:40px">💪</div><h2 style="margin:8px 0 6px">${reg?"Vytvor si účet":forgot?"Zabudnuté heslo":"Prihlás sa do NEXUS"}</h2>
     <p class="mu sm" style="margin:0 0 16px">${forgot?"Pošleme ti e-mail s odkazom na nastavenie nového hesla.":"Účet uloží tvoje tréningy, permanentku a kamarátov – aj keď si zmeníš telefón."}</p>
-    ${!forgot?`<button class="lgb lg-g" data-a="login" data-i="google">${LOGO.google}<span>Pokračovať cez Google</span></button>
-    <button class="lgb lg-f" data-a="login" data-i="facebook">${LOGO.facebook}<span>Pokračovať cez Facebook</span></button>
+    ${!forgot?`<div class="lgs"><button class="lgb lg-g" data-a="login" data-i="google"><span class="lgi">${LOGO.google}</span><span>Pokračovať cez Google</span></button>
+    <button class="lgb lg-f" data-a="login" data-i="facebook"><span class="lgi">${LOGO.facebook}</span><span>Pokračovať cez Facebook</span></button></div>
     <div class="ordiv"><span>alebo e-mailom</span></div>`:""}
     <div style="text-align:left">${reg?pole("lname","text","Meno a priezvisko","name"):""}${pole("lem","email","tvoj@email.sk","email")}
     ${forgot?"":pole("lpw","password",reg?"Heslo (aspoň 8 znakov)":"Heslo",reg?"new-password":"current-password",`data-enter="${reg?"signup":"login"}" data-ei="email"`)}${reg?pole("lpw2","password","Heslo znova","new-password"):""}</div>

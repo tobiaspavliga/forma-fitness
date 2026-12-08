@@ -47,6 +47,7 @@ function db() {
   try { D = JSON.parse(fs.readFileSync(FILE, "utf8")) } catch (e) { D = { users: [], sessions: {}, gyms: [] } }
   for (const k in D.sessions) if (D.sessions[k].exp < Date.now()) delete D.sessions[k]; // staré prihlásenia preč
   FIRMA.migruj(D); // staršie účty: predplatné (skúšobné), návštevnosť fitka, oznamy
+  for (const g of D.gyms) if (g.demo && !g.sluzby) require("./portal-demo").sluzbyDemo(g, H); // staršie ukážkové fitko → služby a rezervácie
   return D;
 }
 let tUloz = null;
@@ -102,12 +103,12 @@ const json = (res, code, data) => { res.writeHead(code, { "Content-Type": "appli
 
 /* ---------- role a práva ----------
    Každá akcia patrí do sekcie portálu. Rola smie len sekcie zo svojho zoznamu. */
-const SEKCIE = ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "clenovia", "cennik", "rozvrh", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "import", "predplatne", "nastavenia"];
+const SEKCIE = ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "clenovia", "cennik", "rozvrh", "rezervacie", "stroje", "shop", "zamestnanci", "vyplaty", "financie", "rozpocet", "analytika", "marketing", "import", "predplatne", "nastavenia"];
 const PRAVA = {
   majitel: SEKCIE,
   manazer: SEKCIE.filter(s => !["vyplaty", "nastavenia", "predplatne"].includes(s)),
-  recepcia: ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "clenovia", "rozvrh", "stroje", "shop"],
-  trener: ["prehlad", "rozvrh", "clenovia", "stroje"]
+  recepcia: ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "clenovia", "rozvrh", "rezervacie", "stroje", "shop"],
+  trener: ["prehlad", "rozvrh", "rezervacie", "clenovia", "stroje"]
 };
 const ROLY = { majitel: "Majiteľ", manazer: "Manažér", recepcia: "Recepcia", trener: "Tréner" };
 const smie = (u, s) => s === "*" || PRAVA[u.rola].includes(s);
@@ -135,7 +136,7 @@ function noveFitko(f, mail) {
     kapacita: Math.round(cislo(f.kapacita || 80, 5, 2000, "Kapacita")), kod: "FIT-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
     app: !db().gyms.some(x => x.app), // prvé fitko je automaticky prepojené s appkou NEXUS
     vytvorene: iso(), demo: false, nast: NAST0(), plany: PLANY0(), cenyHist: [], kody: [],
-    clenovia: [], tx: [], vstupy: [], stroje: [], servis: [], zam: [], smeny: [], vyplaty: [], lekcie: [], produkty: [],
+    clenovia: [], tx: [], vstupy: [], stroje: [], servis: [], zam: [], smeny: [], vyplaty: [], lekcie: [], sluzby: [], rezervacie: [], produkty: [],
     leady: [], kampane: [], log: [], rozpocet: { "Nájom": 2500, "Energie": 900, "Mzdy": 6000, "Servis strojov": 300, "Nákup tovaru": 600, "Marketing": 400, "Upratovanie": 500, "Poistenie": 120, "Účtovníctvo": 200, "Softvér": 49, "Vybavenie": 300, "Iné": 200 }
   };
   if (g.nazov.length < 2) throw chyba("Zadaj názov fitka");
@@ -239,8 +240,9 @@ function agregaty(g) {
 }
 
 /* ---------- dáta pre prihláseného (podľa role) ---------- */
-const KLUCE = { recepcia: ["clenovia", "plany"], clenovia: ["clenovia", "plany", "kody"], cennik: ["plany", "cenyHist", "kody"], rozvrh: ["lekcie"], stroje: ["stroje", "servis"], shop: ["produkty"], zamestnanci: ["zam", "smeny"], vyplaty: ["vyplaty"], financie: ["tx"], rozpocet: ["rozpocet"], marketing: ["leady", "kampane", "kody"], nastavenia: ["log"] };
+const KLUCE = { recepcia: ["clenovia", "plany"], clenovia: ["clenovia", "plany", "kody"], cennik: ["plany", "cenyHist", "kody"], rozvrh: ["lekcie", "rezervacie"], rezervacie: ["sluzby", "rezervacie", "lekcie"], stroje: ["stroje", "servis"], shop: ["produkty"], zamestnanci: ["zam", "smeny"], vyplaty: ["vyplaty"], financie: ["tx"], rozpocet: ["rozpocet"], marketing: ["leady", "kampane", "kody"], nastavenia: ["log"] };
 function dataPre(u, g) {
+  SLUZBY.zoznamy(g); // staršie fitká ešte nemajú služby a rezervácie
   const out = { id: g.id, nazov: g.nazov, mesto: g.mesto, adresa: g.adresa, ico: g.ico, tel: g.tel, email: g.email, kapacita: g.kapacita, kod: g.kod, app: g.app, demo: g.demo, vytvorene: g.vytvorene, nast: g.nast };
   for (const s of PRAVA[u.rola]) for (const k of KLUCE[s] || []) out[k] = g[k];
   if (!out.zam) out.zam = g.zam.map(z => ({ id: z.id, meno: z.meno, poz: z.poz, aktivny: z.aktivny })); // mená trénerov bez platov
@@ -269,6 +271,8 @@ const FIRMA = require("./portal-firma")({ db, chyba, txt, cislo, email, datum, c
 const VSTUP = require("./vstup")({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, uloz, citaj, json, appFitko });
 const najdi = (L, id, co = "Záznam") => { const x = L.find(x => x.id === id); if (!x) throw chyba(co + " neexistuje", 404); return x };
 const ulozDo = (L, d, novy) => { const x = d.id ? najdi(L, d.id) : (L.push({ id: novyId() }), L.at(-1)); Object.assign(x, novy); return x };
+// služby fitka (tréner, masáž…) a rezervácie z appky – samostatný modul, logika v src/sluzby-jadro.js
+const SLUZBY = require("./sluzby")({ chyba, txt, cislo, cas, novyId, r2, eur, iso, stav, najdi, zapis, vysielaj, uloz, citaj, json, appFitko, VSTUP });
 const AKCIE = {
   /* --- členovia --- */
   "clen.ulozit": { s: "clenovia", f(g, d) {
@@ -458,6 +462,7 @@ const AKCIE = {
     db().users.splice(db().users.indexOf(x), 1); for (const k in db().sessions) if (db().sessions[k].uid === x.id) delete db().sessions[k];
     return "Odobratý prístup: " + x.meno;
   } },
+  ...SLUZBY.AKCIE, // služby a rezervácie (server/sluzby.js)
   ...VSTUP.AKCIE, // turnikety, NFC nálepky, nový QR kľúč člena (server/vstup.js)
   ...FIRMA.AKCIE, // predplatné, karty, pobočky, oznamy, import (server/portal-firma.js)
   "heslo.zmenit": { s: "*", f(g, d, u) { if (!overHeslo(String(d.stare || ""), u.hash)) throw chyba("Pôvodné heslo nesedí", 403); u.hash = hashHesla(heslo(d.nove)); return "Zmena hesla: " + u.meno } }
@@ -485,6 +490,7 @@ async function handle(req, res, url) {
   if (!p.startsWith("/api/portal/") && !p.startsWith("/api/app/") && !p.startsWith("/api/turniket/")) return false;
   try {
     if (await VSTUP.handle(req, res, url)) return true; // kľúč člena, vstup QR/NFC, ovládač turniketu
+    if (await SLUZBY.handle(req, res, url)) return true; // lekcie, tréner, masáž – rezervácie z appky
     /* ----- appka cvičenca ----- */
     if (p === "/api/app/fitko") {
       const g = appFitko(url.searchParams.get("gym")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);

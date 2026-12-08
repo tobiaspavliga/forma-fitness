@@ -3,8 +3,8 @@
    živé udalosti zo servera (SSE) a téma. Neprihlásený vidí webstránku NEXUS (web.js).
    Načítava sa ako posledný skript.
    ============================================================ */
-const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "rozvrh", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
-const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", hudba: "Hudba vo fitku", pravne: "Právne dokumenty", rozvrh: "Rozvrh lekcií", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné NEXUS", nastavenia: "Nastavenia" };
+const NAV = [["Prevádzka", ["prehlad", "recepcia", "turnikety", "oznamy", "hudba", "rozvrh", "rezervacie", "stroje", "shop"]], ["Ľudia", ["clenovia", "zamestnanci", "vyplaty"]], ["Peniaze", ["cennik", "financie", "rozpocet"]], ["Rast", ["analytika", "marketing"]], ["Systém", ["import", "predplatne", "nastavenia"]]];
+const NAZVY = { prehlad: "Prehľad", recepcia: "Recepcia · turniket", turnikety: "Turnikety a vstup", oznamy: "Oznamy pre členov", hudba: "Hudba vo fitku", pravne: "Právne dokumenty", rozvrh: "Rozvrh lekcií", rezervacie: "Rezervácie a služby", stroje: "Stroje a vybavenie", shop: "Bar a shop", clenovia: "Členovia", zamestnanci: "Zamestnanci a smeny", vyplaty: "Výplaty", cennik: "Permanentky a cenník", financie: "Financie", rozpocet: "Rozpočet", analytika: "Analytika", marketing: "Marketing", import: "Import dát", predplatne: "Predplatné NEXUS", nastavenia: "Nastavenia" };
 
 /* ---------- téma (tmavá / svetlá) – pamätá si ju prehliadač ---------- */
 const tema = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -82,7 +82,7 @@ function zivo() {
   ES.onmessage = async e => {
     const ev = JSON.parse(e.data); if (ev.typ === "zmena" && ev.tab === TAB) return; // vlastnú zmenu už máme
     P.feed.unshift({ ...ev, t: Date.now() }); P.feed.length = Math.min(P.feed.length, 30);
-    if (!ev.tichy) toast(ev.typ === "nakup" ? "💳 " + ev.text : ev.text, ev.typ === "nakup" ? "live" : "");
+    if (!ev.tichy) toast(ev.typ === "nakup" ? "💳 " + ev.text : ev.text, ev.typ === "nakup" || ev.typ === "rezervacia" ? "live" : "");
     try { await nacitaj(ev.typ === "vstup" ? "zivo" : "") } catch (err) { return }
     if (ev.typ === "vstup" && !ZIVE.includes(trasa()[0] || "prehlad")) return kostraHorna();
     jemne();

@@ -105,6 +105,26 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .lgb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:99px;border:1px solid var(--line);font-weight:700;font-size:15px;margin-bottom:10px}
 .lgb>:first-child{width:22px;display:grid;place-items:center}.lg-g{background:#fff;color:#1f1f1f}.lg-a{background:#000;color:#fff;border-color:#444}.lg-f{background:#1877f2;color:#fff;border-color:#1877f2}
 .ordiv{display:flex;align-items:center;gap:10px;margin:14px 0 12px;color:var(--mu);font-size:12.5px}.ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:var(--line)}
+/* Apple / Google / Facebook pod sebou: spoločná mriežka (okraj | logo | text | okraj), tlačidlá ju dedia cez subgrid
+   → logá v jednom stĺpci, texty začínajú na rovnakom mieste a celá skupina je v strede tlačidiel */
+.lgs{display:grid;grid-template-columns:1fr auto auto 1fr;column-gap:12px;row-gap:10px}
+.lgs .lgb{grid-column:1/-1;display:grid;grid-template-columns:subgrid;margin:0;padding:13px 0}
+.lgs .lgi{grid-column:2;width:22px;display:grid;place-items:center}.lgs .lgb>span:last-child{grid-column:3;text-align:left}
+@supports not (grid-template-columns:subgrid){.lgs .lgb{display:flex;justify-content:flex-start;padding-left:calc(50% - 6.4em)}} /* starší prehliadač: pevné odsadenie zľava */
+/* Prihlásenie v strede displeja – zvisle aj vodorovne (.scr je výška displeja) */
+.obw{display:flex;flex-direction:column;justify-content:center;min-height:100%;max-width:420px;margin:0 auto}
+/* Registrácia: názov vľavo, políčka rovnako široké pod sebou (jednotka vnútri políčka) */
+.obg{margin-top:12px}.obg .obr{display:flex;align-items:center;gap:12px;padding:9px 10px 9px 16px;border-bottom:.5px solid var(--line)}
+.obg .obr:last-child{border-bottom:0}.obg .obr>span:first-child{width:84px;flex:none}
+.obf{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.obf input{background:rgba(120,120,128,.16);border:1px solid transparent;border-radius:12px;padding:10px 12px;width:100%}
+.obf input:focus{border-color:var(--ac);outline:0}.obf.u input{text-align:right;padding-right:62px}.obf.p input{padding-left:28px}
+.obf i{position:absolute;right:12px;font-style:normal;color:var(--mu);font-size:14px;pointer-events:none;width:44px;text-align:left}
+.obf i.pre{left:12px;right:auto;width:auto}
+.obsx{background:rgba(120,120,128,.16);border-radius:12px;padding:3px;gap:3px}
+.obsx button{flex:1;background:none;border:0;border-radius:9px;padding:8px 0;color:var(--mu);font:inherit;font-weight:600;transition:background .2s,color .2s}
+.obsx button.on{background:var(--ac);color:var(--acx)}
+.obg input::-webkit-outer-spin-button,.obg input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.obg input[type=number]{-moz-appearance:textfield}
 .btn.sm2{padding:6px 10px;font-size:12.5px}.xb{background:none;border:0;color:var(--mu);font-size:16px;padding:4px}
 .lnk2{background:none;border:0;padding:0;color:var(--ac);font-size:inherit;font-weight:600}.lnk2.und{text-decoration:underline;text-underline-offset:3px}
 .sech{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 0}.sech h2{font-size:26px}
@@ -515,3 +535,23 @@ html.full.gapb .phone .nav{bottom:4px}
 .hreq{list-style:none;margin:8px 0 0;padding:0;font-size:13px;color:var(--mu);display:grid;gap:3px}
 .hreq li::before{content:"•";display:inline-block;width:18px;text-align:center}
 .hreq li.ok{color:var(--ok);background:none;padding:0;border:0}.hreq li.ok::before{content:"✓"}
+/* ===== Služby fitka (src/sluzby.js): karta na Domove, obrazovka s termínmi, panel Rezervovať ===== */
+.szi{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(7,153,165,.16);color:var(--ac);flex:none}
+.szi.sm{width:34px;height:34px;border-radius:10px}.szi.big{width:60px;height:60px;border-radius:18px;margin:4px auto 10px}
+.szm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;text-align:left}.szm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.szn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px 12px;border-radius:16px;border:1px solid rgba(7,153,165,.45);background:linear-gradient(135deg,rgba(7,153,165,.2),rgba(7,153,165,.05));color:var(--tx)}
+.szt{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
+.szt button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:16px;border:.5px solid var(--gl-br,var(--line));background:rgba(120,120,128,.12);color:var(--tx);font:inherit;font-size:13px;font-weight:600}
+.szt button:active,.szh button:active,.szd button:active{transform:scale(.96)}
+.szmj{margin:4px 0 14px}.szmj .rw{gap:12px}.szseg{margin:0 0 12px}
+.szd{display:flex;gap:8px;overflow-x:auto;margin:0 calc(-1*var(--gx,16px)) 14px;padding:2px var(--gx,16px);scrollbar-width:none}.szd::-webkit-scrollbar{display:none}
+.szd button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;padding:8px 6px;border-radius:16px;border:.5px solid var(--gl-br,var(--line));background:var(--card);color:var(--mu);font:inherit;font-size:12px;transition:background .2s,color .2s}
+.szd button b{font-size:18px;color:var(--tx)}.szd button.on{background:var(--ac);border-color:var(--ac);color:rgba(255,255,255,.85)}.szd button.on b{color:#fff}
+.szl{display:flex;align-items:center;gap:12px}.szlt{display:flex;flex-direction:column;align-items:center;min-width:46px}.szlt b{font-size:17px}
+.szk{display:block;height:4px;border-radius:2px;background:var(--line);margin:6px 0 3px;overflow:hidden}.szk i{display:block;height:100%;background:var(--ac);border-radius:2px}
+.szl .btn.pillb{padding:8px 14px}.szcena{background:rgba(7,153,165,.16);color:var(--ac);font-weight:700}
+.szh{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+.szh button{padding:9px 0;border-radius:12px;border:1px solid rgba(7,153,165,.5);background:rgba(7,153,165,.1);color:var(--tx);font:inherit;font-weight:650;font-variant-numeric:tabular-nums}
+.szh button.x{border-color:transparent;background:rgba(120,120,128,.1);color:var(--mu);text-decoration:line-through;opacity:.55}
+.szp{text-align:center;margin:30px 0}.szsh{text-align:center;padding:0 16px 8px}.szsh h2{margin:0 0 4px}.szsh .rw{justify-content:space-between}
+.szdal{display:block;margin-top:10px;text-align:left}.szdal:disabled{color:var(--mu)}
