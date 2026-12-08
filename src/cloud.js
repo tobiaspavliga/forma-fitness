@@ -34,7 +34,7 @@ PL.App?.addListener("pause",()=>{if(CL.t)clPosli()});
 function clNacisto(u){prazdnaHistoria();prazdneTreningy();
  for(const m in DB.fm)DB.fm[m]=[];for(const k in DB.kam)if(k!=u.id&&k!=ST.sid)delete DB.kam[k]; // kamaráti a chaty iného účtu
  DB.tren=[];DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.freq.fill(0);
- DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});DB.demo=false;DB.od=ISO;delete DB.mgym; // účet M GYM (src/mgym.js) patrí len svojmu účtu
+ DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});DB.demo=false;DB.od=ISO;delete DB.mgym;delete DB.ufit; // účet fitka (src/mgym.js) patrí len svojmu účtu
  const m=u.user_metadata||{};if(m.age&&m.w)obProfil(m,u.email)}
 
 /* po prihlásení (aj pri každom otvorení appky): porovnať telefón s databázou */

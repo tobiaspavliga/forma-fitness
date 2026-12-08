@@ -55,12 +55,18 @@ Bezplatný Render po každom reštarte (aj po uspaní pri nečinnosti) zmaže sv
 3. Render → služba `forma-fitness` → **Environment** → **Add Environment Variable**: `SUPABASE_SERVICE_KEY` = skopírovaný kľúč → **Save, rebuild and deploy**.
 4. Kontrola: otvor `https://forma-fitness-kqlx.onrender.com/api/health` – musí tam byť `"trvale":true`. V Supabase → **Table Editor → server_data** pribudnú riadky `social:u:…`.
 
-## 7. Ukážkový účet M GYM (permanentka v M GYM Fitness Madaras)
+## 7. Ukážkové účty fitiek (M GYM, TATRA GYM Poprad, Century Gym SNV)
 Skutočný účet, ktorý sa po prihlásení otvorí s permanentkou M GYM, splitom Upper / Lower / Rest, 8 týždňami tréningov, jedlami s kofeínom, suplementami a nastaveniami. Fitko, oznamy (Otvorenie gymu…) a Gym sociál s členmi a príspevkami M GYM bežia pre tento účet priamo v telefóne (`src/mgym.js`, `src/ukazka-api.js`).
 1. E-mail pre účet si vytvor sám (napr. nový Gmail) – appka ho nepotrebuje overovať.
 2. Supabase → **Authentication → Users → Add user → Create new user**: e-mail, heslo, zaškrtni **Auto Confirm User** → **Create user**.
 3. Otvor appku s `?mgym` na konci adresy, napr. `https://tobiaspavliga.github.io/forma-fitness/?mgym` (ak si v nej prihlásený iným účtom, najprv sa odhlás).
 4. Na obrazovke Prihlásenie zadaj e-mail a heslo účtu M GYM → údaje sa uložia do databázy a po prihlásení na inom telefóne (aj v Android appke) sa načítajú samé.
+5. Rovnako pre ďalšie fitká – každé má **vlastného** používateľa (vlastný e-mail, kroky 1–2) a vlastnú adresu:
+   - TATRA GYM Poprad: `https://tobiaspavliga.github.io/forma-fitness/?tatragym`
+   - Century Gym Spišská Nová Ves: `https://tobiaspavliga.github.io/forma-fitness/?century`
+   Pred otvorením ďalšieho účtu sa v appke odhlás (Nastavenia → Účet).
+
+Ukážky bez prihlásenia (na predvádzanie vo fitku): `ukazka.html` (M GYM), `ukazka-tatragym.html`, `ukazka-century.html`.
 
 ## Ako to funguje v appke
 - Nastavenia → **Účet**: registrácia (meno, e-mail, heslo aspoň 8 znakov s písmenami aj číslicami), potvrdenie e-mailom, prihlásenie, zabudnuté heslo (odkaz v e-maile → nové heslo).
