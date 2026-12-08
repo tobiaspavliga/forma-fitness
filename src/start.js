@@ -59,59 +59,88 @@ const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 
    aby sa po Späť nič nestratilo. Pri Google/Facebooku účet vznikne už v 1. kroku → obPoOAuth otvorí krok 2 (p="oauth"). */
 let REG={};
 const REGP={ob_e:"em",ob_n:"n",ob_p:"pr",ob_u:"u",ob_a:"a",ob_h:"h",ob_w:"w",ob_cv:"cv",ob_kc:"kv"}; // políčko → kľúč v REG
-root.addEventListener("input",e=>{const k=REGP[e.target.id];if(!k)return;REG[k]=e.target.value;if(k=="cv"||k=="kv")regPrepocet()});
+root.addEventListener("input",e=>{if(e.target.id=="ob_h1")e.target.closest(".regc")?.classList.toggle("pis",!!e.target.value); // sila hesla len keď píše
+ const k=REGP[e.target.id];if(k)REG[k]=e.target.value});
 const regNad=(k,h)=>`<div class="regp" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${k}" aria-label="Krok ${k} z 3">${[1,2,3].map(i=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><h2 class="regh">${h}</h2>`;
-const regVypln=()=>{for(const id in REGP){const e=$("#"+id);if(e&&REG[REGP[id]]!=null&&!e.value)e.value=REG[REGP[id]]}};
+const regVypln=()=>{for(const id in REGP){const e=$("#"+id);if(e&&REG[REGP[id]]!=null&&!e.value)e.value=REG[REGP[id]]}regUkaz()};
+
+/* KOLIESKO ako v iOS (UIPickerView): stĺpce so scroll-snap, stred = pásik, položky sa zakrivujú (rotateX).
+   koliesko(nadpis, [{L: hodnoty, v: index, u: jednotka}], hotovo(indexy)) – vloží sa do .phone, Hotovo zapíše hodnotu. */
+function koliesko(nadpis,stlpce,hotovo){const ph=document.querySelector(".phone");if(!ph)return;const H=36;
+ const el=document.createElement("div");el.className="kol";
+ el.innerHTML=`<div class="kolb"></div><div class="kols" role="dialog" aria-label="${nadpis}"><div class="kolh"><b>${nadpis}</b><button type="button" class="kolok">Hotovo</button></div>
+  <div class="kolw"><div class="kolpas"></div>${stlpce.map(c=>`<div class="kolc${c.uz?" uz":""}" tabindex="0">${c.L.map(x=>`<div>${x}</div>`).join("")}</div>${c.u?`<span class="kolu">${c.u}</span>`:""}`).join("")}</div></div>`;
+ ph.appendChild(el);const C=[...el.querySelectorAll(".kolc")],ix=c=>Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollTop/H)));
+ const kresli=c=>{const t=c.scrollTop/H,i=Math.round(t);for(let j=Math.max(0,i-5);j<=Math.min(c.children.length-1,i+5);j++){const d=j-t,x=c.children[j];
+  x.style.transform=`rotateX(${-d*20}deg) scale(${1-Math.min(Math.abs(d),3)*.04})`;x.style.opacity=Math.max(.15,1-Math.abs(d)*.3);x.classList.toggle("on",j==i)}};
+ C.forEach((c,i)=>{c.scrollTop=stlpce[i].v*H;kresli(c);let p=ix(c),r=0;
+  c.addEventListener("scroll",()=>{if(!r)r=requestAnimationFrame(()=>{r=0;kresli(c);const n=ix(c);if(n!=p){p=n;try{PL.Haptics?.selectionChanged?.()}catch(e){}}})});
+  c.addEventListener("click",e=>{const d=e.target.closest(".kolc>div");if(d)c.scrollTo({top:[...c.children].indexOf(d)*H,behavior:"smooth"})});
+  c.addEventListener("keydown",e=>{const k={ArrowUp:-1,ArrowDown:1}[e.key];if(k){e.preventDefault();c.scrollTo({top:(ix(c)+k)*H,behavior:"smooth"})}})});
+ const zavri=()=>{el.classList.add("pr");setTimeout(()=>el.remove(),250)};
+ el.querySelector(".kolb").onclick=zavri;el.querySelector(".kolok").onclick=()=>{hotovo(C.map(ix));zavri()};setTimeout(()=>C[0].focus({preventScroll:true}),50)}
+const rozsah=(a,b,k=1)=>Array.from({length:Math.round((b-a)/k)+1},(_,i)=>a+i*k);
+const kcalOd=()=>vypocet({w:+REG.w,h:+REG.h,a:+REG.a,z:REG.sex==1,c:REG.c??1,t:REG.t??1,tm:REG.tm??1}).kcal;
+// hodnoty vyberané kolieskom: id skrytého políčka, jednotka, rozsah, desatinné miesto, predvolená hodnota
+const KOL={a:{n:"Vek",id:"ob_a",u:"rokov",L:rozsah(10,100),d:()=>25},
+ h:{n:"Výška",id:"ob_h",u:"cm",L:rozsah(120,230),d:()=>REG.sex==1?165:178},
+ w:{n:"Váha",id:"ob_w",u:"kg",L:rozsah(30,250),des:1,d:()=>REG.sex==1?62:78},
+ cv:{n:"Cieľová váha",id:"ob_cv",u:"kg",L:rozsah(30,250),des:1,d:()=>Math.round(+REG.w+(REG.c==0?-5:3))},
+ kv:{n:"Denné kalórie",id:"ob_kc",u:"kcal",L:rozsah(1000,6000,50),d:kcalOd}};
+// riadok s hodnotou: názov vľavo, hodnota vpravo (ťuk = koliesko), hodnota v skrytom políčku (číta ju ACT.reg2 / registr)
+const obK=(k,rid="")=>`<button type="button" class="obr obk"${rid?` id="${rid}"`:""} data-a="regKol" data-i="${k}"><span>${KOL[k].n}</span><b id="${KOL[k].id}_v"></b><input type="hidden" id="${KOL[k].id}"></button>`;
+const regTxt=(k,x)=>{const K=KOL[k];return K.des?kgT(x):k=="kv"?x.toLocaleString("sk-SK"):String(x)};
+function regUkaz(){for(const k in KOL){const K=KOL[k],b=$("#"+K.id+"_v");if(!b)continue;const x=parseFloat(REG[k]);
+ $("#"+K.id).value=x||"";b.textContent=x?regTxt(k,x)+" "+K.u:"Vybrať";b.classList.toggle("mu",!x)}}
+
 const regDalej=v=>{S[tab].push({v,p:S[tab].at(-1).p,bt:"Späť"});render("push")};
 // prepínač (segment) v registrácii: data-i="kľúč:hodnota" → REG[kľúč]
 const regSeg=(k,L)=>`<span class="obf obsx">${L.map((n,i)=>`<button type="button" data-a="regSet" data-i="${k}:${i}">${n}</button>`).join("")}</span>`;
 
 /* krok 1 – účet */
 VIEWS.registr=()=>({t:"Registrácia",after:()=>{regVypln();if(REG.h1&&!$("#ob_h1").value){$("#ob_h1").value=$("#ob_h2").value=REG.h1;$("#ob_h1").dispatchEvent(new Event("input",{bubbles:true}))}},
- h:`${regNad(1,"Vytvor si účet")}
- <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
-  ${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
-  ${obPole("ob_h1","password","Vytvor si heslo","new-password")}
-  <div class="silah" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="ob_hs" class="mu sm" style="margin-top:4px"></div>
-  <ul class="hreq">${HESLO.map((h,i)=>`<li id="ob_r${i}">${h[0]}</li>`).join("")}</ul>
-  ${obPole("ob_h2","password","Zopakuj heslo","new-password",'data-enter="reg1"')}<div id="ob_hz" class="sm" style="margin-top:6px;min-height:18px"></div>
-  <button class="btn big" style="width:100%;margin-top:6px" data-a="reg1">Pokračovať</button></div>
- <p style="text-align:center;margin:16px 0 4px">Už máš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="back">Prihlás sa</button></p>`});
+ h:`<div class="regw">${regNad(1,"Vytvor si účet")}
+ <div class="card regc">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
+  <div class="rgl">${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
+  ${obPole("ob_h1","password","Heslo","new-password")}
+  ${obPole("ob_h2","password","Zopakuj heslo","new-password",'data-enter="reg1"')}</div>
+  <div class="silah" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="ob_hs" class="mu sm"></div>
+  <ul class="hreq">${HESLO.map((h,i)=>`<li id="ob_r${i}">${h[0]}</li>`).join("")}</ul><div id="ob_hz" class="sm"></div>
+  <button class="btn big" style="width:100%;margin-top:14px" data-a="reg1">Pokračovať</button></div>
+ <p class="regdn">Už máš účet? <button class="lnk2" data-a="back">Prihlás sa</button></p></div>`});
 
-/* krok 2 – osobné údaje (po Google/Facebooku predvyplnené meno) */
+/* krok 2 – osobné údaje (po Google/Facebooku predvyplnené meno); vek, výška a váha kolieskom */
 VIEWS.reg2=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{};
  return{t:"Registrácia",after:()=>{regVypln();if(REG.sex!=null)ACT.obSex(REG.sex);if(!O||$("#ob_n").value)return;
   const c=(md.full_name||md.name||"").trim().split(/\s+/);$("#ob_n").value=REG.n=md.given_name||c[0]||"";$("#ob_p").value=REG.pr=md.family_name||c.slice(1).join(" ")},
- h:`${regNad(2,"Osobné údaje")}<div class="grp obg">
-  ${obR("Meno",obF("ob_n",'maxlength="30" autocomplete="given-name"'))}
-  ${obR("Priezvisko",obF("ob_p",'maxlength="30" autocomplete="family-name"'))}
-  ${obR("Prezývka",obF("ob_u",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"',"","@"))}</div>
+ h:`<div class="regw">${regNad(2,"Osobné údaje")}<div class="grp obg">
+  ${obR("Meno",obF("ob_n",'maxlength="30" autocomplete="given-name" placeholder="Zadať"'))}
+  ${obR("Priezvisko",obF("ob_p",'maxlength="30" autocomplete="family-name" placeholder="Zadať"'))}
+  ${obR("Prezývka",obF("ob_u",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="@prezývka"'))}</div>
  <div id="ob_uh" class="prezh"></div>
  <div class="grp obg">
   <div class="obr"><span>Pohlavie</span><span class="obf obsx"><button type="button" data-a="obSex" data-i="0">Muž</button><button type="button" data-a="obSex" data-i="1">Žena</button><input type="hidden" id="ob_s"></span></div>
-  ${obR("Vek",obF("ob_a",OBC,"rokov"))}
-  ${obR("Výška",obF("ob_h",OBC,"cm"))}
-  ${obR("Váha",obF("ob_w",OBC.replace("numeric","decimal")+' step=".1"',"kg"))}</div>
- <button class="btn big" style="width:100%;margin-top:4px" data-a="reg2">Pokračovať</button>
- ${O?`<p style="text-align:center;margin:16px 0 4px"><button class="lnk2" style="color:var(--ac);font-weight:700" data-a="obZrus">Prihlásiť sa iným účtom</button></p>`:""}`}};
+  ${obK("a")}${obK("h")}${obK("w")}</div>
+ <button class="btn big" style="width:100%;margin-top:6px" data-a="reg2">Pokračovať</button>
+ ${O?`<p class="regdn"><button class="lnk2" data-a="obZrus">Prihlásiť sa iným účtom</button></p>`:""}</div>`}};
 
 /* krok 3 – cieľ a denné kalórie (počítajú sa hneď pri každej zmene – regPrepocet) */
-VIEWS.reg3=p=>({t:"Registrácia",after:()=>{regVypln();regPrepocet()},h:`${regNad(3,"Tvoj cieľ")}
- <div class="rgo">${[["↘","Schudnúť"],["→","Udržať váhu"],["↗","Nabrať"]].map(([z,n],i)=>`<button type="button" data-a="regSet" data-i="c:${i}"><b>${z}</b>${n}</button>`).join("")}</div>
+VIEWS.reg3=p=>({t:"Registrácia",after:()=>{regVypln();regPrepocet()},h:`<div class="regw">${regNad(3,"Tvoj cieľ")}
+ <div class="rgo">${[["↘","Schudnúť"],["→","Udržať"],["↗","Nabrať"]].map(([z,n],i)=>`<button type="button" data-a="regSet" data-i="c:${i}"><b>${z}</b>${n}</button>`).join("")}</div>
  <div class="grp obg rgw">
-  <label class="obr" id="rg_cv"><span>Cieľová váha</span>${obF("ob_cv",OBC.replace("numeric","decimal")+' step=".1"',"kg")}</label>
+  ${obK("cv","rg_cv")}
   <div class="obr" id="rg_tm"><span>Tempo</span>${regSeg("tm",["Pomaly","Stredne","Rýchlo"])}</div>
   <div class="obr"><span>Tréning</span>${regSeg("t",["1–2×","3–4×","5×+"])}</div></div>
  <div class="grp obg rgw rgk">
   <div class="rgmod">${regSeg("km",["Vypočítať za mňa","Zadám sám"])}</div>
-  <label class="obr" id="rg_kv"><span>Denne</span>${obF("ob_kc",OBC,"kcal")}</label>
+  ${obK("kv","rg_kv")}
   <div id="rg_out" class="rgout" aria-live="polite"></div></div>
- <button class="btn big" style="width:100%;margin-top:4px" data-a="registr">${p=="oauth"?"Dokončiť registráciu":"Vytvoriť účet"}</button>`});
+ <button class="btn big" style="width:100%;margin-top:6px" data-a="registr">${p=="oauth"?"Dokončiť registráciu":"Vytvoriť účet"}</button></div>`});
 
 // tempo v kg za týždeň: schudnúť 0,25 / 0,5 / 0,75 (bezpečne do ~1 % váhy), nabrať 0,1 / 0,25 / 0,5 (svaly rastú pomaly)
 const TEMPO=[[.25,.5,.75],[0,0,0],[.1,.25,.5]];
 const kgT=x=>String(Math.round(x*100)/100).replace(".",",");
-function regPrepocet(){if(!$("#rg_out"))return;const c=REG.c,km=REG.km??0,tm=REG.tm??1,w=+REG.w;
+function regPrepocet(){if(!$("#rg_out"))return;regUkaz();const c=REG.c,km=REG.km??0,tm=REG.tm??1,w=+REG.w;
  document.querySelectorAll('[data-a="regSet"]').forEach(b=>{const [k,v]=b.dataset.i.split(":");b.classList.toggle("on",(REG[k]??({c:-1,km:0}[k]??1))==+v)});
  $("#rg_cv").hidden=$("#rg_tm").hidden=!(c==0||c==2);$("#rg_kv").hidden=km!=1;
  const o={w,h:+REG.h,a:+REG.a,z:REG.sex==1,c:c??1,t:REG.t??1,tm},rec=vypocet(o).kcal,kv=km==1&&+REG.kv>=1000&&+REG.kv<=6000?+REG.kv:0,g=vypocet({...o,kv});
@@ -160,13 +189,18 @@ Object.assign(ACT,{
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
   const k=await prezKontrola("ob_u");if(k&&!k.volna)return toast("Táto prezývka je obsadená – vyber si inú"); // bez internetu k = null
   if(!val("ob_s"))return toast("Vyber pohlavie");
-  if(!(a>=10&&a<=100))return toast("Zadaj vek (10 – 100 rokov)");
-  if(!(h>=120&&h<=230))return toast("Zadaj výšku v cm (120 – 230)");if(!(w>=30&&w<=250))return toast("Zadaj váhu v kg (30 – 250)");
+  if(!(a>=10&&a<=100))return toast("Vyber vek");
+  if(!(h>=120&&h<=230))return toast("Vyber výšku");if(!(w>=30&&w<=250))return toast("Vyber váhu");
   Object.assign(REG,{n,pr,u,a,h,w,sex:+val("ob_s")});if(S[tab].at(-1).p=="oauth")REG.oauth=1;regDalej("reg3")},
+ // koliesko pre vek, výšku, váhu, cieľovú váhu a kalórie (KOL)
+ regKol:k=>{const K=KOL[k];if(!K)return;let x=parseFloat(REG[k])||K.d();x=Math.min(K.L.at(-1),Math.max(K.L[0],x));
+  const cel=K.des?Math.floor(x+1e-9):x,i0=Math.max(0,K.L.findIndex(v=>v>=cel));
+  const St=[{L:K.L,v:i0,u:K.des?"":K.u}];if(K.des)St.push({L:rozsah(0,9).map(d=>","+d),v:Math.round((x-cel)*10)%10,u:K.u,uz:1});
+  koliesko(K.n,St,([a,b])=>{REG[k]=String(K.L[a]+(K.des?b/10:0));if(k=="w")delete REG.cv;regUkaz();regPrepocet()})},
  // krok 3: prepínače cieľa, tempa, tréningov a režimu kalórií
  regSet:x=>{const [k,v]=x.split(":");REG[k]=+v;
-  if(k=="c"&&v!="1"&&!REG.cv){REG.cv=String(Math.round(+REG.w+(v=="0"?-5:3)));$("#ob_cv").value=REG.cv}
-  if(k=="km"&&v=="1"&&!REG.kv){REG.kv=String(vypocet({w:+REG.w,h:+REG.h,a:+REG.a,z:REG.sex==1,c:REG.c??1,t:REG.t??1,tm:REG.tm??1}).kcal);$("#ob_kc").value=REG.kv}
+  if(k=="c"&&v!="1"&&!REG.cv){REG.cv=String(Math.round(+REG.w+(v=="0"?-5:3)))}
+  if(k=="km"&&v=="1"&&!REG.kv){REG.kv=String(kcalOd())}
   regPrepocet()},
  // krok 3 → vytvorenie účtu (e-mail) alebo doplnenie údajov k účtu z Google/Facebooku
  registr:async()=>{const R=REG,{n,pr,u,a,h,w}=R,z=R.sex==1,c=R.c,cv=parseFloat(String(R.cv||"").replace(",","."));
