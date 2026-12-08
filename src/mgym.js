@@ -99,7 +99,7 @@ VIEWS.vitaj=(...a)=>{const v=mgVitaj(...a);if(mgId()&&!ST.prihl)v.h=v.h.replace(
 VIEWS.mgymInfo=()=>({t:"Účet "+UK.kratko,h:`<div class="card"><b style="font-size:18px">${esc(UK.fitko.n)}</b>
   <div class="mu sm" style="margin-top:4px;line-height:1.5">${esc(UK.fitko.adresa)}<br>${esc(UK.fitko.hod)}</div></div>
  <div class="card warn"><b>Ukážkový účet (neoficiálny)</b><p class="sm" style="margin:6px 0 0;line-height:1.5">Prihlásenie a údaje účtu (tréningy, jedlá, váha, permanentka, nastavenia) sú skutočné – uložené v databáze NEXUS. Fitko, obsadenosť, oznamy, služby a Gym sociál ${esc(UK.kratko)} sú ukážka priamo v tomto telefóne: členovia, príspevky a správy sú vymyslené, nákup permanentky nič nezaplatí. Appka každý deň zapíše vzorové jedlá a doplní vynechané tréningy podľa rutiny Upper / Lower / Rest.</p></div>
- <div class="lab">Cenník ${esc(UK.kratko)}</div><div class="grp">${UK.cennik.map(c=>`<div class="rw"><span>${esc(c[0])}</span><b>${String(c[1]).replace(".",",")} €</b></div>`).join("")}</div>
+ <div class="lab">Cenník ${esc(UK.kratko)}</div><div class="grp">${UK.cennik.map(c=>`<div class="rw"><span>${esc(c[0])}</span><b style="white-space:nowrap">${String(c[1]).replace(".",",")} €</b></div>`).join("")}</div>
  <p class="mu sm">${esc(UK.cennikPozn)}</p>${UK.zdroje()}`});
 const mgProf=VIEWS.prof;
 VIEWS.prof=(...a)=>{const v=mgProf(...a);if(mgId())v.h=`<button class="card" data-a="go" data-v="mgymInfo" style="display:flex;width:100%;text-align:left;align-items:center;gap:12px;border:1px solid var(--ac)"><span style="font-size:26px">🏋️</span><span style="flex:1"><b>Účet ${esc(UK.kratko)}</b><div class="mu sm">Permanentka v ${esc(UK.fitko.n)} · čo je ukážka</div></span><span class="mu">›</span></button>`+v.h;return v};

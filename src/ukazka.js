@@ -37,9 +37,9 @@
 /* ---------- Nastavenia → O ukážke ---------- */
 const ukPlatnost = d => d == 1 ? "1 deň" : d == 30 ? "30 dní" : d == 365 ? "platí 12 mesiacov" : `platí ${d} dní`;
 VIEWS.ukazka = () => ({ t: "O ukážke", h: `<div class="card"><b style="font-size:18px">${esc(UK.fitko.n)}</b>
-   <div class="mu sm" style="margin-top:4px;line-height:1.5">${esc(UK.fitko.adresa)}<br>${[UK.fitko.m2 ? `viac než ${UK.fitko.m2} m²` : "", UK.fitko.stroje ? "stroje " + esc(UK.fitko.stroje) : ""].filter(Boolean).join(" · ")}${UK.fitko.m2 || UK.fitko.stroje ? "<br>" : ""}${esc(UK.fitko.hod)}</div></div>
+   <div class="mu sm" style="margin-top:4px;line-height:1.5">${esc(UK.fitko.adresa)}<br>${[UK.fitko.m2 ? `viac než ${UK.fitko.m2} m²` : "", UK.fitko.stroje ? "stroje " + esc(UK.fitko.stroje) : "", UK.fitko.zony ? esc(UK.fitko.zony) : ""].filter(Boolean).join(" · ")}${UK.fitko.m2 || UK.fitko.stroje || UK.fitko.zony ? "<br>" : ""}${esc(UK.fitko.hod)}</div></div>
   <div class="card warn"><b>Toto je ukážka</b><p class="sm" style="margin:6px 0 0;line-height:1.5">Neoficiálna ukážka appky NEXUS – ako by vyzerala v tomto fitku. Členovia, príspevky, správy, obsadenosť, služby a história tréningov sú vymyslené. Nákup permanentky ani vstup cez turniket nič skutočne nezaplatí ani neotvorí. Údaje sú len v tomto prehliadači.</p></div>
-  <div class="lab">Cenník v ukážke</div><div class="grp">${UK.cennik.map(c => `<div class="rw"><span>${esc(c[0])} <span class="mu sm">· ${ukPlatnost(c[2])}</span></span><b>${String(c[1]).replace(".", ",")} €</b></div>`).join("")}</div><p class="mu sm">${esc(UK.cennikPozn)}</p>
+  <div class="lab">Cenník v ukážke</div><div class="grp">${UK.cennik.map(c => `<div class="rw"><span>${esc(c[0])} <span class="mu sm">· ${ukPlatnost(c[2])}</span></span><b style="white-space:nowrap">${String(c[1]).replace(".", ",")} €</b></div>`).join("")}</div><p class="mu sm">${esc(UK.cennikPozn)}</p>
   ${UK.zdroje()}
   <button class="btn g" style="width:100%;margin-top:8px" data-a="ukReset">Začať ukážku odznova</button>` });
 ACT.ukReset = () => { if (!confirm("Vymazať zmeny v ukážke a začať odznova?")) return; saveStop=true;localStorage.removeItem(NEXUS_KLUC); localStorage.removeItem(UKS); localStorage.removeItem(UKSL); location.reload() };

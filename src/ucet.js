@@ -3,7 +3,8 @@
    • e-mail + heslo: registrácia (potvrdzovací e-mail), prihlásenie, zabudnuté heslo (e-mail s odkazom)
    • Google a Facebook (OAuth – Supabase presmeruje na prihlásenie a späť do appky)
    • zmena mena, hesla a profilovky (Supabase Storage, priečinok avatars/<id používateľa>/)
-   • odhlásenie a zmazanie účtu (databázová funkcia zmaz_ucet – supabase/nastavenie.sql)
+   • odhlásenie a zmazanie účtu: obrazovka s upozornením (VIEWS.zmaz) → profilovka, databázová funkcia zmaz_ucet
+   (supabase/nastavenie.sql – zmaže prihlásenie aj riadok s údajmi), Gym sociál (op „zmaz“) a všetko v telefóne
    Heslá appka nikdy neukladá – overuje ich Supabase, v telefóne ostane len prihlasovací token.
    Načítava sa po settings.js – nahrádza jeho simuláciu (VIEWS.account, ACT.login, logout…).
    ============================================================ */
@@ -45,11 +46,11 @@ const pole=(id,typ,ph,ac,extra="")=>`<input id="${id}" type="${typ}" value="${es
 const auMsg=()=>`${AU.err?`<div class="card warn sm" role="alert" style="margin:10px 0 0">${esc(AU.err)}</div>`:""}${AU.msg?`<div class="card sm" role="status" style="margin:10px 0 0;border-color:var(--ac)">${esc(AU.msg)}</div>`:""}`;
 
 Object.assign(VIEWS,{
- account:()=>{const A=ST.auth;
+ account:()=>{const A=ST.auth;AU.zmazOk=false; // späť z upozornenia → zaškrtnutie sa zruší
   // účet uložený len v tomto telefóne (registrácia pri prvom spustení, kým nie je nastavený Supabase)
   if(!SB&&DB.ucet&&ST.prihl)return{t:"Účet",h:`<div class="card"><div class="rw" style="padding:6px 0"><span>E-mail</span><span class="mu">${esc(DB.ucet.email)}</span></div><div class="rw" style="padding:6px 0"><span>Prezývka</span><span class="mu">@${esc(DB.me.user)}</span></div><div class="rw" style="padding:6px 0"><span>Účet od</span><span class="mu">${dmy(DB.ucet.od)}</span></div></div>
    <p class="mu sm snote">Účet je zatiaľ uložený len v tomto telefóne (heslo nie je uložené, len jeho zašifrovaný odtlačok). Po prepojení so serverom sa prihlásiš aj z iného telefónu.</p>
-   <button class="card sbig dng" data-a="obOut">Odhlásiť sa</button>`};
+   <button class="card sbig dng" data-a="obOut">Odhlásiť sa</button><button class="rw dng" data-a="go" data-v="zmaz" style="margin-top:8px"><b>Zmazať účet</b></button>`};
   if(!SB)return{t:"Účet",h:`<div class="card"><b>Prihlásenie ešte nie je nastavené</b><p class="mu sm" style="margin:6px 0 0">Doplň adresu a verejný kľúč projektu Supabase do <b>src/config.js</b> a spusti <b>supabase/nastavenie.sql</b> (návod je v súbore). Potom sa tu dá registrovať e-mailom aj cez Google a Facebook.</p></div>`};
   if(!A){const reg=AU.tab=="reg",forgot=AU.tab=="forgot";
    return{t:"Účet",h:`<div class="card" style="text-align:center;padding:24px 18px"><div style="font-size:40px">💪</div><h2 style="margin:8px 0 6px">${reg?"Vytvor si účet":forgot?"Zabudnuté heslo":"Prihlás sa do NEXUS"}</h2>
@@ -69,8 +70,17 @@ Object.assign(VIEWS,{
    <div class="row" style="gap:8px;margin-top:12px"><input id="aname" value="${esc(DB.me.name)}" placeholder="Meno" autocomplete="name" maxlength="40"><button class="btn" data-a="aname">Uložiť</button></div>${auMsg()}</div>
    ${sec("Prihlásenie",`<div class="rw"><span>E-mail</span><span class="mu">${esc(A.email)}</span></div><div class="rw"><span>Prihlásený cez</span><span class="pill ok">${PROV[A.p]||A.p}</span></div><div class="rw"><span>Účet od</span><span class="mu">${dmy(A.since)}</span></div>
     ${row("go","pwd","",pw?"Zmeniť heslo":"Nastaviť heslo",pw?"":"Potom sa prihlásiš aj e-mailom a heslom")}`)}
-   ${sec("Údaje",`${row("reset","","","Obnoviť ukážkové dáta","Vymaže zmeny uložené v telefóne")}<button class="rw dng" data-a="delacc"><b>${ST.del?"Naozaj zmazať účet? Ťukni znova":"Zmazať účet"}</b></button>`,"Zmazanie účtu natrvalo odstráni prihlásenie aj profilovú fotku. Nedá sa vrátiť späť.")}
+   ${sec("Údaje",`${row("reset","","","Obnoviť ukážkové dáta","Vymaže zmeny uložené v telefóne")}<button class="rw dng" data-a="go" data-v="zmaz"><b>Zmazať účet</b></button>`,"Zmazanie účtu natrvalo odstráni účet a všetky tvoje údaje. Pred zmazaním ťa ešte upozorníme.")}
    <button class="card sbig dng" data-a="logout">Odhlásiť sa</button>`}},
+ /* zmazanie účtu: čo všetko zmizne + potvrdenie zaškrtnutím (tlačidlo je dovtedy vypnuté) */
+ zmaz:()=>({t:"Zmazať účet",h:`<div class="card warn"><b style="font-size:17px">⚠️ Zmazanie účtu je natrvalo</b>
+  <p class="sm" style="margin:8px 0 0;line-height:1.5">Účet ${esc(ST.auth?.email||DB.ucet?.email||"@"+DB.me.user)} sa zmaže a <b>nedá sa obnoviť</b>. Zmaže sa:</p>
+  <ul class="sm" style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>prihlásenie (e-mail, heslo, Google / Facebook)</li><li>tréningy, splity, rekordy a história</li><li>strava, voda, váha, suplementy a ciele</li>
+  <li>profilová fotka a nastavenia</li><li>profil, príspevky, komentáre, lajky a správy v Gym sociáli</li><li>všetko uložené v tomto telefóne</li></ul>
+  <p class="sm" style="margin:8px 0 0;line-height:1.5">Platnú permanentku po zmazaní v appke neuvidíš – peniaze sa automaticky nevracajú, o permanentke sa dohodni s fitkom.</p></div>
+  <label class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" id="zmazok" data-a="zmazOk" ${AU.zmazOk?"checked":""} style="width:22px;height:22px;flex:none"><span class="sm">Rozumiem, že účet a všetky údaje sa zmažú natrvalo.</span></label>
+  <button class="card sbig dng" data-a="zmazUcet" ${AU.zmazOk&&!AU.busy?"":"disabled"} style="${AU.zmazOk?"":"opacity:.45"}">${AU.busy?"Mažem…":"Natrvalo zmazať účet"}</button>${auMsg()}
+  <p class="mu sm snote">Ak si to rozmyslíš, jednoducho sa vráť späť – nič sa nezmaže.</p>`}),
  /* zmena hesla (aj po odkaze „zabudnuté heslo“ z e-mailu) */
  pwd:p=>({t:p=="reset"?"Nové heslo":"Heslo",h:`<div class="card">${p=="reset"?'<p class="sm" style="margin:0 0 4px">Zadaj nové heslo k účtu.</p>':""}${pole("np1","password","Nové heslo (aspoň 8 znakov)","new-password")}${pole("np2","password","Nové heslo znova","new-password",'data-enter="pwset"')}
   <button class="btn big" style="width:100%;margin-top:12px" data-a="pwset" ${AU.busy?"disabled":""}>${AU.busy?"Chvíľu…":"Uložiť heslo"}</button>${auMsg()}</div>
@@ -115,12 +125,31 @@ Object.assign(ACT,{
     const pub=SB.storage.from("avatars").getPublicUrl(path).data.publicUrl;
     chk(await SB.auth.updateUser({data:{avatar_url:pub}}));DB.me.img=pub;return"Profilová fotka zmenená."}),"image/jpeg",.85)};img.src=url};i.click()},
  logout:()=>ACT.obOut(), // odhlásenie zo Supabase aj z appky → obrazovka Prihlásenie (start.js)
- /* zmazanie účtu: 2× ťuknúť + potvrdiť; najprv fotky, potom databázová funkcia zmaz_ucet() zmaže používateľa */
- delacc:()=>{if(!ST.del){ST.del=true;return render()}ST.del=false;
-  if(!confirm("Natrvalo zmazať účet "+(ST.auth?.email||"")+"? Toto sa nedá vrátiť späť."))return render();
-  auRun(async()=>{const id=AU.user.id,f=chk(await SB.storage.from("avatars").list(id));
-   if(f.length)chk(await SB.storage.from("avatars").remove(f.map(o=>`${id}/${o.name}`)));
-   chk(await SB.rpc("zmaz_ucet"));await SB.auth.signOut();DB.me.img="";S.prof.length=1;toast("Účet bol zmazaný")})}
+ zmazOk:()=>{AU.zmazOk=!!$("#zmazok")?.checked;render()},
+ /* zmazanie účtu (po upozornení VIEWS.zmaz a poslednom potvrdení): profilovka → zmaz_ucet() v databáze → Gym sociál → telefón */
+ zmazUcet:()=>{if(!AU.zmazOk)return;
+  if(!confirm("Posledné potvrdenie: natrvalo zmazať účet a všetky údaje? Toto sa nedá vrátiť späť."))return;
+  auRun(async()=>{const id=myId();
+   // 1) Gym sociál – kým platí prihlásenie (server overí, že som to ja); bez siete ani pri chybe servera sa účet nezmaže
+   const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json",...await socHl()},body:JSON.stringify({op:"zmaz",me:id,kl:AU.user?undefined:ST.skl})}).catch(()=>null);
+   if(!r||!r.ok&&r.status!=404)throw new Error("Gym sociál sa nepodarilo zmazať – skontroluj internet a skús znova. Účet ostal nezmenený.");
+   // 2) profilovky a 3) účet v Supabase (prihlásenie aj riadok s údajmi – pouzivatelia, on delete cascade)
+   if(SB&&AU.user){const f=chk(await SB.storage.from("avatars").list(id));
+    if(f.length)chk(await SB.storage.from("avatars").remove(f.map(o=>`${id}/${o.name}`)));
+    chk(await SB.rpc("zmaz_ucet"))}
+   if(SB&&AU.user)await SB.auth.signOut({scope:"local"}).catch(()=>{});
+   zmazTelefon()})}
+});
+
+/* po zmazaní účtu: z telefónu zmizne všetko z NEXUS (údaje, synchronizácia, rozbehnuté prihlásenie) a appka začne odznova */
+function zmazTelefon(){if(typeof CL=="object")clearTimeout(CL.t); // cloud.js: neposlať už nič do databázy
+ for(const S0 of [localStorage,sessionStorage])for(let i=S0.length;i--;){const k=S0.key(i);if(/^(nexus|forma).|^sb-/.test(k))S0.removeItem(k)}
+ sessionStorage.setItem("nexus.zmazany","1");
+ Storage.prototype.setItem=function(){}; // pri odchode zo stránky sa už nič neuloží späť (po načítaní platí znova)
+ location.replace(location.pathname)}
+if(sessionStorage.getItem("nexus.zmazany")){sessionStorage.removeItem("nexus.zmazany");setTimeout(()=>toast("Účet a všetky údaje boli zmazané"),700)}
+
+Object.assign(ACT,{
 });
 
 /* rozpísané políčka si pamätáme v pamäti (heslá sa nikam neukladajú) */

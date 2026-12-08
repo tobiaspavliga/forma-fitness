@@ -61,7 +61,7 @@ Skutočný účet, ktorý sa po prihlásení otvorí s permanentkou M GYM, split
 2. Supabase → **Authentication → Users → Add user → Create new user**: e-mail, heslo, zaškrtni **Auto Confirm User** → **Create user**.
 3. Otvor appku s `?mgym` na konci adresy, napr. `https://tobiaspavliga.github.io/forma-fitness/?mgym` (ak si v nej prihlásený iným účtom, najprv sa odhlás).
 4. Na obrazovke Prihlásenie zadaj e-mail a heslo účtu M GYM → údaje sa uložia do databázy a po prihlásení na inom telefóne (aj v Android appke) sa načítajú samé.
-5. Rovnako pre ďalšie fitká – každé má **vlastného** používateľa (vlastný e-mail, kroky 1–2) a vlastnú adresu:
+5. (Nepovinné – zatiaľ nevytvorené, stačia ukážky bez účtu.) Rovnako pre ďalšie fitká – každé má **vlastného** používateľa (vlastný e-mail, kroky 1–2) a vlastnú adresu:
    - TATRA GYM Poprad: `https://tobiaspavliga.github.io/forma-fitness/?tatragym`
    - Century Gym Spišská Nová Ves: `https://tobiaspavliga.github.io/forma-fitness/?century`
    Pred otvorením ďalšieho účtu sa v appke odhlás (Nastavenia → Účet).

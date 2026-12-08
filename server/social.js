@@ -110,9 +110,17 @@ async function fotoCitaj(id) {
 
 // jedna požiadavka: zmena podľa op, potom uloženie a aktuálny stav pre používateľa
 const CITANIE = ["stav", "prezyvka", "foto"];  // tieto nič nemenia
+// zmazaný účet (op „zmaz“): jeho riadky social:u / social:d a fotky zo správ zmiznú aj v Supabase; keď to zlyhá, skúsi sa pri ďalšej požiadavke
+function zmazRiadky() {
+  const k = D.zmaz; delete D.zmaz;
+  for (const x of k) if (x.startsWith("socfoto:")) { fotky.delete(x.slice(8)); try { fs.unlinkSync(path.join(FOTO, x.slice(8) + ".json")); } catch (e) {} }
+  if (TRV.zap) bezi = bezi.then(() => TRV.zmaz(k)).then(() => k.forEach(x => ulozene.delete(x)),
+    e => { console.error("Gym sociál: zmazanie účtu v Supabase zlyhalo –", e.message); (D.zmaz ??= []).push(...k); });
+}
 function akcia(b) {
   const r = J.akcia(load(), b);
   if (D.foto) fotoUloz();
+  if (D.zmaz) zmazRiadky();
   if (!CITANIE.includes(b.op)) save();
   if (r.me) r.vk = D.vapid.pub;                // verejný kľúč na zapnutie upozornení
   return r;

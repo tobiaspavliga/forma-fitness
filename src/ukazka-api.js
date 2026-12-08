@@ -92,13 +92,13 @@ const UK_FITKA = {
     foto: [
       ["f/fa/Health_Club_Main_Workout_Area.JPG", "www.localfitness.com.au", "CC BY-SA 3.0"],
       ["0/02/GymNation_gym_interior_2024.jpg", "GymNation", "CC BY-SA 4.0"],
-      ["b/b7/Barbell_and_Dumbbells_in_a_local_health_club.jpg", "Alvinategyeka", "CC BY-SA 4.0"],
+      ["9/99/Pent-Inteam.jpg", "Leonard8888", "CC BY-SA 4.0"],
       ["f/f5/Las_Vegas%2C_Nevada_-_Silver_Sevens_health_club_gym_Inflight_fitness_selectorized_gym_2.jpg", "Alexis Jazz", "CC BY 4.0"],
       ["c/cd/Las_Vegas%2C_Nevada_-_Silver_Sevens_health_club_gym_threadmills.jpg", "Alexis Jazz", "CC BY 4.0"],
       ["7/74/Commando_After_Hours_Fitness_140408-F-RS318-116.jpg", "Staff Sgt. John Bainter (U.S. Air Force)", "Public domain"],
       ["1/17/Marines%27_voices_echo%2C_prompt_new_gym_hours_150927-M-AI083-061.jpg", "Jason Jimenez (U.S. Marine Corps)", "Public domain"],
       ["d/d0/Marines%27_voices_echo%2C_prompt_new_gym_hours_150927-M-AI083-067.jpg", "Jason Jimenez (U.S. Marine Corps)", "Public domain"],
-      ["1/17/Dumbbells_in_a_local_Gym.jpg", "Alvinategyeka", "CC BY-SA 4.0"],
+      ["d/db/USMC-100602-M-1394J-002.jpg", "U.S. Marine Corps", "Public domain"],
       ["e/e3/Strong_woman_lifting_weights_in_a_gym_focused_on_fitness_and_strength_training.jpg", UK_SX, UK_CB],
       ["0/0e/Woman_standing_and_concentrating_in_gym_in_the_middle_of_the_workout.jpg", UK_NS, UK_CB],
       ["e/ee/Fitness_enthusiast_performing_a_lunge_exercise_with_a_weight_plate_in_a_gym_environment.jpg", UK_SX, UK_CB],
@@ -128,13 +128,15 @@ const UK_FITKA = {
   century: {
     // Google Mapy (overené 5. 12. 2026): Drevárska 2, každý deň 6:00 – 21:00; nové fitko v Century Aréne, cenník na webe nie je
     fitko: { n: "Century Gym", kod: "CENTURY-SNV", adresa: "Century Aréna, Drevárska 2, Spišská Nová Ves", kap: 100, m2: 0,
-      hod: "Po – Ne 6:00 – 21:00", stroje: "" },
+      hod: "Po – Ne 6:00 – 21:00", stroje: "", zony: "fitness, HYROX, CrossFit, Fight Zone, Recovery Room" },
     kratko: "CENTURY GYM", web: "Google Mapy a instagram Century Arény", handle: "century.gym",
     hodiny: { pp: "6:00 – 21:00", vk: "6:00 – 21:00", riadky: "Po – Ne: 6:00 – 21:00" },
-    // cenník Century Gym nie je zverejnený – ILUSTRAČNÝ (bežné ceny v SNV), fitko si ho nastaví v portáli
-    cennik: [["Jednorazový vstup", 5, 1], ["Jednorazový študent", 4, 1], ["Mesačná", 38, 30], ["Mesačná študent", 32, 30], ["10-vstupová", 45, 182], ["Ročná", 360, 365]],
-    cennikPozn: "Century Gym cenník verejne neuvádza – ceny v ukážke sú ilustračné (podobné ako v iných fitkách v Spišskej Novej Vsi). Skutočný cenník si fitko nastaví v portáli. Hodiny podľa Google Máp.",
-    plany: { m: "Mesačná", mz: "Mesačná študent", r: "Ročná", d10: "10-vstupová", d10z: "10-vstupová", j: "Jednorazový vstup" },
+    // cenník Century Arény (od majiteľa appky, 8. 12. 2026): PRIME = fitness + HYROX, CrossFit, Fight Zone; HYBRID = bez fitness; VITALITY = aj Recovery Room
+    cennik: [["Vstup PRIME", 8, 1], ["Vstup PRIME – študent, dôchodca, ZŤP", 5, 1], ["Vstup HYBRID", 5, 1],
+      ["Mesačná PRIME", 49, 30], ["Mesačná PRIME – študent, dôchodca, ZŤP", 42, 30], ["Mesačná HYBRID", 35, 30], ["Mesačná VITALITY", 59, 30],
+      ["3-mesačná PRIME", 130, 90], ["Ročná PRIME", 450, 365], ["PRIME, 10 vstupov", 59, 60]],
+    cennikPozn: "Cenník Century Arény. PRIME = fitness, HYROX, CrossFit a Fight Zone · HYBRID = HYROX, CrossFit a Fight Zone · VITALITY = PRIME a Recovery Room. Zľava pre študentov, dôchodcov a ZŤP. 10 vstupov platí 60 dní. Hodiny podľa Google Máp.",
+    plany: { m: "Mesačná PRIME", mz: "Mesačná PRIME – študent, dôchodca, ZŤP", r: "Ročná PRIME", d10: "PRIME, 10 vstupov", d10z: "PRIME, 10 vstupov", j: "Vstup PRIME" },
     foto: [
       ["7/7d/Fitness_Center_Equipment.jpg", "Teddyhtsai", "CC0"],
       ["2/25/Las_Vegas%2C_Nevada_-_Silver_Sevens_health_club_gym_Inflight_fitness_selectorized_gym_1.jpg", "Alexis Jazz", "CC BY 4.0"],
@@ -144,7 +146,7 @@ const UK_FITKA = {
       ["0/01/Devil_Dog_gym_begins_new_year_with_new_gear_120105-M-FL266-150.jpg", "Glen Santy (U.S. Marine Corps)", "Public domain"],
       ["f/fd/USMC-120106-M-FL266-007.jpg", "U.S. Marine Corps", "Public domain"],
       ["a/ae/World_Gym_workout_%28Unsplash%29.jpg", "Scott Webb", "CC0"],
-      ["6/65/Local_Health_Club.jpg", "Alvinategyeka", "CC BY-SA 4.0"],
+      ["7/71/Weight_benche_15761311874.jpg", "Lusokapevy", "CC BY-SA 4.0"],
       ["9/9c/Attractive_sporty_woman_doing_overhead_press_in_gym_with_barbell.jpg", UK_NS, UK_CB],
       ["f/fb/Strong_woman_using_cable_machine_for_upper_body_workout_in_gym.jpg", UK_SX, UK_CB],
       ["e/e0/Strong_woman_performs_shoulder_press_exercise_in_fitness_gym_during_afternoon_workout_session.jpg", UK_SX, UK_CB],
@@ -163,7 +165,8 @@ const UK_FITKA = {
     vikend: [0, 0, 0, 0, 0, 0, 6, 12, 20, 26, 28, 26, 22, 18, 18, 22, 26, 26, 20, 14, 8, 0, 0, 0],
     sluzby: {
       zam: [{ id: "t1", meno: "Tréner Century Gym" }, { id: "t2", meno: "Trénerka Century Gym" }],
-      lekcie: [["Kruhový tréning", "t1", 0, "18:00", 50, 14, "Funkčná zóna"], ["Core a mobilita", "t2", 2, "18:30", 45, 12, "Funkčná zóna"], ["Funkčný tréning", "t1", 4, "17:30", 50, 14, "Funkčná zóna"]],
+      lekcie: [["HYROX tréning", "t1", 0, "18:00", 60, 14, "HYROX zóna"], ["CrossFit WOD", "t2", 1, "17:30", 60, 12, "CrossFit"], ["Fight Zone – kickbox", "t1", 2, "18:30", 60, 12, "Fight Zone"],
+        ["CrossFit WOD", "t2", 3, "17:30", 60, 12, "CrossFit"], ["HYROX tréning", "t1", 5, "09:00", 60, 14, "HYROX zóna"]],
       sluzby: [{ id: "s1", typ: "trener", n: "Osobný tréning 60 min", popis: "Technika, plán a motivácia – ukážka, cenu nastaví fitko", min: 60, cena: 25, z: "t1", dni: [0, 1, 2, 3, 4], od: "07:00", do: "20:00" },
         { id: "s2", typ: "trener", n: "Osobný tréning 60 min", popis: "Chudnutie, formovanie postavy – ukážka", min: 60, cena: 25, z: "t2", dni: [1, 3, 5], od: "09:00", do: "18:00" },
         { id: "s3", typ: "trener", n: "Tréningový plán na mieru", popis: "Vstupné meranie a plán na 4 týždne – ukážka", min: 45, cena: 20, z: "t1", dni: [5], od: "09:00", do: "12:00" }] }

@@ -85,6 +85,19 @@ function akcia(d, b) {
   const me = s(b.me, 64);
   if (!/^[\w-]{5,64}$/.test(me)) throw chyba("Chýba používateľ", 400);
   if (b.op == "prezyvka") return prezyvka(d, me, b);          // kontrola pred uložením (aj počas úvodnej obrazovky)
+  if (b.op == "zmaz") {                                      // zmazanie účtu: profil, príspevky, komentáre, lajky, sledovania, blokovania a správy
+    if (!je(d, me)) return { zmazany: true };
+    if (d.users[me].fitko) throw chyba("Účet fitka sa takto zmazať nedá", 403);
+    const prec = ["social:u:" + me];                          // riadky, ktoré server zmaže aj v Supabase (server/social.js – d.zmaz)
+    delete d.users[me];
+    for (let i = d.posts.length; i--;) if (d.posts[i].uid == me) d.posts.splice(i, 1);
+    const bez = L => { for (let i = L.length; i--;) if (L[i] == me) L.splice(i, 1) };
+    for (const p of d.posts) { bez(p.likes); for (let i = p.cm.length; i--;) if (p.cm[i].uid == me) p.cm.splice(i, 1); else bez(p.cm[i].likes) }
+    for (const u of Object.values(d.users)) { if (u.fol.includes(me)) { bez(u.fol); u.folT = Date.now() } if (u.blok) bez(u.blok); if (u.cit) delete u.cit[me] }
+    for (const k in d.dm) if (k.split("|").includes(me)) { for (const x of d.dm[k]) if (x.o) prec.push("socfoto:" + x.o); delete d.dm[k]; prec.push("social:d:" + k) }
+    (d.zmaz ??= []).push(...prec);
+    return { zmazany: true };
+  }
   let M = je(d, me) ? d.users[me] : undefined;
   if (b.op == "profil") {                                    // založenie / úprava môjho profilu
     M ??= d.users[me] = { id: me, fol: [] };
