@@ -5,13 +5,15 @@
       na Google/Facebook a späť, natívna appka otvorí prehliadač a vráti sa odkazom sk.nexus.fitness://login.
       Nový účet z Google/Facebooku ešte doplní telo a prezývku (registrácia bez hesla, p="oauth").
       Apple zatiaľ nie (potrebuje platený Apple Developer účet).
-   2) obrazovka „registr“ = Registrácia: meno, priezvisko, prezývka, e-mail, pohlavie, vek, výška, váha,
-      silné heslo (kontrola počas písania) a jeho zopakovanie.
+   2) Registrácia v 3 krokoch (ako MyFitnessPal, Lose It!, Yazio – jedna téma na obrazovku, pruh postupu hore):
+      „registr“ = účet (Apple / Google / Facebook alebo e-mail + silné heslo) → „reg2“ = meno, prezývka, pohlavie,
+      vek, výška, váha → „reg3“ = cieľ (schudnúť / udržať / nabrať, cieľová váha, tempo, tréningy týždenne)
+      a denné kalórie – vypočítané alebo vlastné. Účet sa vytvorí až v 3. kroku (pri Google/Facebooku už v 1.).
    Účet: keď je nastavený Supabase (src/config.js), registrácia a prihlásenie idú cez Supabase Auth.
    Kým nie je, účet sa uloží len v tomto telefóne (DB.ucet) – heslo nikdy v čitateľnej podobe,
    len odtlačok: 2000× HMAC-SHA256 s náhodnou soľou (funkcia hmac z vstup.js).
    Nový používateľ nezačína s vymyslenými údajmi (Marek), ale zadá meno, vek, výšku a váhu.
-   Appka z nich vypočíta denné kalórie (Mifflin-St Jeor × aktivita ± cieľ), makrá, pitný režim
+   Appka z nich vypočíta denné kalórie (Mifflin-St Jeor × aktivita ± tempo), makrá, pitný režim
    a limit kofeínu a začne s prázdnou históriou (DB.demo=false).
    Tlačidlo „ukážkové údaje“ nechá vymyslené údaje – na prezentáciu appky (SOČ).
    Načíta sa po native.js (KEY, load) a pred main.js (prvé vykreslenie).
@@ -53,11 +55,34 @@ VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div class="obw"><div style="text-a
 /* požiadavky na silné heslo – kontrolujú sa počas písania (splnená = zelená ✓) */
 const HESLO=[["aspoň 8 znakov",x=>x.length>=8],["veľké aj malé písmeno",x=>/[a-zá-ž]/.test(x)&&/[A-ZÁ-Ž]/.test(x)],["aspoň jednu číslicu",x=>/\d/.test(x)],["aspoň jeden symbol (napr. ! ? # @ .)",x=>/[^\p{L}\d\s]/u.test(x)]];
 const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 5
-/* 2) REGISTRÁCIA – údaje o tebe (kalórie, makrá) + e-mail a heslo */
-VIEWS.registr=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{},cez=O?PROV[AU.user.app_metadata?.provider]||"":"";
- return{t:"Registrácia",after:()=>{if(!O||$("#ob_n").value)return; // meno z Google/Facebooku predvyplníme
-  const c=(md.full_name||md.name||"").trim().split(/\s+/);$("#ob_n").value=md.given_name||c[0]||"";$("#ob_p").value=md.family_name||c.slice(1).join(" ")},
- h:`<div class="grp obg">
+/* 2) REGISTRÁCIA v 3 krokoch. Zadané údaje sú medzi krokmi v REG – len v pamäti (heslo sa nikam neukladá),
+   aby sa po Späť nič nestratilo. Pri Google/Facebooku účet vznikne už v 1. kroku → obPoOAuth otvorí krok 2 (p="oauth"). */
+let REG={};
+const REGP={ob_e:"em",ob_n:"n",ob_p:"pr",ob_u:"u",ob_a:"a",ob_h:"h",ob_w:"w",ob_cv:"cv",ob_kc:"kv"}; // políčko → kľúč v REG
+root.addEventListener("input",e=>{const k=REGP[e.target.id];if(!k)return;REG[k]=e.target.value;if(k=="cv"||k=="kv")regPrepocet()});
+const regNad=(k,h)=>`<div class="regp" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${k}" aria-label="Krok ${k} z 3">${[1,2,3].map(i=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><h2 class="regh">${h}</h2>`;
+const regVypln=()=>{for(const id in REGP){const e=$("#"+id);if(e&&REG[REGP[id]]!=null&&!e.value)e.value=REG[REGP[id]]}};
+const regDalej=v=>{S[tab].push({v,p:S[tab].at(-1).p,bt:"Späť"});render("push")};
+// prepínač (segment) v registrácii: data-i="kľúč:hodnota" → REG[kľúč]
+const regSeg=(k,L)=>`<span class="obf obsx">${L.map((n,i)=>`<button type="button" data-a="regSet" data-i="${k}:${i}">${n}</button>`).join("")}</span>`;
+
+/* krok 1 – účet */
+VIEWS.registr=()=>({t:"Registrácia",after:()=>{regVypln();if(REG.h1&&!$("#ob_h1").value){$("#ob_h1").value=$("#ob_h2").value=REG.h1;$("#ob_h1").dispatchEvent(new Event("input",{bubbles:true}))}},
+ h:`${regNad(1,"Vytvor si účet")}
+ <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
+  ${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
+  ${obPole("ob_h1","password","Vytvor si heslo","new-password")}
+  <div class="silah" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="ob_hs" class="mu sm" style="margin-top:4px"></div>
+  <ul class="hreq">${HESLO.map((h,i)=>`<li id="ob_r${i}">${h[0]}</li>`).join("")}</ul>
+  ${obPole("ob_h2","password","Zopakuj heslo","new-password",'data-enter="reg1"')}<div id="ob_hz" class="sm" style="margin-top:6px;min-height:18px"></div>
+  <button class="btn big" style="width:100%;margin-top:6px" data-a="reg1">Pokračovať</button></div>
+ <p style="text-align:center;margin:16px 0 4px">Už máš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="back">Prihlás sa</button></p>`});
+
+/* krok 2 – osobné údaje (po Google/Facebooku predvyplnené meno) */
+VIEWS.reg2=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{};
+ return{t:"Registrácia",after:()=>{regVypln();if(REG.sex!=null)ACT.obSex(REG.sex);if(!O||$("#ob_n").value)return;
+  const c=(md.full_name||md.name||"").trim().split(/\s+/);$("#ob_n").value=REG.n=md.given_name||c[0]||"";$("#ob_p").value=REG.pr=md.family_name||c.slice(1).join(" ")},
+ h:`${regNad(2,"Osobné údaje")}<div class="grp obg">
   ${obR("Meno",obF("ob_n",'maxlength="30" autocomplete="given-name"'))}
   ${obR("Priezvisko",obF("ob_p",'maxlength="30" autocomplete="family-name"'))}
   ${obR("Prezývka",obF("ob_u",'maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false"',"","@"))}</div>
@@ -67,16 +92,41 @@ VIEWS.registr=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{},
   ${obR("Vek",obF("ob_a",OBC,"rokov"))}
   ${obR("Výška",obF("ob_h",OBC,"cm"))}
   ${obR("Váha",obF("ob_w",OBC.replace("numeric","decimal")+' step=".1"',"kg"))}</div>
+ <button class="btn big" style="width:100%;margin-top:4px" data-a="reg2">Pokračovať</button>
+ ${O?`<p style="text-align:center;margin:16px 0 4px"><button class="lnk2" style="color:var(--ac);font-weight:700" data-a="obZrus">Prihlásiť sa iným účtom</button></p>`:""}`}};
 
- ${O?`<div class="lab">Účet</div><div class="grp"><div class="rw"><span style="flex:1">${esc(cez)}</span><span class="mu">${esc(AU.user.email||"")}</span></div></div>`:`<div class="card" style="margin-top:12px;padding:4px 16px 16px">
-  ${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
-  ${obPole("ob_h1","password","Vytvor si heslo","new-password")}
-  <div class="silah" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="ob_hs" class="mu sm" style="margin-top:4px"></div>
-  <ul class="hreq">${HESLO.map((h,i)=>`<li id="ob_r${i}">${h[0]}</li>`).join("")}</ul>
-  ${obPole("ob_h2","password","Zopakuj heslo","new-password",'data-enter="registr"')}<div id="ob_hz" class="sm" style="margin-top:6px;min-height:18px"></div></div>`}
- <button class="btn big" style="width:100%;margin-top:16px" data-a="registr">${O?"Dokončiť registráciu":"Vytvoriť účet"}</button>
- ${O?`<p style="text-align:center;margin:16px 0 4px"><button class="lnk2" style="color:var(--ac);font-weight:700" data-a="obZrus">Prihlásiť sa iným účtom</button></p>`
-  :`<p style="text-align:center;margin:16px 0 4px">Už máš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="back">Prihlás sa</button></p>`}`}};
+/* krok 3 – cieľ a denné kalórie (počítajú sa hneď pri každej zmene – regPrepocet) */
+VIEWS.reg3=p=>({t:"Registrácia",after:()=>{regVypln();regPrepocet()},h:`${regNad(3,"Tvoj cieľ")}
+ <div class="rgo">${[["↘","Schudnúť"],["→","Udržať váhu"],["↗","Nabrať"]].map(([z,n],i)=>`<button type="button" data-a="regSet" data-i="c:${i}"><b>${z}</b>${n}</button>`).join("")}</div>
+ <div class="grp obg rgw">
+  <label class="obr" id="rg_cv"><span>Cieľová váha</span>${obF("ob_cv",OBC.replace("numeric","decimal")+' step=".1"',"kg")}</label>
+  <div class="obr" id="rg_tm"><span>Tempo</span>${regSeg("tm",["Pomaly","Stredne","Rýchlo"])}</div>
+  <div class="obr"><span>Tréning</span>${regSeg("t",["1–2×","3–4×","5×+"])}</div></div>
+ <div class="grp obg rgw rgk">
+  <div class="rgmod">${regSeg("km",["Vypočítať za mňa","Zadám sám"])}</div>
+  <label class="obr" id="rg_kv"><span>Denne</span>${obF("ob_kc",OBC,"kcal")}</label>
+  <div id="rg_out" class="rgout" aria-live="polite"></div></div>
+ <button class="btn big" style="width:100%;margin-top:4px" data-a="registr">${p=="oauth"?"Dokončiť registráciu":"Vytvoriť účet"}</button>`});
+
+// tempo v kg za týždeň: schudnúť 0,25 / 0,5 / 0,75 (bezpečne do ~1 % váhy), nabrať 0,1 / 0,25 / 0,5 (svaly rastú pomaly)
+const TEMPO=[[.25,.5,.75],[0,0,0],[.1,.25,.5]];
+const kgT=x=>String(Math.round(x*100)/100).replace(".",",");
+function regPrepocet(){if(!$("#rg_out"))return;const c=REG.c,km=REG.km??0,tm=REG.tm??1,w=+REG.w;
+ document.querySelectorAll('[data-a="regSet"]').forEach(b=>{const [k,v]=b.dataset.i.split(":");b.classList.toggle("on",(REG[k]??({c:-1,km:0}[k]??1))==+v)});
+ $("#rg_cv").hidden=$("#rg_tm").hidden=!(c==0||c==2);$("#rg_kv").hidden=km!=1;
+ const o={w,h:+REG.h,a:+REG.a,z:REG.sex==1,c:c??1,t:REG.t??1,tm},rec=vypocet(o).kcal,kv=km==1&&+REG.kv>=1000&&+REG.kv<=6000?+REG.kv:0,g=vypocet({...o,kv});
+ const cv=parseFloat(String(REG.cv||"").replace(",",".")),bmi=cv/((+REG.h/100)**2);let info="",zle=0;
+ if(c==null)info="Vyber, čo chceš dosiahnuť";
+ else if(c==1)info="Kalórie na udržanie tvojej váhy";
+ else if(!cv)info="Zadaj cieľovú váhu";
+ else if(c==0?cv>=w:cv<=w){info=`Cieľová váha má byť ${c==0?"nižšia":"vyššia"} ako teraz (${kgT(w)} kg)`;zle=1}
+ else if(bmi<18.5){info=`${kgT(cv)} kg je pre tvoju výšku podváha (BMI ${kgT(Math.round(bmi*10)/10)}) – zvoľ vyššiu cieľovú váhu`;zle=1}
+ else{const d=new Date(TD);d.setDate(d.getDate()+Math.ceil(Math.abs(cv-w)/TEMPO[c][tm]*7));
+  info=`${c==0?"−":"+"}${kgT(TEMPO[c][tm])} kg týždenne · ${kgT(cv)} kg okolo ${d.getDate()}. ${d.getMonth()+1}. ${d.getFullYear()}`}
+ $("#rg_out").innerHTML=c==null?`<div class="sm rgi">${info}</div>`:`<div class="rgkc"><b>${g.kcal.toLocaleString("sk-SK")}</b>kcal denne</div>
+  <div class="rgm"><span><b>${g.p} g</b>bielkoviny</span><span><b>${g.c} g</b>sacharidy</span><span><b>${g.f} g</b>tuky</span></div>
+  ${kv&&kv!=rec?`<div class="mu sm">Vypočítali by sme ${rec.toLocaleString("sk-SK")} kcal</div>`:""}<div class="sm rgi${zle?" zle":""}">${info}</div>`}
+
 // kontrola hesla počas písania: pruhy sily, zoznam požiadaviek a zhoda oboch hesiel
 root.addEventListener("input",e=>{const id=e.target.id;if(id!="ob_h1"&&id!="ob_h2")return;
  const a=$("#ob_h1").value,b=$("#ob_h2").value,f=silaHesla(a);
@@ -85,40 +135,64 @@ root.addEventListener("input",e=>{const id=e.target.id;if(id!="ob_h1"&&id!="ob_h
  setT("ob_hs",a?["Veľmi slabé heslo","Slabé heslo","Slabé heslo","Dobré heslo","Silné heslo","Veľmi silné heslo"][f]:"");
  const z=$("#ob_hz");z.textContent=b?(a==b?"✓ Heslá sa zhodujú":"✕ Heslá sa nezhodujú"):"";z.style.color=a==b?"var(--ok)":"var(--bad)"});
 
-/* denné ciele z tela a cieľa: bazálny metabolizmus (Mifflin-St Jeor) × aktivita, potom cieľ (−400 kcal / 0 / +300 kcal)
-   DB.me.ciel: 0 schudnúť, 1 udržať, 2 nabrať · DB.me.akt: 0 = 1–2×, 1 = 3–4×, 2 = 5× a viac týždenne */
-function ciele(){const w=+DB.wt.at(-1)[1],a=DB.me.age,h=DB.me.h,z=DB.me.sex=="z",c=DB.me.ciel??1,t=DB.me.akt??1;
- const bmr=10*w+6.25*h-5*a+(z?-161:5),kcal=Math.round((bmr*[1.375,1.55,1.725][t]+[-400,0,300][c])/50)*50;
- const p=Math.round(w*(c==0?2.2:2)),f=Math.round(kcal*.25/9),s=Math.max(0,Math.round((kcal-p*4-f*9)/4));
- Object.assign(DB.goal,{kcal,p,c:s,f});Object.assign(DB.g2,{fi:z?25:30,su:50,sa:5,caf:a<18?Math.round(3*w/10)*10:400});
+/* denné kalórie a makrá: bazálny metabolizmus (Mifflin-St Jeor) × aktivita ± tempo (1 kg tuku ≈ 7700 kcal),
+   najmenej 1200 kcal (ženy) / 1500 kcal (muži); kv = vlastné kalórie (makrá sa dopočítajú z nich)
+   c: 0 schudnúť, 1 udržať, 2 nabrať · t: 0 = 1–2×, 1 = 3–4×, 2 = 5× a viac týždenne · tm: tempo 0 – 2 (TEMPO) */
+function vypocet({w,h,a,z,c=1,t=1,tm=1,kv=0}){const bmr=10*w+6.25*h-5*a+(z?-161:5),zm=c==1?0:(c==0?-1:1)*TEMPO[c][tm]*7700/7;
+ const kcal=kv||Math.max(z?1200:1500,Math.round((bmr*[1.375,1.55,1.725][t]+zm)/50)*50);
+ const p=Math.round(w*(c==0?2.2:2)),f=Math.round(kcal*.25/9);return{kcal,p,c:Math.max(0,Math.round((kcal-p*4-f*9)/4)),f}}
+/* denné ciele v appke z DB.me (ciel, akt, tempo, kcalV = vlastné kalórie) + pitný režim a kofeín */
+function ciele(){const w=+DB.wt.at(-1)[1],a=DB.me.age,z=DB.me.sex=="z";
+ const g=vypocet({w,h:DB.me.h,a,z,c:DB.me.ciel??1,t:DB.me.akt??1,tm:DB.me.tempo??1,kv:DB.me.kcalV||0}),{kcal,p}=g;
+ Object.assign(DB.goal,{kcal,p,c:g.c,f:g.f});Object.assign(DB.g2,{fi:z?25:30,su:50,sa:5,caf:a<18?Math.round(3*w/10)*10:400});
  DB.waterGoal=Math.round(w*35/250)*250;DB.glass=250;return{kcal,p}}
 
 Object.assign(ACT,{
- registr:async()=>{const n=val("ob_n").trim(),pr=val("ob_p").trim(),u=nrm(val("ob_u").trim()).replace(/^@/,""),a=num("ob_a"),h=num("ob_h"),w=num("ob_w"),z=val("ob_s")=="1";
+ // krok 1: e-mail a heslo (účet vznikne až po 3. kroku)
+ reg1:()=>{const em=val("ob_e").trim().toLowerCase(),h1=$("#ob_h1").value,h2=$("#ob_h2").value;
+  if(!/^\S+@\S+\.\S+$/.test(em))return toast("Zadaj platný e-mail");
+  const ch=HESLO.find(x=>!x[1](h1));if(ch)return toast("Heslo musí mať "+ch[0]);
+  if(h1!==h2)return toast("Heslá sa nezhodujú");
+  Object.assign(REG,{em,h1,oauth:0});regDalej("reg2")},
+ // krok 2: osobné údaje
+ reg2:async()=>{const n=val("ob_n").trim(),pr=val("ob_p").trim(),u=nrm(val("ob_u").trim()).replace(/^@/,""),a=num("ob_a"),h=num("ob_h"),w=num("ob_w");
   if(!n)return toast("Napíš svoje meno");if(!pr)return toast("Napíš svoje priezvisko");
   if(!/^[a-z0-9._]{3,24}$/.test(u))return toast("Prezývka: 3 – 24 znakov, len písmená bez diakritiky, čísla, bodka a podčiarkovník");
   const k=await prezKontrola("ob_u");if(k&&!k.volna)return toast("Táto prezývka je obsadená – vyber si inú"); // bez internetu k = null
   if(!val("ob_s"))return toast("Vyber pohlavie");
   if(!(a>=10&&a<=100))return toast("Zadaj vek (10 – 100 rokov)");
   if(!(h>=120&&h<=230))return toast("Zadaj výšku v cm (120 – 230)");if(!(w>=30&&w<=250))return toast("Zadaj váhu v kg (30 – 250)");
-  const prof={full_name:n+" "+pr,user:u,age:a,h,w,sex:z?"z":"m"};
-  if(!$("#ob_e")){ // po Google/Facebooku: účet už je, len k nemu uložíme údaje (pri ďalšom prihlásení sa načítajú – obProfil)
+  Object.assign(REG,{n,pr,u,a,h,w,sex:+val("ob_s")});if(S[tab].at(-1).p=="oauth")REG.oauth=1;regDalej("reg3")},
+ // krok 3: prepínače cieľa, tempa, tréningov a režimu kalórií
+ regSet:x=>{const [k,v]=x.split(":");REG[k]=+v;
+  if(k=="c"&&v!="1"&&!REG.cv){REG.cv=String(Math.round(+REG.w+(v=="0"?-5:3)));$("#ob_cv").value=REG.cv}
+  if(k=="km"&&v=="1"&&!REG.kv){REG.kv=String(vypocet({w:+REG.w,h:+REG.h,a:+REG.a,z:REG.sex==1,c:REG.c??1,t:REG.t??1,tm:REG.tm??1}).kcal);$("#ob_kc").value=REG.kv}
+  regPrepocet()},
+ // krok 3 → vytvorenie účtu (e-mail) alebo doplnenie údajov k účtu z Google/Facebooku
+ registr:async()=>{const R=REG,{n,pr,u,a,h,w}=R,z=R.sex==1,c=R.c,cv=parseFloat(String(R.cv||"").replace(",","."));
+  if(!n||!w)return toast("Doplň osobné údaje"),popN(1);
+  if(c==null)return toast("Vyber, či chceš schudnúť, udržať váhu alebo nabrať");
+  if(c!=1&&!(cv>=30&&cv<=250))return toast("Zadaj cieľovú váhu v kg");
+  if(c==0&&cv>=w||c==2&&cv<=w)return toast(`Cieľová váha má byť ${c==0?"nižšia":"vyššia"} ako tvoja váha teraz`);
+  if(c!=1&&cv/((h/100)**2)<18.5)return toast("Táto cieľová váha je pre tvoju výšku podváha – zvoľ vyššiu");
+  const kv=R.km==1?+R.kv:0;if(R.km==1&&!(kv>=1000&&kv<=6000))return toast("Zadaj denné kalórie (1000 – 6000 kcal)");
+  const ciel={ciel:c,akt:R.t??1,tempo:R.tm??1,cvaha:c==1?w:cv,kcalV:kv};
+  const prof={full_name:n+" "+pr,user:u,age:a,h,w,sex:z?"z":"m",...ciel};
+  if(R.oauth){ // po Google/Facebooku: účet už je, len k nemu uložíme údaje (pri ďalšom prihlásení sa načítajú – obProfil)
+   if(!AU.user)return toast("Prihlásenie vypršalo – prihlás sa znova"),ACT.obZrus();
    const r=await SB.auth.updateUser({data:prof});if(r.error)return toast(AUERR(r.error));
    DB.ucet={email:AU.user.email||"",user:u,p:AU.user.app_metadata?.provider,od:ISO};localStorage.removeItem(OAK)}
-  else{const em=val("ob_e").trim().toLowerCase(),h1=$("#ob_h1").value,h2=$("#ob_h2").value;
-  if(!/^\S+@\S+\.\S+$/.test(em))return toast("Zadaj platný e-mail");
-  const chyba=HESLO.find(x=>!x[1](h1));if(chyba)return toast("Heslo musí mať "+chyba[0]);
-  if(h1!==h2)return toast("Heslá sa nezhodujú");
-  // účet: Supabase (ak je nastavený), inak len v tomto telefóne – uložíme soľ a odtlačok hesla, nie heslo
-  if(SB){const r=await SB.auth.signUp({email:em,password:h1,options:{data:prof,emailRedirectTo:back()}});
-   if(r.error)return toast(AUERR(r.error))}
-  const sol=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
-  DB.ucet={email:em,user:u,sol,hash:odtlacok(sol,h1),od:ISO}}
-  ST.prihl=true;
+  else{if(!R.em||!R.h1)return toast("Zadaj e-mail a heslo"),S[tab].splice(1),S[tab].push({v:"registr",bt:"Prihlásenie"}),render();
+   // účet: Supabase (ak je nastavený), inak len v tomto telefóne – uložíme soľ a odtlačok hesla, nie heslo
+   if(SB){const r=await SB.auth.signUp({email:R.em,password:R.h1,options:{data:prof,emailRedirectTo:back()}});
+    if(r.error)return toast(AUERR(r.error))}
+   const sol=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+   DB.ucet={email:R.em,user:u,sol,hash:odtlacok(sol,R.h1),od:ISO}}
+  REG={};ST.prihl=true;
   // prázdna história – objekty len vyprázdnime (vedú na ne odkazy)
   const vcera=new Date(TD);vcera.setDate(vcera.getDate()-1),cele=n+" "+pr;
   const ini=(n[0]+pr[0]).toUpperCase(),kod="NXS-"+String(Math.floor(1e4+Math.random()*9e4))+"-"+ini;
-  Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",ciel:1,akt:1,
+  Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",...ciel,
    plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
   for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
@@ -126,7 +200,7 @@ Object.assign(ACT,{
   DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.wt.length=0;DB.wt.push([TD.getDate()+"."+(TD.getMonth()+1)+".",f1(w),0]);
   DB.freq.fill(0);DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});
   DB.demo=false;DB.od=ISO;ST.watch=false;ST.wallet=false;
-  const g=ciele(); // zatiaľ „udržať váhu“ a 3–4× týždenne – zmení sa v Nastaveniach
+  const g=ciele();
   vitajKoniec();setTimeout(()=>toast(`Účet vytvorený, ${n}! Denný cieľ: ${g.kcal} kcal · ${g.p} g bielkovín · ${DB.waterGoal} ml vody`),400)},
  /* prihlásenie: Supabase (e-mail + heslo), inak účet uložený v tomto telefóne (e-mail alebo prezývka) */
  obLogin:async()=>{const id=val("li_e").trim().toLowerCase().replace(/^@/,""),pw=$("#li_p").value;
@@ -156,16 +230,17 @@ Object.assign(ACT,{
   if(r.error){localStorage.removeItem(OAK);return toast(AUERR(r.error))}
   if(!OAUTH)PL.Browser?PL.Browser.open({url:r.data.url}):window.open(r.data.url,"_system")},
  // registrácia: pohlavie = prepínač Muž | Žena (hodnota v skrytom políčku ob_s – číta ju ACT.registr)
- obSex:i=>{$("#ob_s").value=i;document.querySelectorAll(".obsx button").forEach(b=>b.classList.toggle("on",b.dataset.i==i))},
+ obSex:i=>{$("#ob_s").value=i;REG.sex=+i;document.querySelectorAll(".obsx button").forEach(b=>b.classList.toggle("on",b.dataset.i==i))},
  // „Prihlásiť sa iným účtom“ pri dokončovaní registrácie
- obZrus:()=>{localStorage.removeItem(OAK);SB?.auth.signOut();S.home.length=0;S.home.push({v:"vitaj"});render()},
+ obZrus:()=>{REG={};localStorage.removeItem(OAK);SB?.auth.signOut();S.home.length=0;S.home.push({v:"vitaj"});render()},
  vitajDemo:()=>{DB.demo=true;vitajKoniec();if(!STARE)toast("Ukážkové údaje – vlastné si nastavíš v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne")},
  // Nastavenia → Ciele a parametre: nový cieľ a aktivita → prepočítať kalórie, makrá, vodu a kofeín
- ciele:()=>{DB.me.ciel=+val("gl_c");DB.me.akt=+val("gl_t");const g=ciele();render();toast(`Nový denný cieľ: ${g.kcal} kcal · ${g.p} g bielkovín`)}});
+ ciele:()=>{DB.me.ciel=+val("gl_c");DB.me.akt=+val("gl_t");DB.me.tempo=+val("gl_m");DB.me.kcalV=0;const g=ciele();render();toast(`Nový denný cieľ: ${g.kcal} kcal · ${g.p} g bielkovín`)}});
 /* odtlačok hesla: 2000× HMAC-SHA256 (pomalé hádanie hesla), soľ = náhodné bajty uložené pri účte */
 function odtlacok(sol,heslo){let x=heslo;for(let i=0;i<2000;i++)x=[...hmac(sol,x)].map(b=>b.toString(16).padStart(2,"0")).join("");return x}
 // po prihlásení na novom telefóne (Supabase): profil z údajov pri registrácii
-function obProfil(m,em){const [fn]=(m.full_name||"").split(" ");Object.assign(DB.me,{name:m.full_name||"",fn,user:m.user||"",age:m.age,h:m.h,sex:m.sex||"m"});
+function obProfil(m,em){const [fn]=(m.full_name||"").split(" ");Object.assign(DB.me,{name:m.full_name||"",fn,user:m.user||"",age:m.age,h:m.h,sex:m.sex||"m",
+ ciel:m.ciel??1,akt:m.akt??1,tempo:m.tempo??1,cvaha:m.cvaha||m.w,kcalV:m.kcalV||0});
  DB.wt.length=0;DB.wt.push([TD.getDate()+"."+(TD.getMonth()+1)+".",f1(m.w),0]);DB.demo=false;DB.od=ISO;ciele()}
 // po prihlásení: appka s údajmi z tohto telefónu (ukážkové dáta z data.js sa nepoužijú)
 function obHotovo(){if(DB.demo!==false)DB.demo=false;vitajKoniec();setTimeout(()=>toast("Vitaj späť, "+(DB.me.fn||DB.me.name||"")+"!"),400)}
@@ -174,8 +249,8 @@ function obPoOAuth(u){if(!u||!localStorage.getItem(OAK)||u.app_metadata?.provide
  const m=u.user_metadata||{};
  if(m.age&&m.user){localStorage.removeItem(OAK);if(DB.ucet?.email!=u.email)obProfil(m,u.email);
   DB.ucet={email:u.email||"",user:m.user,p:u.app_metadata?.provider,od:DB.ucet?.od||ISO};ST.prihl=true;return obHotovo()}
- if(S.home.at(-1)?.p=="oauth")return; // už dopĺňa údaje
- window.ONB=true;document.documentElement.classList.add("onb");tab="home";S.home.length=0;S.home.push({v:"vitaj"},{v:"registr",p:"oauth"});render()}
+ if(S.home.at(-1)?.p=="oauth")return; // už dopĺňa údaje (krok 2 alebo 3)
+ REG={oauth:1};window.ONB=true;document.documentElement.classList.add("onb");tab="home";S.home.length=0;S.home.push({v:"vitaj"},{v:"reg2",p:"oauth",bt:"Prihlásenie"});render()}
 // natívna appka: prehliadač sa vráti odkazom sk.nexus.fitness://login?code=… → kód vymeníme za prihlásenie
 PL.App?.addListener("appUrlOpen",async e=>{if(!SB||!/^sk\.nexus\.fitness:\/\/login/.test(e.url||""))return;PL.Browser?.close().catch(()=>{});
  const q=new URL(e.url.replace(/^[^:]+:\/\//,"https://x/")).searchParams;

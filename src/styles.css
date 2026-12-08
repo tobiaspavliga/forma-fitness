@@ -555,3 +555,15 @@ html.full.gapb .phone .nav{bottom:4px}
 .szh button.x{border-color:transparent;background:rgba(120,120,128,.1);color:var(--mu);text-decoration:line-through;opacity:.55}
 .szp{text-align:center;margin:30px 0}.szsh{text-align:center;padding:0 16px 8px}.szsh h2{margin:0 0 4px}.szsh .rw{justify-content:space-between}
 .szdal{display:block;margin-top:10px;text-align:left}.szdal:disabled{color:var(--mu)}
+/* registrácia v 3 krokoch (start.js): pruh postupu, voľba cieľa, výsledok kalórií */
+.regp{display:flex;gap:6px;margin:2px 0 16px}.regp i{flex:1;height:4px;border-radius:99px;background:var(--line);transition:background .3s}.regp i.on{background:var(--ac)}
+.regh{margin:0 0 14px}
+.rgo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rgo button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:14px;transition:border-color .2s,background .2s}
+.rgo button b{font-size:24px;line-height:1;color:var(--mu)}.rgo button.on{border-color:var(--ac);background:rgba(7,153,165,.16)}.rgo button.on b{color:var(--ac)}
+.obg .obr[hidden]{display:none}.rgw .obr>span:first-child{width:104px}
+.rgmod{padding:10px}.rgmod .obsx{display:flex}
+.rgout{padding:14px 16px 16px;text-align:center;border-top:.5px solid var(--line)}
+.rgkc{color:var(--mu)}.rgkc b{display:block;font-size:40px;line-height:1.1;font-weight:800;color:var(--tx);letter-spacing:-.02em}
+.rgm{display:flex;justify-content:center;gap:22px;margin:12px 0 6px}.rgm span{display:flex;flex-direction:column;font-size:12px;color:var(--mu)}.rgm b{font-size:16px;color:var(--tx)}
+.rgi{margin-top:8px;color:var(--mu)}.rgi.zle{color:var(--bad)}
