@@ -67,8 +67,8 @@ VIEWS.registr=p=>{const O=p=="oauth"&&AU.user,md=O?AU.user.user_metadata||{}:{},
   ${obR("Vek",obF("ob_a",OBC,"rokov"))}
   ${obR("Výška",obF("ob_h",OBC,"cm"))}
   ${obR("Váha",obF("ob_w",OBC.replace("numeric","decimal")+' step=".1"',"kg"))}</div>
- <p class="mu sm" style="margin:6px 4px 0">Cieľ (schudnúť, udržať, nabrať) a koľkokrát týždenne trénuješ nastavíš neskôr v Nastavenia → Ciele a parametre.</p>
- ${O?`<div class="lab">Účet</div><div class="grp"><div class="rw"><span style="flex:1">${esc(cez)}</span><span class="mu">${esc(AU.user.email||"")}</span></div></div>`:`<div class="lab">Prihlasovacie údaje</div><div class="card" style="padding:4px 16px 16px">
+
+ ${O?`<div class="lab">Účet</div><div class="grp"><div class="rw"><span style="flex:1">${esc(cez)}</span><span class="mu">${esc(AU.user.email||"")}</span></div></div>`:`<div class="card" style="margin-top:12px;padding:4px 16px 16px">
   ${obPole("ob_e","email","E-mail","email",'autocapitalize="none" spellcheck="false"')}
   ${obPole("ob_h1","password","Vytvor si heslo","new-password")}
   <div class="silah" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="ob_hs" class="mu sm" style="margin-top:4px"></div>
