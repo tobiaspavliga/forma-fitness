@@ -74,6 +74,7 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .hero .hl{position:relative;z-index:2;width:62%}.hero .hf{position:absolute;right:4px;top:14px;bottom:14px;width:40%;display:flex;justify-content:center} /* celá postava od hlavy po chodidlá */
 /* svalová mapa: obrázok postavy + farebné vrstvy cez masky (src/img/sval-*.png) */
 .telo{display:inline-block;max-width:100%;vertical-align:top}.telo>div{position:relative}.telo img{display:block;width:100%;height:auto}
+.tz{transform-origin:0 0}.tz>div{position:relative}.telo2{display:grid;grid-template-columns:1fr 1fr;gap:4%}.telo2 .telo.f{width:100%;height:auto}
 .telo i{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}.telo.f{overflow:hidden;height:100%;width:auto}
 .up{letter-spacing:.06em;font-size:11.5px}.btn.big{border-radius:99px;padding:13px 22px;font-size:16px}.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font-size:20px;flex:none}
 .bar b{transition:width .5s,background-color .5s}.dng{color:var(--bad)}.exp{width:38px;height:38px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:18px}
@@ -316,6 +317,27 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 .wrest::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:rgba(7,153,165,.2);transition:width 1s linear}.wrest>*{position:relative}
 .wrest b{flex:1;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}.wrest b.run{color:var(--ac)}
 .wrl,.wrs{border:0;border-radius:99px;padding:10px 14px;font-weight:600;font-size:15px;background:var(--line);color:var(--tx)}.wrs{background:var(--ac);color:#fff;min-width:72px}
+/* tréning: zahrievacie + drop série, opakovania v zálohe (RIR), kardio (src/workout.js) */
+.wplus{display:flex;gap:6px;flex-wrap:wrap}.wplus .wwarm{margin-left:0}.wplus .wwarm:first-child{margin-left:4px}
+.wdrop{background:rgba(168,85,247,.16);color:#b98af5}.wrow.d .wn{color:#b98af5}
+.kgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kgr.k1{grid-template-columns:1fr}.kgr .wi input{max-width:70px}
+/* riadok s políčkom RIR: číslo · kg × opak. · RIR · ✓ */
+.wrow.rr{grid-template-columns:30px 1fr 8px 1fr 52px 40px;gap:4px}.wrow.rr .wn{width:28px;height:28px}.wrow.rr .wi{padding:9px 4px}.wrow.rr .wi input{font-size:17px}
+.wrr{flex-direction:column;align-items:center;gap:0;padding:4px 4px!important}.wrr input{text-align:center!important;max-width:34px;font-size:16px!important}.wrr span{font-size:10px;line-height:1}
+/* oddych: čas s ikonou upraviť + panel s dĺžkou */
+.wrt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:var(--mu);padding:0}.wrt b{flex:none}.wrt b:not(.run){color:var(--tx)}
+.rtv{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 18px}.rtv input{width:130px;font-size:40px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0;border-radius:18px}.rtv .ib{width:52px;height:52px;font-size:24px}
+.sdo{transition:transform .2s;display:grid;place-items:center}.sdr.open .sdo{transform:rotate(180deg)}
+.kchk{width:100%}.kok .kchk{background:var(--done)}
+/* editor splitu: potiahnutie za ≡, výmena cviku, zahrievacie/drop série */
+.sdr{display:block;position:relative;transition:transform .18s;background:var(--card)}.sdr.drag{transition:none;z-index:3;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:16px}
+.sdt{display:flex;align-items:center;gap:8px}.sdh{font-size:22px;color:var(--mu);cursor:grab;touch-action:none;padding:6px 4px;flex:none;user-select:none}.sdn{width:16px;flex:none}
+.sdc{display:flex;flex-wrap:wrap;gap:8px 12px;margin:8px 0 2px 30px}
+.stp{display:inline-flex;align-items:center;gap:6px;font-size:13px}.stp button{width:28px;height:28px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:16px;padding:0}.stp b{min-width:18px;text-align:center}
+/* súhrn tréningu (src/trening-suhrn.js) */
+.srow{display:grid;grid-template-columns:30px 1fr 10px 1fr 58px 34px;gap:5px;align-items:center;margin-top:6px}.srow.k{grid-template-columns:1fr 1fr 34px}
+.srow .wi{padding:7px 6px}.srow .wi input{font-size:16px}.srow .wn{width:26px;height:26px;font-size:13px}.srow.w .wn{color:#f59e0b}.srow.d .wn{color:#b98af5}
+.srow select{padding:7px 4px;font-size:12.5px;border-radius:12px;min-width:0}
 
 /* ===== Strava: fotoaparát, obrázky jedál, detail jedla, výsledok AI z fotky (src/strava.js) ===== */
 .cam{width:46px;height:46px;border-radius:50%;border:0;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(7,153,165,.35)}

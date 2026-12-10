@@ -31,9 +31,11 @@ const BODY = {
   "Predlaktia": [[166,901],[220,929],[224,912],[601,900],[547,930],[544,912],[917,913],[909,914],[956,916],[1312,912],[1320,915],[1272,916]], // spredu aj zozadu, od lakťa po zápästie (dlane ostávajú neutrálne)
   "Core": [[357,849],[411,848],[350,903],[414,903],[350,962],[416,962],[357,1027],[412,1022],[481,1028],[311,997],[458,995], // brucho, šikmé svaly
     [258,850],[505,815],[280,841],[488,836],[305,843],[463,842],[273,864],[493,869],[311,877],[462,875],[269,890],[499,888],[294,896],[469,901],[311,947],[463,937]], // pílovitý sval
-  "Nohy": [[274,1072],[494,1070],[254,1271],[514,1271],[290,1194],[478,1197],[319,1186],[449,1190],[356,1209],[412,1212],[318,1306],[447,1300],[360,1165],[409,1164],[292,1391],[478,1391],[243,1506],[524,1511],[304,1512],[468,1526],
-    [1056,1109],[1171,1108],[990,1169],[1239,1168],[1142,1202],[1005,1278],[1057,1296],[1172,1305],[1228,1307],[1024,1393],[1205,1394],[986,1417],[1052,1427],[1177,1435],[1241,1412],[990,1508],[1037,1514],[1191,1516],[1240,1518]]
+  "Nohy": [[274,1072],[494,1070],[254,1271],[514,1271],[290,1194],[478,1197],[319,1186],[449,1190],[356,1209],[412,1212],[318,1306],[447,1300],[360,1165],[409,1164],[243,1506],[524,1511],[304,1512],[468,1526],
+    [1056,1109],[1171,1108],[990,1169],[1239,1168],[1142,1202],[1005,1278],[1057,1296],[1172,1305],[1228,1307],[990,1508],[1037,1514],[1191,1516],[1240,1518]]
 };
+/* Koleno (spredu oblasť od kolena po členok medzi svalmi) a podkolenná jamka sa zámerne nefarbia –
+   nedajú sa cvičiť, farbia sa len svaly (ako v bežných fitness appkách). */
 const SUBOR = { "Horný hrudník": "horny-hrudnik", "Dolný hrudník": "dolny-hrudnik", "Chrbát": "chrbat", "Ramená": "ramena", "Biceps": "biceps", "Triceps": "triceps", "Core": "core", "Nohy": "nohy", "Predlaktia": "predlaktia" };
 
 (async () => {
@@ -94,14 +96,24 @@ const SUBOR = { "Horný hrudník": "horny-hrudnik", "Dolný hrudník": "dolny-hr
 
   fs.mkdirSync(OUT, { recursive: true });
   await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).extract(rez).resize(SIRKA).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(OUT, "telo.webp"));
+  /* 6) obdĺžnik každej partie zvlášť na prednej a zadnej postave (v pomere k šírke/výške polovice obrázka)
+        → appka podľa neho priblíži postavu na svaly, ktoré sa v tréningu cvičia */
+  const xs = x0 + fx * ow, r4 = v => +v.toFixed(3), bb = {};
   for (const [k, g] of PART.entries()) {
     const m = Buffer.alloc(N * 4, 255); for (let i = 0; i < N; i++) m[i * 4 + 3] = masky[k][i];
     await sharp(m, { raw: { width: W, height: H, channels: 4 } }).extract(rez).resize(SIRKA).png({ compressionLevel: 9, palette: true }).toFile(path.join(OUT, `sval-${SUBOR[g]}.png`));
+    const b = [[1, 1, 0, 0], [1, 1, 0, 0]];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (masky[k][y * W + x] > 128) {
+      const s = x < xs ? 0 : 1, hx = s ? (x - xs) / (x1 - xs) : (x - x0) / (xs - x0), hy = (y - y0) / oh, o = b[s];
+      o[0] = Math.min(o[0], hx); o[1] = Math.min(o[1], hy); o[2] = Math.max(o[2], hx); o[3] = Math.max(o[3], hy);
+    }
+    bb[g] = b.map(o => o[2] > o[0] ? o.map(r4) : null); // [x0,y0,x1,y1] spredu a zozadu, null = z tej strany nie je vidno
   }
   fs.writeFileSync(path.join(ROOT, "src", "telo.js"), `/* Svalová mapa – vygenerované skriptom scripts/svaly.js (nemeniť ručne).
    Obrázok postavy: src/img/telo.webp, masky partií: src/img/sval-*.png.
-   w×h = rozmer obrázka, fx = kde (pomer šírky) končí predná postava a začína zadná. */
-const TELO=${JSON.stringify({ w: SIRKA, h: vys, fx: +fx.toFixed(4), parts: PART.map(g => [g, SUBOR[g]]) })};
+   w×h = rozmer obrázka, fx = kde (pomer šírky) končí predná postava a začína zadná,
+   bb = obdĺžnik partie [x0,y0,x1,y1] na prednej a zadnej postave (pomer k polovici obrázka) – na priblíženie. */
+const TELO=${JSON.stringify({ w: SIRKA, h: vys, fx: +fx.toFixed(4), parts: PART.map(g => [g, SUBOR[g]]), bb })};
 `);
   console.log("hotovo:", SIRKA + "×" + vys, "fx", fx.toFixed(3), "oblastí", obl.length - 1);
 })();

@@ -1,4 +1,5 @@
 /* Svalová mapa – vygenerované skriptom scripts/svaly.js (nemeniť ručne).
    Obrázok postavy: src/img/telo.webp, masky partií: src/img/sval-*.png.
-   w×h = rozmer obrázka, fx = kde (pomer šírky) končí predná postava a začína zadná. */
-const TELO={"w":1000,"h":968,"fx":0.5,"parts":[["Horný hrudník","horny-hrudnik"],["Dolný hrudník","dolny-hrudnik"],["Chrbát","chrbat"],["Ramená","ramena"],["Biceps","biceps"],["Triceps","triceps"],["Predlaktia","predlaktia"],["Core","core"],["Nohy","nohy"]]};
+   w×h = rozmer obrázka, fx = kde (pomer šírky) končí predná postava a začína zadná,
+   bb = obdĺžnik partie [x0,y0,x1,y1] na prednej a zadnej postave (pomer k polovici obrázka) – na priblíženie. */
+const TELO={"w":1000,"h":968,"fx":0.5,"parts":[["Horný hrudník","horny-hrudnik"],["Dolný hrudník","dolny-hrudnik"],["Chrbát","chrbat"],["Ramená","ramena"],["Biceps","biceps"],["Triceps","triceps"],["Predlaktia","predlaktia"],["Core","core"],["Nohy","nohy"]],"bb":{"Horný hrudník":[[0.315,0.2,0.67,0.276],null],"Dolný hrudník":[[0.307,0.251,0.679,0.295],null],"Chrbát":[[0.278,0.151,0.712,0.348],[0.316,0.1,0.697,0.472]],"Ramená":[[0.212,0.186,0.773,0.272],[0.226,0.2,0.787,0.284]],"Biceps":[[0.19,0.261,0.794,0.362],null],"Triceps":[null,[0.183,0.268,0.832,0.371]],"Predlaktia":[[0.101,0.345,0.884,0.476],[0.115,0.356,0.9,0.483]],"Core":[[0.315,0.28,0.67,0.532],null],"Nohy":[[0.275,0.454,0.711,0.885],[0.29,0.425,0.723,0.859]]}};

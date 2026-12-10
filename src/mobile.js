@@ -55,7 +55,7 @@ const PLANS=[["Push/Pull/Legs + Upper/Lower",DB.split],["Upper/Lower 4×",{Po:"U
 const S={home:[{v:"home"}],train:[{v:"train"}],food:[{v:"food"}],prog:[{v:"prog"}],prof:[{v:"prof"}]};
 let ADDM="Raňajky",curT="",planIx=0,buy=false,sx="Bench press",wI;
 const HR={v:128,dur:1520,kc:0},R={on:false,t:0,max:120,thr:115};
-const split=()=>PLANS[planIx][1],MU=n=>(DB.lib.find(l=>l[0]==n)||LIB.find(l=>l[0]==n)||[0,"Core"])[1],exs=w=>[...(DB.ex[w]||[]),...(DB.extra[w]||[])];
+const split=()=>PLANS[planIx][1],MU=n=>isK(n)?"Kardio":(DB.lib.find(l=>l[0]==n)||LIB.find(l=>l[0]==n)||[0,"Core"])[1],exs=w=>[...(DB.ex[w]||[]),...(DB.extra[w]||[])];
 const fe=x=>typeof x=="number"?{...DB.fdb[x],g:0,x:1,e:DB.fdb[x].c=="Recepty"?"📖":"⭐"}:x; // záznam zjedeného jedla (staršie údaje = index do DB.fdb)
 const sum=k=>Object.values(DB.fm).flat().reduce((a,x)=>a+(fe(x)[k]||0),0),burn=()=>(ST.watch?Math.round(HR.kc):0)+DB.act.reduce((a,x)=>a+x.k,0);
 const left=()=>Math.ceil((new Date(DB.me.until)-TD)/864e5),best=x=>Math.max(0,...(DB.sess[x]||[]).map(s=>s[1]));
@@ -70,6 +70,22 @@ const TELO_IMG=["src/img/telo.webp",...TELO.parts.map(p=>`src/img/sval-${p[1]}.p
 const body=(fn,w=300)=>`<div class="telo" style="width:${typeof w=="number"?w+"px":w}" role="img" aria-label="Svalová mapa"><div>${vrstvy(fn)}</div></div>`;
 // len predná postava = ľavá časť obrázka (TELO.fx), napr. na karte tréningu
 const fbody=fn=>`<div class="telo f" style="aspect-ratio:${TELO.w*TELO.fx}/${TELO.h}" aria-hidden="true"><div style="width:${100/TELO.fx}%">${vrstvy(fn)}</div></div>`;
+/* --- priblíženie postavy na partie, ktoré sa dnes cvičia (napr. len nohy → detail nôh) ---
+   TELO.bb = obdĺžnik každej partie na prednej (0) a zadnej (1) postave. Spojíme obdĺžniky partií P,
+   zväčšíme najviac 1,6× (nie úplne – telo ostane čiastočne vidno) a posunieme tak, aby boli v strede.
+   Ak by zväčšenie bolo malé (partie po celom tele), postava ostane celá. */
+function zoomT(P,s){const B=P.map(m=>TELO.bb?.[m]?.[s]||TELO.bb?.[m]?.[1-s]).filter(Boolean);if(!B.length)return "";
+ const x0=Math.min(...B.map(b=>b[0])),y0=Math.min(...B.map(b=>b[1])),x1=Math.max(...B.map(b=>b[2])),y1=Math.max(...B.map(b=>b[3]));
+ const k=Math.min(1.6,.85/(x1-x0),.85/(y1-y0));if(k<1.1)return "";
+ const cl=t=>Math.min(0,Math.max(1-k,t)); // okraj obrázka nesmie vojsť dovnútra
+ return `translate(${f1(cl(.5-k*(x0+x1)/2)*100)}%,${f1(cl(.5-k*(y0+y1)/2)*100)}%) scale(${f1(k*100)/100})`}
+// polovica obrázka: s = 0 predná, 1 zadná postava; P = partie na priblíženie
+const pol=(fn,s,P)=>{const f=TELO.fx,w=s?1-f:f,z=P?.length?zoomT(P,s):"";
+ return `<div class="telo f" style="aspect-ratio:${TELO.w*w}/${TELO.h}" aria-hidden="true"><div class="tz"${z?` style="transform:${z}"`:""}><div style="width:${100/w}%${s?`;margin-left:-${f1(f/w*100)}%`:""}">${vrstvy(fn)}</div></div></div>`};
+const fbodyZ=(fn,P)=>pol(fn,0,P);
+const bodyZ=(fn,P)=>`<div class="telo2" role="img" aria-label="Svalová mapa">${pol(fn,0,P)}${pol(fn,1,P)}</div>`;
+// hlavné partie tréningu (bez pomocných svalov) – na ne sa postava priblíži
+const dayP=w=>[...new Set(exs(w).flatMap(x=>{const z=zasah(x);return Object.keys(z).filter(m=>z[m]>=1)}))];
 const SIVA="#414c51"; // farba svalov na obrázku (pre legendu)
 const MC="var(--ac)"; // akcent appky (tyrkysová) = dnešný tréning / vybraný sval
 const hl=set=>m=>set.includes(m)?MC:"";
@@ -189,7 +205,7 @@ train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))
  return{t:tx("train"),r:`<button class="btn" data-a="splOpen">Split</button>`,h:`<div class="wkn"><button class="ar" data-a="wk" data-i="-1" aria-label="Predošlý týždeň">‹</button><div class="ds">${strip}</div><button class="ar" data-a="wk" data-i="1" aria-label="Nasledujúci týždeň">›</button></div>
  ${st=="r"?'<div style="height:6px"></div>' // voľno: nadpis by len opakoval kartu „Deň voľna“ pod ním
   :`<h2 style="font-size:30px;line-height:1.1">${T[0].replace(/^(\S+)/,'$1<span style="color:var(--ac)">')}</span></h2><div style="height:12px"></div>`}
- ${ex.length?`<div class="hero"><div class="hl"><div class="mu sm up">${L}</div><h2 class="hn">${esc(w)}</h2><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať tréning"}</button></div><div class="hf">${fbody(dayMap(w))}</div></div>`:`<div class="hero"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Bez plánu</h2>${DB.wo?`<button class="btn big" data-a="free">Pokračovať</button>`:""}</div><div class="hf">${fbody(hl([]))}</div></div>`}
+ ${ex.length?`<div class="hero"><div class="hl"><div class="mu sm up">${L}</div><h2 class="hn">${esc(w)}</h2><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať tréning"}</button></div><div class="hf">${fbodyZ(dayMap(w),dayP(w))}</div></div>`:`<div class="hero"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Bez plánu</h2>${DB.wo?`<button class="btn big" data-a="free">Pokračovať</button>`:""}</div><div class="hf">${fbody(hl([]))}</div></div>`}
  ${st!="d"?`<button class="btn g big chg" data-a="sheet" data-v="dplan" data-i="${isoOf(selDt)}">${ex.length?"⇄ "+(isT?"Zmeniť dnešný plán":"Zmeniť plán dňa"):"＋ "+(isT?"Naplánovať dnešný tréning":"Naplánovať tréning")}</button>`:""}
  <div class="card" style="margin-top:14px;cursor:pointer" data-a="go" data-v="bodyfull" data-i=""><div class="row"><b>Svaly tento týždeň</b><span class="exp" aria-label="Analytika svalov">⤢</span></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div>${svSum(wg)}</div>
  <div class="lab">Rozpis · ${dl}</div><div class="grp">${ex.map(x=>row("go","exercise",x,x,MU(x),st=="f"?"›":(n=>n+(n==1?" séria":n>1&&n<5?" série":" sérií")+" ›")(isT?(DB.log[x]||[]).length:DB.wks[isoOf(selDt)]?.[x]||0))).join("")||'<div class="rw mu">Deň voľna – regenerácia je súčasť tréningu.</div>'}${ex.length?row("libOpen","day",w,"Pridať cvik","","＋"):""}</div>

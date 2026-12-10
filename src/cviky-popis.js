@@ -430,7 +430,8 @@ function cvStats(x){const L=(DB.log[x]||[]).filter(s=>s[1]>0),H=DB.sess[x]||[],b
   ${H.length>1?`<div style="margin-top:10px">${lines([[H.map(h=>h[1]),"#0799a5"]],H.map(h=>h[0]))}</div><div class="mu sm">Najťažšia séria v jednotlivých tréningoch</div>`:""}`}
 
 /* ---------- celý obsah detailu cviku ---------- */
-function cvHTML(x){const I=cvInfo(x),g=MU(x),z=zasah(x),T=TECH[I.cvp[1]]||TECH.staticke,lib=LIB.find(l=>l[0]==I.n),sv=lib?.[2]||"";
+function cvHTML(x){if(isK(x))return kHTML(x); // kardio má vlastný detail (src/kardio.js)
+ const I=cvInfo(x),g=MU(x),z=zasah(x),T=TECH[I.cvp[1]]||TECH.staticke,lib=LIB.find(l=>l[0]==I.n),sv=lib?.[2]||"";
  const pom=Object.keys(z).filter(k=>z[k]<1);
  return `<div class="card cvan">${cvSvg(x)}</div>
  <h2 style="margin:12px 0 2px">${esc(x)}</h2><div class="mu sm">${esc([g,sv,I.eq].filter(Boolean).join(" · "))}</div>
@@ -446,7 +447,7 @@ function cvHTML(x){const I=cvInfo(x),g=MU(x),z=zasah(x),T=TECH[I.cvp[1]]||TECH.s
 let CVF=false; // detail otvorený z výberu cviku → tlačidlo Pridať
 Object.assign(VIEWS,{
  cvik:x=>{const have=CVF&&PK&&(PK.to=="split"?SD.ex:PK.to=="wo"?DB.wo?.ex.map(e=>e.n)||[]:PK.to=="day"?exs(PK.w):[]).includes(x);
-  return{t:x,h:cvHTML(x)+(CVF?`<button class="btn big ${have?"g":""}" style="width:100%;margin-top:4px" data-a="cvAdd" data-i="${esc(x)}">${PK.to=="swap"?"⇄ Vymeniť za tento cvik":have?"✓ Pridané – odobrať":"＋ Pridať "+({split:"do splitu",wo:"do tréningu",day:"do dňa"}[PK.to]||"")}</button>`:"")}}
+  return{t:x,h:cvHTML(x)+(CVF?`<button class="btn big ${have?"g":""}" style="width:100%;margin-top:4px" data-a="cvAdd" data-i="${esc(x)}">${/swap/.test(PK.to)?"⇄ Vymeniť za tento cvik":have?"✓ Pridané – odobrať":"＋ Pridať "+({split:"do splitu",wo:"do tréningu",day:"do dňa"}[PK.to]||"")}</button>`:"")}}
 });
 Object.assign(ACT,{
  cvOpen:x=>{CVF=S[tab].at(-1).v=="lib";S[tab].push({v:"cvik",p:x,bt:curT});render("push")},

@@ -1,0 +1,73 @@
+/* ============================================================
+   KARDIO – aktivity, ktoré sa dajú pridať do splitu aj do tréningu ako cvik,
+   a odhad spálených kalórií (tréning aj kardio idú do „spálené“ v Strave).
+   Zápis: [názov, MET ľahko, MET stredne, MET naplno, vzdialenosť áno/nie, krátky popis].
+   MET = koľkokrát viac energie ako v pokoji – orientačné hodnoty podľa
+   Compendium of Physical Activities (Ainsworth a kol., 2011/2024).
+   Načítava sa hneď po cviky.js (MU v mobile.js už pozná KARDIO).
+   ============================================================ */
+const KARDIO=[
+ ["Beh vonku",7,9.8,11.8,1,"Behanie po ceste, v parku alebo na dráhe"],
+ ["Beh na páse",7,9,11.5,1,"Bežiaci pás – rýchlosť a sklon si nastavíš"],
+ ["Chôdza",3,3.8,5,1,"Svižná chôdza vonku alebo na páse"],
+ ["Chôdza do kopca na páse",5,6.5,8,1,"Pás so sklonom 8–15 % (napr. „12-3-30“)"],
+ ["Rotoped",4.8,6.8,8.8,1,"Stacionárny bicykel vo fitku"],
+ ["Spinning",6.8,8.5,10.8,0,"Skupinová hodina na spinningových bicykloch"],
+ ["Bicykel vonku",5.8,8,10,1,"Cyklistika po ceste alebo v teréne"],
+ ["Eliptický trenažér",4.5,5.5,7,1,"Orbitrek – šetrný ku kolenám"],
+ ["Veslovací trenažér",4.8,7,8.5,1,"Veslo – zapája nohy, chrbát aj ruky"],
+ ["Stepper / schody",6.5,8.8,10,0,"Stairmaster alebo schodisko"],
+ ["Air bike",6,8.5,12,0,"Bicykel s ventilátorom a pohyblivými rukoväťami (assault bike)"],
+ ["SkiErg",6,8,10,1,"Trenažér na ťahy ako pri bežkovaní"],
+ ["Švihadlo",8.3,11.8,12.3,0,"Skákanie cez švihadlo"],
+ ["HIIT / intervaly",4.3,8,10,0,"Krátke intenzívne úseky striedané s oddychom"],
+ ["Kruhový tréning",4.3,6,8,0,"Viac cvikov za sebou s minimom oddychu"],
+ ["Battle ropes",6,8,10.3,0,"Vlnenie ťažkými lanami"],
+ ["Tlačenie saní",6,8,10,0,"Sled push – tlačenie saní so záťažou"],
+ ["Plyometria / skoky",6,8,9,0,"Skoky na debnu, výskoky, odrazy"],
+ ["Box – vrece",5.5,7.8,9,0,"Údery do boxovacieho vreca"],
+ ["Plávanie",5.8,8.3,9.8,1,"Plávanie v bazéne"],
+ ["Aerobik",5,7.3,8.5,0,"Skupinová hodina aerobiku alebo step aerobiku"],
+ ["Zumba",5.5,6.5,8.8,0,"Tanečná fitness hodina"],
+ ["Turistika",5.3,6.5,7.8,1,"Chôdza po horách s prevýšením"],
+ ["Nordic walking",4.8,5.7,6.8,1,"Chôdza s palicami"],
+ ["Inline korčule",7.5,9.8,12.5,1,"Korčuľovanie na kolieskových korčuliach"],
+ ["Bežky",6.8,9,12.5,1,"Bežecké lyžovanie"],
+ ["Futbal",7,8,10,0,"Rekreačný futbal alebo zápas"],
+ ["Basketbal",6,6.5,8,0,"Streľba na kôš alebo zápas"],
+ ["Tenis",5,7.3,8,0,"Štvorhra až dvojhra"],
+ ["Squash",7.3,9.5,12,0,"Rýchla raketová hra v hale"],
+ ["Bedminton",5.5,7,8,0,"Rekreačne alebo súťažne"],
+ ["Volejbal",3,4,6,0,"Rekreačný alebo plážový volejbal"],
+ ["Lezenie / bouldering",5.8,7.5,8,0,"Lezecká stena alebo boulder"],
+ ["Joga",2.5,3,4,0,"Joga – od pokojnej po power jogu"],
+ ["Strečing / mobilita",2.3,2.5,3,0,"Naťahovanie a mobilita kĺbov"]];
+const INT=["Ľahko","Stredne","Naplno"]; // intenzita kardia
+const kardio=n=>KARDIO.find(k=>k[0]==n);
+const isK=n=>!!kardio(n);
+
+/* ---------- kalórie ----------
+   Údaje o mne: váha (posledný zápis), výška, vek, pohlavie – chýbajúce nahradí priemer. */
+const ja=()=>({w:+(DB.wt.at(-1)?.[1])||75,h:+DB.me.h||178,a:+DB.me.age||25,z:DB.me.sex=="z"});
+// bazálny metabolizmus (Mifflin-St Jeor), kcal za deň
+const bmr=()=>{const{w,h,a,z}=ja();return 10*w+6.25*h-5*a+(z?-161:5)};
+/* Bez tepu: MET × váha × hodiny. MET je počítaný na „priemerného“ človeka (pokoj 3,5 ml O₂/kg/min),
+   preto ho opravíme podľa vlastného pokojového výdaja z váhy, výšky, veku a pohlavia
+   (corrected MET – Kozey a kol., 2010). Výsledok = kcal. */
+function kcalMET(met,min){const{w}=ja(),pokoj=bmr()/1440/5*1000/w; // pokojová spotreba O₂ v ml/kg/min
+ return Math.round(met*3.5/pokoj*w*min/60)}
+/* S tepom (hodinky): rovnica Keytel a kol. (2005) – z priemerného tepu, váhy, veku a pohlavia. */
+function kcalHR(bpm,min){const{w,a,z}=ja();
+ const zaMin=z?(-20.4022+.4472*bpm-.1263*w+.074*a)/4.184:(-55.0969+.6309*bpm+.1988*w+.2017*a)/4.184;
+ return Math.max(0,Math.round(zaMin*min))}
+// kardio cvik v tréningu: minúty × MET podľa intenzity
+const kMin=e=>+e.min||0;
+const kcalK=e=>{const k=kardio(e.n);return k&&kMin(e)?kcalMET(k[1+(e.int??1)],kMin(e)):0};
+const MET_SILA=5; // silový tréning so sériami a oddychmi (Compendium: 3,5 mierne – 6 intenzívne)
+
+/* ---------- detail kardia (namiesto animovanej postavičky pri silových cvikoch) ---------- */
+function kHTML(x){const k=kardio(x);
+ return `<div class="card"><h2 style="margin:0 0 2px">${esc(x)}</h2><div class="mu sm">Kardio${k[4]?" · zapisuješ čas aj vzdialenosť":" · zapisuješ čas"}</div>
+  <p class="sm" style="margin:10px 0 0">${esc(k[5])}</p></div>
+ <div class="lab">Koľko spáliš za 30 minút</div><div class="grp">${INT.map((t,i)=>`<div class="rw"><div><b>${t}</b><div class="mu sm">MET ${String(k[1+i]).replace(".",",")}</div></div><b>≈ ${kcalMET(k[1+i],30)} kcal</b></div>`).join("")}</div>
+ <div class="mu sm" style="margin:8px 4px">Odhad podľa tvojej váhy, výšky, veku a pohlavia (MET hodnoty z Compendium of Physical Activities). S hodinkami sa ráta z tepu.</div>`}
