@@ -70,20 +70,25 @@ const TELO_IMG=["src/img/telo.webp",...TELO.parts.map(p=>`src/img/sval-${p[1]}.p
 const body=(fn,w=300)=>`<div class="telo" style="width:${typeof w=="number"?w+"px":w}" role="img" aria-label="Svalová mapa"><div>${vrstvy(fn)}</div></div>`;
 // len predná postava = ľavá časť obrázka (TELO.fx), napr. na karte tréningu
 const fbody=fn=>`<div class="telo f" style="aspect-ratio:${TELO.w*TELO.fx}/${TELO.h}" aria-hidden="true"><div style="width:${100/TELO.fx}%">${vrstvy(fn)}</div></div>`;
-/* --- priblíženie postavy na partie, ktoré sa dnes cvičia (napr. len nohy → detail nôh) ---
-   TELO.bb = obdĺžnik každej partie na prednej (0) a zadnej (1) postave. Spojíme obdĺžniky partií P,
-   zväčšíme najviac 1,6× (nie úplne – telo ostane čiastočne vidno) a posunieme tak, aby boli v strede.
-   Ak by zväčšenie bolo malé (partie po celom tele), postava ostane celá. */
-function zoomT(P,s){const B=P.map(m=>TELO.bb?.[m]?.[s]||TELO.bb?.[m]?.[1-s]).filter(Boolean);if(!B.length)return "";
- const x0=Math.min(...B.map(b=>b[0])),y0=Math.min(...B.map(b=>b[1])),x1=Math.max(...B.map(b=>b[2])),y1=Math.max(...B.map(b=>b[3]));
- const k=Math.min(1.6,.85/(x1-x0),.85/(y1-y0));if(k<1.1)return "";
- const cl=t=>Math.min(0,Math.max(1-k,t)); // okraj obrázka nesmie vojsť dovnútra
- return `translate(${f1(cl(.5-k*(x0+x1)/2)*100)}%,${f1(cl(.5-k*(y0+y1)/2)*100)}%) scale(${f1(k*100)/100})`}
-// polovica obrázka: s = 0 predná, 1 zadná postava; P = partie na priblíženie
-const pol=(fn,s,P)=>{const f=TELO.fx,w=s?1-f:f,z=P?.length?zoomT(P,s):"";
- return `<div class="telo f" style="aspect-ratio:${TELO.w*w}/${TELO.h}" aria-hidden="true"><div class="tz"${z?` style="transform:${z}"`:""}><div style="width:${100/w}%${s?`;margin-left:-${f1(f/w*100)}%`:""}">${vrstvy(fn)}</div></div></div>`};
-const fbodyZ=(fn,P)=>pol(fn,0,P);
-const bodyZ=(fn,P)=>`<div class="telo2" role="img" aria-label="Svalová mapa">${pol(fn,0,P)}${pol(fn,1,P)}</div>`;
+/* --- priblíženie postavy na partie, ktoré sa dnes cvičia (ako detail v iných fitness appkách) ---
+   Predná a zadná postava vedľa seba od kraja po kraj karty. TELO.bb = obdĺžnik každej partie na prednej (0)
+   a zadnej (1) polovici obrázka. Spojíme obdĺžniky partií P a zväčšíme tak, aby partie vyplnili šírku
+   (malá partia sa ráta aspoň ako 60 % šírky, aby nebol obrázok príliš priblížený; kraje postupne zmiznú – CSS maska), no aspoň 3/4 ich výšky ostali vidno.
+   Výška okna sa prispôsobí partii (hrudník = nižšie okno, nohy = vyššie). */
+const bbP=(P,s)=>{const B=P.map(m=>TELO.bb?.[m]?.[s]).filter(Boolean);return B.length?[Math.min(...B.map(b=>b[0])),Math.min(...B.map(b=>b[1])),Math.max(...B.map(b=>b[2])),Math.max(...B.map(b=>b[3]))]:null};
+function zoomP(P,m=2.1){const R=TELO.h/(TELO.w*TELO.fx),U=[bbP(P,0),bbP(P,1)].filter(Boolean); // R = výška/šírka polovice obrázka
+ if(!U.length)return null;const x0=Math.min(...U.map(b=>b[0])),y0=Math.min(...U.map(b=>b[1])),x1=Math.max(...U.map(b=>b[2])),y1=Math.max(...U.map(b=>b[3])),hy=(y1-y0)*R;
+ const k=Math.min(m,1.1/Math.max(.6,x1-x0),1.3/(.75*hy)),a=Math.min(1.35,Math.max(1,k*hy*1.4)); // k = zväčšenie, a = výška okna / šírka
+ // posun pre jednu stranu: stred jej partií do stredu okna, okraj obrázka nesmie vojsť dovnútra
+ const pos=s=>{const b=bbP(P,s)||[x0,y0,x1,y1],H=k*R/a,c=(v,m)=>m>=1?Math.min(0,Math.max(1-m,v)):(1-m)/2;
+  return[c(.5-k*(b[0]+b[2])/2,k),c(.5-H*(b[1]+b[3])/2,H)]};
+ return{k,a,pos}}
+// polovica obrázka: s = 0 predná, 1 zadná postava; Z = výsledok zoomP (alebo null = celá postava)
+const pol=(fn,s,Z)=>{const f=TELO.fx,w=s?1-f:f,inner=`<div style="width:${f1(100/w)}%${s?`;margin-left:-${f1(f/w*100)}%`:""}">${vrstvy(fn)}</div>`;
+ if(!Z)return `<div class="telo f" style="aspect-ratio:${TELO.w*w}/${TELO.h}" aria-hidden="true">${inner}</div>`;
+ const[tx,ty]=Z.pos(s);return `<div class="telo tzc" style="aspect-ratio:1/${f1(Z.a*100)/100}" aria-hidden="true"><div class="tz" style="left:${f1(tx*100)}%;top:${f1(ty*100)}%;width:${f1(Z.k*100)}%">${inner}</div></div>`};
+const fbodyZ=(fn,P)=>pol(fn,0,P?.length?zoomP(P):null);
+const bodyZ=(fn,P,m)=>{const Z=P?.length?zoomP(P,m):null;return `<div class="telo2${Z?" zz":""}" role="img" aria-label="Svalová mapa">${pol(fn,0,Z)}${pol(fn,1,Z)}</div>`};
 // hlavné partie tréningu (bez pomocných svalov) – na ne sa postava priblíži
 const dayP=w=>[...new Set(exs(w).flatMap(x=>{const z=zasah(x);return Object.keys(z).filter(m=>z[m]>=1)}))];
 const SIVA="#414c51"; // farba svalov na obrázku (pre legendu)
@@ -139,7 +144,8 @@ const wk=g=>m=>pcol(wpct(g,m));
 function lines(ser,labels){const W=360,H=150,n=labels.length;return `<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img">${ser.map(([v,c])=>{const mn=Math.min(...v),mx=Math.max(...v)||1,px=i=>14+i*(W-28)/Math.max(1,n-1),py=y=>H-10-(mx==mn?.5:(y-mn)/(mx-mn))*(H-30);return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${v.map((y,i)=>px(i)+","+py(y)).join(" ")}"/>${v.map((y,i)=>`<circle cx="${px(i)}" cy="${py(y)}" r="3.2" fill="${c}"><title>${labels[i]}: ${y}</title></circle>`).join("")}`}).join("")}${labels.map((l,i)=>`<text x="${14+i*(W-28)/Math.max(1,n-1)}" y="${H+14}" text-anchor="middle" font-size="10" fill="var(--mu)">${l}</text>`).join("")}</svg>`}
 /* --- pomocné UI --- */
 const row=(a,v,i,l,sub,r="")=>`<button class="rw" data-a="${a}" data-v="${v||""}" data-i="${esc(i)}"><div><b>${l}</b>${sub?`<div class="mu sm">${sub}</div>`:""}</div><span class="mu">${r||"›"}</span></button>`;
-const ring=(v,max,txt,sub)=>{const c=2*Math.PI*42,p=Math.max(0,Math.min(1,v/max));return `<div style="position:relative;width:150px;height:150px;margin:0 auto"><svg viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="${v>max?"var(--bad)":"var(--ac)"}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${p*c} ${c}" transform="rotate(-90 50 50)"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:30px">${txt}</b><div class="mu sm">${sub}</div></div></div></div>`};
+const ring=(v,max,txt,sub,col)=>{ // col = vlastná farba kruhu (Strava: zelená/oranžová/červená podľa pc3)
+const c=2*Math.PI*42,p=Math.max(0,Math.min(1,v/max));return `<div style="position:relative;width:150px;height:150px;margin:0 auto"><svg viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="${col||(v>max?"var(--bad)":"var(--ac)")}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${p*c} ${c}" transform="rotate(-90 50 50)"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:30px">${txt}</b><div class="mu sm">${sub}</div></div></div></div>`};
 const seg=(a,key,opts,cur)=>`<div class="seg w">${opts.map(o=>`<button class="${o==cur?"on":""}" data-a="${a}" data-i="${key?key+":":""}${o}">${o}</button>`).join("")}</div>`;
 const sw=(k,on)=>`<button class="sw ${on?"on":""}" role="switch" aria-checked="${on}" data-a="tg" data-i="${k}"></button>`;
 /* obsadenosť fitka: koľko ľudí je práve vo fitku podľa pípnutí turniketu cez appku (DB.occ – rovnaký údaj
@@ -169,10 +175,31 @@ const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="
 /* kalórie: v strede koláčový graf – koľko máme zjesť (cieľ + aktivita), v ňom zjedené a percento;
    naľavo zjedené (ťuknutím zapíšeš jedlo), napravo spálené (ťuknutím zapíšeš spálené kalórie) */
 const calorieHTML=()=>{const e=Math.round(sum("k")),b=burn(),g=DB.goal.kcal+b,p=Math.round(e/g*100);
- return `<div class="kc3"><button class="kcs" data-a="go" data-v="add" data-i="${mealNow()}" aria-label="Zapísať jedlo"><span class="kci">🍽️</span><b>${e}</b><span>zjedené kcal</span></button>${ring(e,g,e,p+" % z "+g)}
+ return `<div class="kc3"><button class="kcs" data-a="go" data-v="add" data-i="${mealNow()}" aria-label="Zapísať jedlo"><span class="kci">🍽️</span><b>${e}</b><span>zjedené kcal</span></button>${ring(e,g,e,p+" % z "+g,pc3(p))}
  <button class="kcs" data-a="go" data-v="activity" data-i="" aria-label="Zapísať spálené kalórie"><span class="kci">🔥</span><b>${b}</b><span>spálené kcal</span></button></div>
  <div class="mu sm" style="text-align:center;margin-top:10px">Cieľ ${DB.goal.kcal} kcal + ${b} kcal z aktivity</div>`};
 const hist=d=>dstate(new Date(TD.getFullYear(),TD.getMonth(),d,12));
+/* kalendár po mesiacoch: calM = posun od aktuálneho mesiaca (0 = teraz, −1 = minulý…)
+   dozadu najďalej po mesiac prvého zápisu (DB.od alebo najstarší odcvičený deň), dopredu 2 mesiace na plánovanie */
+let calM=0;
+const calPrvy=()=>{const k=[DB.od,...Object.keys(DB.done),...Object.keys(DB.wks||{})].filter(Boolean).sort()[0];if(!k)return 0;
+ const d=new Date(k+"T12:00:00");return Math.min(0,(d.getFullYear()-TD.getFullYear())*12+d.getMonth()-TD.getMonth())};
+const MES=["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
+// súčty dní v rozsahu [od, do] (len od prvého zápisu po dnešok): odcvičené, vynechané, voľno
+function calSum(a,b){const o={d:0,s:0,r:0},d=new Date(a);const k0=[DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0]||isoOf(TD);
+ for(;d<=b&&day0(d)<=day0(TD);d.setDate(d.getDate()+1)){if(isoOf(d)<k0)continue;const x=dstate(d);if(x=="d"||x=="s"||x=="r")o[x]++}return o}
+function calHTML(full){const m0=calPrvy();calM=Math.max(m0,Math.min(2,calM));const z=new Date(TD.getFullYear(),TD.getMonth()+calM,1,12),y=z.getFullYear(),mo=z.getMonth(),
+ n=new Date(y,mo+1,0).getDate(),off=(z.getDay()+6)%7;
+ let c=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>`<span class="h">${d}</span>`).join("")+"<span></span>".repeat(off);
+ for(let d=1;d<=n;d++){const x=new Date(y,mo,d,12),now=x.toDateString()==TD.toDateString(),sel=x.toDateString()==selDt.toDateString();
+  c+=full?`<button class="${now?"t":dstate(x)}${sel?" sel":""}" data-a="calDay" data-i="${isoOf(x)}" aria-label="${d}. ${mo+1}.">${d}</button>`:`<span class="${now?"t":dstate(x)}">${d}</span>`}
+ return `<div class="calh"><button class="ar" data-a="calM" data-i="-1" ${calM<=m0?"disabled":""} aria-label="Predošlý mesiac">‹</button><b>${MES[mo]} ${y}</b><button class="ar" data-a="calM" data-i="1" ${calM>=2?"disabled":""} aria-label="Nasledujúci mesiac">›</button></div><div class="cal${full?" big":""}">${c}</div>`}
+// celá obrazovka kalendára: mesiac + koľkokrát som cvičil, vynechal a mal voľno (mesiac aj celkovo)
+const kalView=()=>{calHTML(1);const z=new Date(TD.getFullYear(),TD.getMonth()+calM,1,12),M=calSum(z,new Date(z.getFullYear(),z.getMonth()+1,0,12)),
+ V=calSum(new Date((([DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0])||isoOf(TD))+"T12:00:00"),TD),
+ t=(o,h)=>`<div class="lab">${h}</div><div class="card"><div class="ftot cals"><div><b style="color:var(--done)">${o.d}</b><span>odcvičené</span></div><div><b style="color:var(--skip)">${o.s}</b><span>vynechané</span></div><div><b>${o.r}</b><span>voľno</span></div></div></div>`;
+ return{t:"Kalendár",h:`<div class="card">${calHTML(1)}<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span><span><i class="dot" style="background:var(--today)"></i>Dnes</span></div></div>
+ ${t(M,MES[z.getMonth()]+" "+z.getFullYear())}${t(V,"Celkovo od začiatku")}`}};
 /* ============================================================
    OBRAZOVKY
    ============================================================ */
@@ -196,27 +223,25 @@ home:()=>{const l=left(),warn=l<5,no=DB.me.plan=="Bez permanentky"; // no = nov�
  <div class="sech"><h2>Gym sociál</h2>${inboxBtn()}</div>${stories()}${feedHTML()}`}},
 /* Gym sociál (príbehy, príspevky, profily, správy) je v src/social.js */
 /* ===== 2) TRÉNINGY: horizontálne dni · svalová mapa · rozpis · kalendár ===== */
-train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))],st=dstate(selDt),isT=selDt.toDateString()==TD.toDateString(),dl=`${FN[selDay]} ${selDt.getDate()}.${selDt.getMonth()+1}.`,
- y=TD.getFullYear(),mo=TD.getMonth(),n=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7,mon=new Date(selDt);mon.setDate(selDt.getDate()-((selDt.getDay()+6)%7));
- let cells=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>`<span class="h">${d}</span>`).join("")+"<span></span>".repeat(off);for(let d=1;d<=n;d++)cells+=`<span class="${d==TD.getDate()?"t":hist(d)}">${d}</span>`;
+train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))],st=dstate(selDt),isT=selDt.toDateString()==TD.toDateString(),dl=`${FN[selDay]} ${selDt.getDate()}.${selDt.getMonth()+1}.`,mon=new Date(selDt);mon.setDate(selDt.getDate()-((selDt.getDay()+6)%7));
  const strip=[...Array(7)].map((_,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const sel=d.toDateString()==selDt.toDateString(),now=d.toDateString()==TD.toDateString();return `<button class="dc ${dstate(d)} ${sel?"sel":""} ${now?"now":""}" data-a="day" data-i="${d.toISOString().slice(0,10)}" aria-label="${FN[WD[d.getDay()]]} ${d.getDate()}"><b>${d.getDate()}</b><span>${["N","P","U","S","Š","P","S"][d.getDay()]}</span></button>`}).join("");
  const L={d:"✓ ODCVIČENÉ",s:"VYNECHANÉ",t:"DNES",f:dl.toUpperCase()}[st]; // stav dňa nad názvom tréningu
  const T={r:["Deň voľna.",""],d:[w+" odcvičený.","Skvelá práca. Cviky nájdeš nižšie."],s:[w+" vynechaný.","Tento tréning si preskočil."],t:[w+" je na rade.","Tvoj plánovaný tréning je pripravený, alebo trénuj niečo iné."],f:[w+" je naplánovaný.","Pripravený na "+dl]}[st];
  return{t:tx("train"),r:`<button class="btn" data-a="splOpen">Split</button>`,h:`<div class="wkn"><button class="ar" data-a="wk" data-i="-1" aria-label="Predošlý týždeň">‹</button><div class="ds">${strip}</div><button class="ar" data-a="wk" data-i="1" aria-label="Nasledujúci týždeň">›</button></div>
  ${st=="r"?'<div style="height:6px"></div>' // voľno: nadpis by len opakoval kartu „Deň voľna“ pod ním
   :`<h2 style="font-size:30px;line-height:1.1">${T[0].replace(/^(\S+)/,'$1<span style="color:var(--ac)">')}</span></h2><div style="height:12px"></div>`}
- ${ex.length?`<div class="hero"><div class="hl"><div class="mu sm up">${L}</div><h2 class="hn">${esc(w)}</h2><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať tréning"}</button></div><div class="hf">${fbodyZ(dayMap(w),dayP(w))}</div></div>`:`<div class="hero"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Bez plánu</h2>${DB.wo?`<button class="btn big" data-a="free">Pokračovať</button>`:""}</div><div class="hf">${fbody(hl([]))}</div></div>`}
+ ${ex.length?`<div class="hero hz"><div class="hzf">${bodyZ(dayMap(w),dayP(w))}</div><div class="hzr"><h2 class="hn">${esc(w)}</h2><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať"}</button></div></div>`:`<div class="hero"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Bez plánu</h2>${DB.wo?`<button class="btn big" data-a="free">Pokračovať</button>`:""}</div><div class="hf">${fbody(hl([]))}</div></div>`}
  ${st!="d"?`<button class="btn g big chg" data-a="sheet" data-v="dplan" data-i="${isoOf(selDt)}">${ex.length?"⇄ "+(isT?"Zmeniť dnešný plán":"Zmeniť plán dňa"):"＋ "+(isT?"Naplánovať dnešný tréning":"Naplánovať tréning")}</button>`:""}
- <div class="card" style="margin-top:14px;cursor:pointer" data-a="go" data-v="bodyfull" data-i=""><div class="row"><b>Svaly tento týždeň</b><span class="exp" aria-label="Analytika svalov">⤢</span></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div>${svSum(wg)}</div>
+ <div class="card" style="margin-top:14px;cursor:pointer" data-a="go" data-v="bodyfull" data-i=""><div class="row"><b>Svaly tento týždeň</b><span class="exp" aria-label="Nahliadnuť do analytiky svalov"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div></div>
  <div class="lab">Rozpis · ${dl}</div><div class="grp">${ex.map(x=>row("go","exercise",x,x,MU(x),st=="f"?"›":(n=>n+(n==1?" séria":n>1&&n<5?" série":" sérií")+" ›")(isT?(DB.log[x]||[]).length:DB.wks[isoOf(selDt)]?.[x]||0))).join("")||'<div class="rw mu">Deň voľna – regenerácia je súčasť tréningu.</div>'}${ex.length?row("libOpen","day",w,"Pridať cvik","","＋"):""}</div>
- <div class="lab">Kalendár</div><div class="card"><div class="cal">${cells}</div><div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span><span><i class="dot" style="background:var(--today)"></i>Dnes</span></div></div>`}},
+ <div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="kalendar" data-i="">${calHTML()}<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span><span><i class="dot" style="background:var(--today)"></i>Dnes</span></div></div>`}},
 /* detail svalov: len väčšia postava (bez legendy a čísel) */
 /* bodyfull = analytika svalov (src/svaly-analytika.js) */
 exercise:x=>{const L=DB.log[x]||[],last=L.at(-1)||[60,8];return{t:x,h:`${cvHTML(x)}<div class="lab">Zapísať sériu</div><div class="card"><b>Série</b>${L.map((s,j)=>`<div class="set"><span class="mu">${j+1}</span><span>${wt(s[0])}</span><span>${s[1]}×</span><span style="color:var(--ac)">${j&&s[0]>L[j-1][0]?"▲":""}</span></div>`).join("")||'<div class="mu sm" style="margin-top:6px">Zatiaľ žiadna séria.</div>'}<div class="row" style="gap:6px;margin-top:10px"><input type="number" step=".5" id="kg" value="${last[0]}" aria-label="kg"><input type="number" id="rp" value="${last[1]}" aria-label="opakovania"><button class="btn" data-a="setadd" data-i="${esc(x)}">Zapísať</button></div></div><div class="card"><b>Smart oddych</b><div class="row" style="gap:8px;margin:8px 0"><div><div class="mu sm">Tep pod (BPM)</div><input id="thr" type="number" value="${R.thr}"></div><div><div class="mu sm">Max. (s)</div><input id="mx" type="number" value="${R.max}"></div></div><div id="rest">${restHTML()}</div></div>`}},
 /* ===== 3) STRAVA: kruh · makrá · voda · aktivita + hodinky ===== */
 food:()=>{/* percentá makier majú 3 pevné farby podľa pc3(), pruh zelená → oranžová → červená podľa pc() */const N=[["Bielkoviny","p",DB.goal.p],["Sacharidy","s",DB.goal.c],["Tuky","f",DB.goal.f],["Vláknina","fi",DB.g2.fi],["Cukor","su",DB.g2.su],["Soľ","sa",DB.g2.sa]],wp=Math.round(DB.water/DB.waterGoal*100),wc=pc(wp);
  return{t:tx("food"),r:`<button class="cam" data-a="foto" aria-label="Odfotiť jedlo – AI ho rozpozná">${CAM}</button>`,h:`<div class="card"><b>Kalórie</b><div id="ringb" style="margin-top:8px">${calorieHTML()}</div></div>
- <div class="card">${N.map(([l,k,g])=>{const v=sum(k),q=Math.round(v/g*100),c=pc3(q),bc=pc(q);return `<div style="margin-bottom:12px"><div class="row sm"><span>${l}</span><span class="mu">${f1(v)} / ${g} g · <b style="color:${c}">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${bc}"></b></div></div>`}).join("")}</div>
+ <div class="card">${N.map(([l,k,g])=>{const v=sum(k),q=Math.round(v/g*100),c=pc3(q);return `<div style="margin-bottom:12px"><div class="row sm"><span>${l}</span><span class="mu">${f1(v)} / ${g} g · <b style="color:${c}">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}</div>
  <div class="lab">Zjedené jedlá</div>${MEALS.map(m=>{const L=DB.fm[m]||[];return `${(o=>`<div class="grp"><div class="rw mrow"><button class="mh ${o?"open":""}" data-a="mfold" data-i="${m}" aria-expanded="${o}"><span class="chev2" aria-hidden="true">›</span><span class="mt"><b>${m}</b><span class="mu">${Math.round(L.reduce((a,x)=>a+fe(x).k,0))} kcal${L.length?" · "+L.length+" "+(L.length==1?"položka":L.length<5?"položky":"položiek"):""}</span></span></button><button class="btn g" data-a="go" data-v="add" data-i="${m}" aria-label="Pridať jedlo: ${m}">＋</button></div>${o?L.map((x,j)=>{x=fe(x);return `<div class="rw fr">${fimg(x)}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${x.g?x.g+" g":(x.x&&x.x!=1?x.x+"× ":"")+esc(x.u||"porcia")} · ${Math.round(x.k)} kcal · B ${f1(x.p)} g</div></div><button class="ib sm2" data-a="delf" data-v="${m}" data-i="${j}" aria-label="Odstrániť">✕</button></div>`}).join(""):""}</div>`)(!!ST.mo?.[m])}`}).join("")}
  <div class="card"><div class="row"><b>Pitný režim</b><span class="mu sm">${DB.water} / ${DB.waterGoal} ml · <b style="color:${pc3(wp)}">${wp} %</b></span></div><div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,wp)}%;background:${wc}"></b></div><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="wa" data-i="${DB.glass}" aria-label="Pridať vodu">＋</button></div><div class="mu sm" style="margin-top:8px">Ťuknutím pridáš ${DB.glass} ml</div></div>
  ${kofHTML()}
@@ -232,6 +257,7 @@ prog:()=>{if(!DB.sess[sx]&&Object.keys(DB.sess).length)sx=Object.keys(DB.sess)[0
  ${odzHTML()}`}}, // achievementy sú v src/odznaky.js
 /* ===== 5) NASTAVENIA sú v src/settings.js ===== */
 };
+VIEWS.kalendar=kalView;
 selDay=WD[TD.getDay()];let selDt=new Date(TD);selDt.setHours(12,0,0,0);
 /* ============================================================
    ROUTER
@@ -303,7 +329,7 @@ const num=id=>parseFloat(document.getElementById(id)?.value)||0,val=id=>(documen
 const ACT={
  // záložka sa vždy otvorí od začiatku (hlavná obrazovka, hore) – rozbehnutý tréning (obrazovka "wo") ostane otvorený
  tab:s=>{const st=S[s],w=st.findIndex(e=>e.v=="wo");st.length=w>0&&DB.wo?w+1:1;tab=s;render()},go:(s,t)=>{S[tab].push({v:t.dataset.v,p:s,bt:curT});render("push")},back:()=>popN(1),
- day:s=>{selDt=new Date(s+"T12:00:00");selDay=WD[selDt.getDay()];render()},wk:s=>{selDt.setDate(selDt.getDate()+7*s);selDay=WD[selDt.getDay()];render()},
+ day:s=>{selDt=new Date(s+"T12:00:00");selDay=WD[selDt.getDay()];render()},calM:s=>{calM+=+s;render()},calDay:s=>{ACT.day(s);S.train=[{v:"train"}];render()},wk:s=>{selDt.setDate(selDt.getDate()+7*s);selDay=WD[selDt.getDay()];render()},
  
  sx:s=>{sx=s;render()},
    setadd:s=>{const kg=num("kg"),rp=num("rp");if(kg>0&&rp>0){(DB.log[s]??=[]).push([kg,rp]);logSets(s,1);const L=(DB.sess[s]??=[]),d=TD.getDate()+"."+(TD.getMonth()+1)+".";if(L.length&&L.at(-1)[0]==d)L.at(-1)[1]=Math.max(L.at(-1)[1],kg);else L.push([d,kg]);startRest();render()}},skip:()=>{R.on=false;render()},

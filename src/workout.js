@@ -96,10 +96,10 @@ function kCard(e,i){const K=kardio(e.n);
 function wScroll(){const c=$(".wcar");if(c&&c.children[DB.wo.i])c.scrollLeft=c.children[DB.wo.i].offsetLeft-c.children[0].offsetLeft}
 // lišta oddychu: Reset · čas s ikonou upraviť (✎ otvorí panel s dĺžkou oddychu) · Štart/Pauza
 const restBar=()=>`<div class="wrest" id="wrest" style="--p:${RT.run?1-RT.left/(DB.rest||1):0}"><button class="wrl" data-a="rt" data-i="reset">Reset</button>
- <button class="wrt" data-a="sheet" data-v="rest" aria-label="Upraviť dĺžku oddychu"><b id="rtT" class="${RT.run?"run":""}">${fmt(RT.run?RT.left:DB.rest)}</b><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+ <button class="wrt" data-a="sheet" data-v="rest" aria-label="Upraviť dĺžku oddychu"><b id="rtT" class="${RT.run?"run":""}">${fmt(RT.run?RT.left:DB.rest)}</b></button>
  <button class="wrs" data-a="rt" data-i="go">${RT.run?"Pauza":"Štart"}</button></div>`;
 /* panel „Oddych medzi sériami“: − ubere a ＋ pridá 10 s, čas sa dá aj napísať (sekundy alebo m:ss, aj 0) */
-SHEETS.rest=()=>hdl("Oddych medzi sériami")+`<div class="shc"><div class="rtv"><button class="ib" data-a="rt" data-i="-" aria-label="O 10 sekúnd menej">−</button>
+SHEETS.rest=()=>hdl("")+`<div class="shc rtc"><b>Oddych medzi sériami</b><div class="rtv"><button class="ib" data-a="rt" data-i="-" aria-label="O 10 sekúnd menej">−</button>
  <input id="rtIn" inputmode="numeric" value="${fmt(DB.rest)}" aria-label="Dĺžka oddychu"><button class="ib" data-a="rt" data-i="+" aria-label="O 10 sekúnd viac">＋</button></div></div>`;
 // „90“ → 90 s, „1:30“ → 90 s
 const rtParse=v=>{const t=String(v).trim().split(":").map(x=>parseInt(x)||0);return Math.max(0,Math.min(3600,t.length>1?t[0]*60+t[1]:t[0]))};

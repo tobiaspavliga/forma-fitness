@@ -37,7 +37,7 @@ input,select,textarea{background:var(--line);border:1px solid var(--line);color:
 .bk{background:none;border:0;color:var(--ac);font-size:16px;padding:6px 4px;z-index:1;max-width:26%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.hd .rt{z-index:1;margin-left:auto}
 .scr{flex:1;overflow:auto;padding:4px var(--gx) 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.scr h1{margin:4px 0 16px}
 /* hlavná obrazovka bez lišty: nadpis (a prípadné tlačidlo vpravo) je priamo v obsahu a odíde hore pri posúvaní */
-.scr.nohd{padding-top:20px}.h1r{display:flex;align-items:center;justify-content:space-between;gap:10px}.h1r h1{flex:1}
+.scr.nohd{padding-top:20px}.h1r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}.h1r h1{flex:1;margin:0!important}
 .nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:.5px solid var(--line);background:var(--card);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);padding:8px 4px 14px}
 .nav button{background:none;border:0;font-size:10.5px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}.nav button.on{color:var(--ac)}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;overflow:hidden}
@@ -52,6 +52,8 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .seg.w{display:flex;margin-bottom:12px}.seg.w button{flex:1;padding:7px 4px;font-size:13px}
 .timer{font:700 44px -apple-system,"SF Pro Display",system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
 .set{display:grid;grid-template-columns:24px 1fr 1fr 24px;gap:6px;align-items:center;padding:9px 0;border-top:.5px solid var(--line)}
+.calh{display:flex;align-items:center;justify-content:space-between}.calh b{font-size:16px}.calh .ar{background:none;border:0;color:var(--tx);font-size:26px;width:32px;height:32px;padding:0;line-height:1}.cal.big{gap:8px}.cal.big button{font-size:15px}.ftot.cals{grid-template-columns:repeat(3,1fr)}.cals>div b{font-size:24px}.calh .ar:disabled{opacity:.25}
+.cal button{aspect-ratio:1;display:grid;place-items:center;font:inherit;font-size:13px;border-radius:50%;border:0;background:none;color:inherit;padding:0;cursor:pointer}.cal .sel{box-shadow:0 0 0 2px var(--ac)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin-top:10px}.cal span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:13px}
 .cal .h{aspect-ratio:auto;color:var(--mu);font-size:11px}.cal .d{background:var(--done);color:#fff}.cal .s{background:var(--skip);color:#fff}.cal .r{color:var(--mu)}.cal .t{background:var(--today);color:#032a2e;font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
@@ -74,10 +76,14 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .hero .hl{position:relative;z-index:2;width:62%}.hero .hf{position:absolute;right:4px;top:14px;bottom:14px;width:40%;display:flex;justify-content:center} /* celá postava od hlavy po chodidlá */
 /* svalová mapa: obrázok postavy + farebné vrstvy cez masky (src/img/sval-*.png) */
 .telo{display:inline-block;max-width:100%;vertical-align:top}.telo>div{position:relative}.telo img{display:block;width:100%;height:auto}
-.tz{transform-origin:0 0}.tz>div{position:relative}.telo2{display:grid;grid-template-columns:1fr 1fr;gap:4%}.telo2 .telo.f{width:100%;height:auto}
+.tz{position:absolute}.tz>div{position:relative}.tzc{position:relative;overflow:hidden;display:block;width:100%}
+/* priblížená postava (predná + zadná) od kraja po kraj: kraje a spodok sa postupne strácajú */
+.telo2.zz{gap:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);mask-composite:intersect}
+.hero.hz{padding:0;min-height:0}.hero.hz .hzf{pointer-events:none}.hero.hz .hl{width:auto;min-height:0;padding:0 20px 18px;margin-top:-6px}.hero.hz .hzr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 18px;margin-top:-4px}.hero.hz .hn{margin:0;white-space:normal}.hero.hz .btn{flex:none}
+.zcard{padding:0;overflow:hidden}.telo2{display:grid;grid-template-columns:1fr 1fr;gap:4%}.telo2 .telo.f{width:100%;height:auto}
 .telo i{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}.telo.f{overflow:hidden;height:100%;width:auto}
 .up{letter-spacing:.06em;font-size:11.5px}.btn.big{border-radius:99px;padding:13px 22px;font-size:16px}.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font-size:20px;flex:none}
-.bar b{transition:width .5s,background-color .5s}.dng{color:var(--bad)}.exp{width:38px;height:38px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:18px}
+.bar b{transition:width .5s,background-color .5s}.dng{color:var(--bad)}.exp{width:38px;height:38px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:18px;display:grid;place-items:center;flex:none}.exp svg{width:24px;height:24px}
 /* ===== Tabuľky a pomocné triedy ===== */
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--mu);font-weight:600;font-size:13px}
 .hide{display:none!important}
@@ -313,20 +319,20 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 .wseg i.gr{background:rgba(7,153,165,.32)}.wseg i.pk{background:rgba(92,203,211,.3)}.wseg i.on{background:#8a8f98}.wseg i.gr.on{background:var(--ac)}.wseg i.pk.on{background:var(--today)}
 .wdots{display:flex;justify-content:center;gap:7px;margin:14px 0}.wdots i{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer}.wdots i.on{background:var(--tx)}
 .wadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:300px}
-.wrest{position:sticky;bottom:8px;margin-top:auto;display:flex;align-items:center;gap:8px;padding:8px;border-radius:99px;background:var(--sheet);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);overflow:hidden;z-index:2}
+.wrest{position:sticky;bottom:8px;margin-top:auto;display:flex;align-items:center;justify-content:center;gap:18px;width:fit-content;margin-left:auto;margin-right:auto;padding:8px;border-radius:99px;background:var(--sheet);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);overflow:hidden;z-index:2}
 .wrest::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:rgba(7,153,165,.2);transition:width 1s linear}.wrest>*{position:relative}
 .wrest b{flex:1;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}.wrest b.run{color:var(--ac)}
 .wrl,.wrs{border:0;border-radius:99px;padding:10px 14px;font-weight:600;font-size:15px;background:var(--line);color:var(--tx)}.wrs{background:var(--ac);color:#fff;min-width:72px}
 /* tréning: zahrievacie + drop série, opakovania v zálohe (RIR), kardio (src/workout.js) */
 .wplus{display:flex;gap:6px;flex-wrap:wrap}.wplus .wwarm{margin-left:0}.wplus .wwarm:first-child{margin-left:4px}
-.wdrop{background:rgba(168,85,247,.16);color:#b98af5}.wrow.d .wn{color:#b98af5}
+.wdrop{background:rgba(106,174,242,.16);color:#6aaef2}.wrow.d .wn{color:#6aaef2}
 .kgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kgr.k1{grid-template-columns:1fr}.kgr .wi input{max-width:70px}
 /* riadok s políčkom RIR: číslo · kg × opak. · RIR · ✓ */
 .wrow.rr{grid-template-columns:30px 1fr 8px 1fr 52px 40px;gap:4px}.wrow.rr .wn{width:28px;height:28px}.wrow.rr .wi{padding:9px 4px}.wrow.rr .wi input{font-size:17px}
 .wrr{flex-direction:column;align-items:center;gap:0;padding:4px 4px!important}.wrr input{text-align:center!important;max-width:34px;font-size:16px!important}.wrr span{font-size:10px;line-height:1}
 /* oddych: čas s ikonou upraviť + panel s dĺžkou */
-.wrt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:var(--mu);padding:0}.wrt b{flex:none}.wrt b:not(.run){color:var(--tx)}
-.rtv{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 18px}.rtv input{width:130px;font-size:40px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0;border-radius:18px}.rtv .ib{width:52px;height:52px;font-size:24px}
+.wrt{display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--mu);padding:0 4px}.wrt b{flex:none}.wrt b:not(.run){color:var(--tx)}
+.rtc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}.rtc>b{font-size:17px}.rtv{display:flex;align-items:center;justify-content:center;gap:16px}.rtv input{width:130px;font-size:40px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0;border-radius:18px}.rtv .ib{width:52px;height:52px;font-size:24px}
 .sdo{transition:transform .2s;display:grid;place-items:center}.sdr.open .sdo{transform:rotate(180deg)}
 .kchk{width:100%}.kok .kchk{background:var(--done)}
 /* editor splitu: potiahnutie za ≡, výmena cviku, zahrievacie/drop série */
@@ -336,11 +342,11 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 .stp{display:inline-flex;align-items:center;gap:6px;font-size:13px}.stp button{width:28px;height:28px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:16px;padding:0}.stp b{min-width:18px;text-align:center}
 /* súhrn tréningu (src/trening-suhrn.js) */
 .srow{display:grid;grid-template-columns:30px 1fr 10px 1fr 58px 34px;gap:5px;align-items:center;margin-top:6px}.srow.k{grid-template-columns:1fr 1fr 34px}
-.srow .wi{padding:7px 6px}.srow .wi input{font-size:16px}.srow .wn{width:26px;height:26px;font-size:13px}.srow.w .wn{color:#f59e0b}.srow.d .wn{color:#b98af5}
+.srow .wi{padding:7px 6px}.srow .wi input{font-size:16px}.srow .wn{width:26px;height:26px;font-size:13px}.srow.w .wn{color:#f59e0b}.srow.d .wn{color:#6aaef2}
 .srow select{padding:7px 4px;font-size:12.5px;border-radius:12px;min-width:0}
 
 /* ===== Strava: fotoaparát, obrázky jedál, detail jedla, výsledok AI z fotky (src/strava.js) ===== */
-.cam{width:46px;height:46px;border-radius:50%;border:0;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(7,153,165,.35)}
+.cam{width:40px;height:40px;border-radius:50%;border:0;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(7,153,165,.35)}
 .cam:active{transform:scale(.94)}
 .actr{margin-top:12px;border:1px solid var(--line);border-radius:18px;gap:12px;justify-content:flex-start}.actr .ic{width:40px;height:40px;font-size:18px}
 .actr .pl{width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}

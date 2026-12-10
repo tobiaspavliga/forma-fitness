@@ -59,7 +59,7 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
   <div class="ftot">${tile(X.min+" min","čas")}${tile(kgS(X.ton),"kg spolu")}${tile(X.ser,X.ser==1?"séria":X.ser>1&&X.ser<5?"série":"sérií")}${tile(X.kcal,"kcal")}</div></div>
  ${X.pr.length||X.nove.length?`<div class="lab">Rekordy 🏆</div><div class="grp">${X.pr.map(([n,t,b])=>`<div class="rw"><b>${esc(n)}</b><span class="pill ok">${wt(t)} · +${wt(t-b)}</span></div>`).join("")}
   ${X.nove.map(([n,t])=>`<div class="rw"><b>${esc(n)}</b><span class="mu sm">prvýkrát · ${wt(t)}</span></div>`).join("")}</div>`:""}
- ${Object.keys(X.g).some(m=>PARTIE.includes(m))?`<div class="card">${bodyZ(m=>X.g[m]?pcol(Math.min(100,Math.round(X.g[m]/6*100))):"",tP.length?tP:PARTIE.filter(m=>X.g[m]))}</div>`:""}
+ ${Object.keys(X.g).some(m=>PARTIE.includes(m))?`<div class="card zcard">${bodyZ(m=>X.g[m]?pcol(Math.min(100,Math.round(X.g[m]/6*100))):"",tP.length?tP:PARTIE.filter(m=>X.g[m]),1.35)}</div>`:""}
  <div class="lab">Cviky</div>${W.ex.map(sCvik).join("")}
  ${vyn.length?`<div class="lab">Vynechal si</div><div class="card sm">${vyn.map(esc).join(", ")}</div>`:""}
  ${slabe.length?`<div class="lab">Odporúčané pridať</div>`:""}
