@@ -19,7 +19,7 @@ function kamOpen(mode){kamClose();
  el.innerHTML=`<div class="kamb" data-k="x"></div>
   <div class="kamp" role="dialog" aria-label="${vst?"QR kód pri vstupe":kod?"Čiarový kód":"Fotka jedla"}">
    <video playsinline muted autoplay></video>${kod?`<i class="kamr ${vst?"sq":""}"></i>`:""}
-   <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód NEXUS pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo – AI spočíta kalórie"}</div>
+   <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód NEXUS pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo, etiketu alebo recept – AI spočíta kalórie"}</div>
    <button class="kamc kl" data-k="x" aria-label="Zavrieť">‹</button>
    ${kod?"":'<button class="kams" data-k="s" aria-label="Odfotiť"></button>'}
    ${vst?"":`<button class="kamc kr" data-k="m" aria-label="${kod?"Napísať číslo kódu":"Vybrať fotku z galérie"}">${kod?"123":"⋯"}</button>`}
@@ -31,17 +31,35 @@ function kamOpen(mode){kamClose();
  KAM={el,video:el.querySelector("video"),stream:null,mode,beh:true};
  $(".phone")?.appendChild(el);kamStart(KAM)}
 
-function kamClose(){if(!KAM)return;KAM.beh=false;KAM.stream?.getTracks().forEach(t=>t.stop());KAM.el.remove();KAM=null}
+/* Zatvorenie: stream necháme ešte 45 s bežať (bez obrazu) – ďalšie otvorenie je hneď a prehliadač
+   sa znova nepýta na povolenie (iPhone Safari sa pýta pri každom novom spustení kamery). */
+let KSTR=null,KSTO=0; // odložený stream kamery a časovač jeho vypnutia
+const kamStop=()=>{clearTimeout(KSTO);KSTR?.getTracks().forEach(t=>t.stop());KSTR=null};
+function kamClose(){if(!KAM)return;KAM.beh=false;
+ if(KAM.stream){KSTR=KAM.stream;clearTimeout(KSTO);KSTO=setTimeout(kamStop,45000)}
+ KAM.el.remove();KAM=null}
+// appka ide do pozadia → kameru vypneme hneď (zelená bodka nesvieti zbytočne)
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!KAM)kamStop()});
 const kamMsg=t=>{const m=KAM?.el.querySelector(".kamm");if(m)m.textContent=t};
 
 // spustenie kamery (zadná); bez povolenia → foto: galéria, kód: ručné zadanie
 async function kamStart(K){
  try{if(!navigator.mediaDevices?.getUserMedia)throw 0;
-  K.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});
-  if(KAM!=K)return K.stream.getTracks().forEach(t=>t.stop()); // medzitým zatvorené
-  K.video.srcObject=K.stream;await K.video.play().catch(()=>{})}
+  const ziv=KSTR?.getVideoTracks().some(t=>t.readyState=="live"); // odložený stream z minulého otvorenia
+  if(ziv){clearTimeout(KSTO);K.stream=KSTR;KSTR=null}
+  else{kamStop();K.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}})}
+  if(KAM!=K){KSTR=K.stream;KSTO=setTimeout(kamStop,45000);return} // medzitým zatvorené
+  // obraz ukážeme až s prvým snímkom – inak ho iPhone na chvíľu nakreslí malý a potom roztiahne
+  K.video.onplaying=()=>K.video.classList.add("on");
+  K.video.srcObject=K.stream;await K.video.play().catch(()=>{});kamTip()}
  catch(e){if(KAM==K)kamMsg(K.mode=="vstup"?"Kamera nie je povolená – povoľ ju v nastaveniach alebo ukáž svoj QR čítačke.":K.mode=="kod"?"Kamera nie je povolená – ťukni na 123 a napíš číslo.":"Kamera nie je povolená – ťukni na ⋯ a vyber fotku.");return}
  if(K.mode!="foto")kodCitaj(K)}
+
+/* iPhone v prehliadači / z plochy sa pýta na kameru pri každom spustení appky – raz poradíme,
+   ako to vypnúť natrvalo (natívna appka sa pýta len raz, tam to netreba). */
+function kamTip(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent);
+ if(CAP?.isNativePlatform?.()||!ios||ST.kamTip)return;ST.kamTip=1;save();
+ setTimeout(()=>toast("Aby sa iPhone nepýtal na kameru stále: Nastavenia → Aplikácie → Safari → Kamera → Povoliť"),1200)}
 
 /* foto: aktuálny obraz z kamery → max. 1280 px JPEG → AI */
 function kamFoto(){const v=KAM?.video;if(!v||!v.videoWidth)return toast("Kamera sa ešte spúšťa");

@@ -27,7 +27,7 @@ const szTabs=D=>D?[...(D.lekcie.length?["lekcia"]:[]),...["trener","masaz","ine"
 /* ---------- server ---------- */
 let szT=0;
 async function szNacitaj(hned){if(!DB.fit.on||!hned&&Date.now()-szT<5000)return;szT=Date.now(); // bez „hned“ najviac raz za 5 s
- const q=new URLSearchParams();if(GYM)q.set("gym",GYM);
+ const q=gymQ(new URLSearchParams());
  if(DB.me.qk){const t=vOkno();q.set("kod",DB.me.code);q.set("t",t);q.set("sig",vPodpis(t))} // podpísaná → aj moje rezervácie
  try{const d=await papi("/api/app/sluzby"+(q.size?"?"+q:""));if(!d.dni)return;DB.sluz=d;
   if(mode=="app"&&(tab=="home"&&S.home.length==1||S[tab].at(-1)?.v=="sluzby"))render()}catch(e){}}

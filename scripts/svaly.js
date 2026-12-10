@@ -17,7 +17,7 @@
    ============================================================ */
 const fs = require("fs"), path = require("path"), sharp = require("sharp");
 const ROOT = path.join(__dirname, ".."), SRC = path.join(ROOT, "assets", "telo-zdroj.webp"), OUT = path.join(ROOT, "src", "img");
-const SIRKA = 1000; // šírka výsledného obrázka v pixeloch (stačí na 2× displej)
+const SIRKA = 1400; // šírka výsledného obrázka v pixeloch (ostrá aj pri priblížení na karte tréningu)
 
 /* body vnútri svalov v zdrojovom obrázku 1493×2000 (x, y); spredu je ľavá postava, zozadu pravá */
 const BODY = {
@@ -66,18 +66,31 @@ const SUBOR = { "Horný hrudník": "horny-hrudnik", "Dolný hrudník": "dolny-hr
     const naj = Object.entries(hlasy).sort((a, b) => b[1] - a[1])[0]; if (naj) gr[id] = +naj[0];
   }
 
-  /* 3) postava bez pozadia: svetlé pixely sú šachovnica → priehľadné, prechod na okraji polopriehľadný */
+  /* 3) postava bez pozadia s čistým čiernym obrysom
+        a) telo = všetko, kam sa od okraja obrázka nedostaneme cez svetlé pozadie (šachovnicu) → aj diery vnútri sa zaplnia
+        b) obrys tela vyhladíme rozmazaním a prahom (zmiznú zubaté zvyšky šachovnice)
+        c) okolo tela nakreslíme rovnomerný čierny obrys (rozšírenie o OBRYS px), okraj je hladký (antialiasing) */
+  const von = new Uint8Array(N), st0 = [];
+  for (let x = 0; x < W; x++) st0.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) st0.push(y * W, y * W + W - 1);
+  for (const p of st0) if (L[p] > 95 && !von[p]) { von[p] = 1; const st = [p];
+    while (st.length) { const q = st.pop(); for (const r of susedia(q, q % W, (q / W) | 0)) if (r >= 0 && !von[r] && L[r] > 95) { von[r] = 1; st.push(r); } } }
+  const rozmaz = async (m, sigma) => new Uint8Array(await sharp(Buffer.from(m), { raw: { width: W, height: H, channels: 1 } }).blur(sigma).extractChannel(0).raw().toBuffer());
+  const telo0 = new Uint8Array(N); for (let i = 0; i < N; i++) telo0[i] = von[i] ? 0 : 255;
+  const hl = await rozmaz(telo0, 2.2), telo = new Uint8Array(N); for (let i = 0; i < N; i++) telo[i] = hl[i] > 127 ? 255 : 0;   // vyhladené telo
+  const OBRYS = 5, ro = await rozmaz(telo, OBRYS * .75);
+  const er = await rozmaz(telo, 2), jadro = i => er[i] > 240;                                            // telo bez pásika pri okraji (tam je obrys)                                                  // rozšírenie = obrys
+  const CIARA = [12, 14, 18];                                                                             // farba čiar na obrázku
   const rgba = Buffer.alloc(N * 4);
   for (let i = 0; i < N; i++) {
-    const a = L[i] <= 95 ? 255 : Math.max(0, Math.min(255, (232 - L[i]) / (232 - 15) * 255));
-    if (L[i] <= 95) { rgba[i * 4] = data[i * 3]; rgba[i * 4 + 1] = data[i * 3 + 1]; rgba[i * 4 + 2] = data[i * 3 + 2]; }
-    else { rgba[i * 4] = 12; rgba[i * 4 + 1] = 14; rgba[i * 4 + 2] = 18; } // okraj = farba čiary
-    rgba[i * 4 + 3] = a;
+    const vnutri = jadro(i) && L[i] <= 95, c = vnutri ? [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]] : CIARA;
+    rgba[i * 4] = c[0]; rgba[i * 4 + 1] = c[1]; rgba[i * 4 + 2] = c[2];
+    rgba[i * 4 + 3] = telo[i] ? 255 : Math.max(0, Math.min(255, (ro[i] - 18) * 255 / 40));           // hladký vonkajší okraj obrysu
   }
 
   /* 4) masky partií: výplň svalu naplno, susedné pixely čiary čiastočne (podľa toho, koľko výplne v nich je) → hladký okraj */
   const masky = PART.map(() => new Uint8Array(N));
   for (let p = 0; p < N; p++) {
+    if (!jadro(p)) continue;                                                // obrys ostane čierny aj pri farebnej partii
     if (lab[p]) { if (gr[lab[p]] >= 0) masky[gr[lab[p]]][p] = 255; continue; }
     if (L[p] > 95) continue;
     const a = Math.max(0, Math.min(255, (L[p] - 8) / (70 - 8) * 255));

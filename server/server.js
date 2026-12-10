@@ -100,8 +100,10 @@ http.createServer((req, res) => {
     let body = "";
     req.on("data", c => { body += c; if (body.length > 3e6) req.destroy(); }); // fotka príspevku je zmenšená, 3 MB stačí
     req.on("end", () => {
-      try { json(res, 200, social.akcia(JSON.parse(body || "{}"))); }
-      catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
+      social.pripravene.then(() => {   // pri štarte servera sa najprv načítajú uložené údaje (Supabase)
+        try { json(res, 200, social.akcia(JSON.parse(body || "{}"))); }
+        catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
+      });
     });
     return;
   }

@@ -124,7 +124,7 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
     const p = url.pathname, POST = req.method === "POST";
     // appka: vydanie kľúča na vstup (raz; nový vydá recepcia tlačidlom „Nový QR kľúč“)
     if (p === "/api/app/kluc" && POST) {
-      const b = await citaj(req, 4e3), g = appFitko(b.gym), c = g.clenovia.find(c => c.kod === txt(b.kod, 24).toUpperCase());
+      const b = await citaj(req, 4e3), g = appFitko(b.gym, b.fit), c = g.clenovia.find(c => c.kod === txt(b.kod, 24).toUpperCase());
       if (!c) throw chyba("Člen nie je v databáze fitka – najprv si kúp permanentku", 404);
       if (c.qk) throw chyba("Kľúč už bol vydaný inému telefónu – na recepcii ti ho obnovia", 409);
       c.qk = kluc(); c.qt = 0; zapis(g, null, "Vydaný kľúč na vstup: " + c.meno); uloz();
@@ -132,7 +132,7 @@ module.exports = ({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, ul
     }
     // appka: vstup cez QR fitka (B) alebo NFC nálepku (C)
     if (p === "/api/app/vstup" && POST) {
-      const b = await citaj(req, 4e3), g = zoznamy(appFitko(b.gym));
+      const b = await citaj(req, 4e3), g = zoznamy(appFitko(b.gym, b.fit));
       const t = b.qr ? turniketZQR(g, b.qr) : b.nfc ? overNfc(g, b.nfc) : null;
       if (!b.qr && !b.nfc) throw chyba("Naskenuj QR kód pri vstupe alebo prilož telefón k NFC nálepke", 400);
       const c = overClena(g, b.kod, b.t, b.sig);

@@ -31,6 +31,7 @@ const dmy=d=>new Date(d).toLocaleDateString("sk-SK");
 Object.assign(VIEWS,{
  /* hlavná obrazovka nastavení */
  prof:()=>{const A=ST.auth,c=defCard(),l=left();return{t:tx("prof"),h:
+  `<button class="phd" data-a="go" data-v="menoset" aria-label="Upraviť profil">${av(usr("me"),86)}<b>${esc(DB.me.name)}</b></button>${statyHTML(staty())}`+
   sec("Účet a platby",
    srow("menoset",IC.user,"Profil",`@${esc(DB.me.user)} · ${esc(DB.me.name)}`)+
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:DB.ucet&&ST.prihl?esc(DB.ucet.email):"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:DB.ucet&&ST.prihl?'<span class="pill ok">v telefóne</span>':'<span class="pill no">Neprihlásený</span>')+

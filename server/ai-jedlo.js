@@ -65,6 +65,18 @@ const SYSTEM = `Si skúsený nutričný analytik vo fitness appke. Na fotke je j
 8. Ak na fotke nie je jedlo, vráť prázdny zoznam "items" a do "note" stručne napíš prečo. Inak môže byť "note" prázdne alebo krátka rada (napr. že omáčka môže mať viac kalórií).
 Názvy píš po slovensky, stručne (napr. "Kuracie prsia grilované"). Poznámka od používateľa, ak je, má prednosť pred tvojím odhadom.
 
+TYP FOTKY – najprv urči "typ":
+- "jedlo": jedlo alebo nápoj (tanier, miska, balenie bez čitateľnej tabuľky). Postupuj podľa bodov 1–8, "etiketa" a "recept" vyplň nulami a prázdnymi reťazcami.
+- "etiketa": tabuľka výživových (nutričných) hodnôt na obale výrobku. "items" nechaj prázdne a vyplň "etiketa":
+  hodnoty PRESNE prepíš z tabuľky na 100 g (alebo 100 ml). Ak je tabuľka len na porciu, prepočítaj ju na 100 g podľa hmotnosti porcie. Energiu ber v kcal (ak je len kJ, vydeľ 4,184).
+  Ak chýba soľ a je uvedený sodík, soľ = sodík × 2,5. Chýbajúci údaj = 0. "nazov" a "znacka" opíš z obalu, ak ich vidno (inak krátky popis výrobku po slovensky),
+  "balenie" = hmotnosť celého balenia v g (napr. "250 g" → 250), "porcia" = odporúčaná porcia v g; čo nevidno, daj 0.
+- "recept": recept so zoznamom surovín (screenshot, fotka kuchárky, text). Každú surovinu daj do "items" s gramami PODĽA RECEPTU (neodhaduj z obrázka):
+  kusy, lyžice, hrnčeky a ml prepočítaj na gramy (polievková lyžica oleja 10 g, cukru 12 g, múky 10 g; čajová lyžica 5 g; vajce 55 g; hrnček múky 130 g, ryže 190 g, mlieka 240 g; stredná cibuľa 110 g; strúčik cesnaku 5 g).
+  Hodnoty na 100 g sú pre surovinu v stave, v akom sa do receptu dáva (väčšinou surová), "match" z databázy ako pri jedle, "popis" = riadok z receptu.
+  Do "recept" daj "nazov" jedla, "porcie" (koľko porcií recept uvádza, inak 0) a "hmotnost" = hmotnosť celého hotového jedla v g, ak ju recept uvádza (inak 0). "etiketa" vyplň nulami.
+  Soľ, korenie a vodu „podľa chuti“ vynechaj.
+
 ${ROZLIS}
 ${NAUCENE}
 
@@ -82,12 +94,20 @@ const SCHEMA = {
     items: { type: "array", items: { type: "object", additionalProperties: false,
       // "popis" je prvý – AI najprv opíše, čo vidí, až potom jedlo pomenuje (presnejšie výsledky)
       required: ["popis", "name", "match", "alternativy", "grams", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine", "confidence"],
-      properties: { popis: { type: "string" }, name: { type: "string" }, match: { type: "string" }, alternativy: { type: "array", items: { type: "string" } }, grams: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num, confidence: num } } }
+      properties: { popis: { type: "string" }, name: { type: "string" }, match: { type: "string" }, alternativy: { type: "array", items: { type: "string" } }, grams: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num, confidence: num } } },
+    // etiketa = tabuľka nutričných hodnôt z obalu (na 100 g), recept = suroviny sú v items
+    typ: { type: "string", enum: ["jedlo", "etiketa", "recept"] },
+    etiketa: { type: "object", additionalProperties: false,
+      required: ["nazov", "znacka", "balenie", "porcia", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine"],
+      properties: { nazov: { type: "string" }, znacka: { type: "string" }, balenie: num, porcia: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num } },
+    recept: { type: "object", additionalProperties: false, required: ["nazov", "porcie", "hmotnost"],
+      properties: { nazov: { type: "string" }, porcie: num, hmotnost: num } }
   }
 };
+SCHEMA.required.push("typ", "etiketa", "recept");
 
 // ukážka bez API kľúča (rovnaký tvar ako odpoveď AI)
-const DEMO = { demo: true, note: "", items: [
+const DEMO = { demo: true, note: "", typ: "jedlo", items: [
   { name: "Kuracie prsia grilované", match: "Kuracie prsia pečené", grams: 160, kcal: 165, protein: 31, carbs: 0, fat: 3.6, fiber: 0, sugar: 0, salt: 0.2, caffeine: 0, confidence: 0.85 },
   { name: "Ryža varená", match: "Ryža varená", grams: 180, kcal: 130, protein: 2.7, carbs: 28, fat: 0.3, fiber: 0.4, sugar: 0.1, salt: 0, caffeine: 0, confidence: 0.8 },
   { name: "Brokolica", match: "Brokolica", grams: 90, kcal: 34, protein: 2.8, carbs: 7, fat: 0.4, fiber: 2.6, sugar: 1.7, salt: 0, caffeine: 0, confidence: 0.9 },
@@ -95,7 +115,7 @@ const DEMO = { demo: true, note: "", items: [
 
 const chyba = (msg, code) => Object.assign(new Error(msg), { code });
 // text k fotke: poznámka používateľa + poučenie z predchádzajúcich opráv
-const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj jedlo na fotke.", process.env.AI_BEZ_UCENIA ? "" : UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
+const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj, čo je na fotke: jedlo, tabuľka nutričných hodnôt z obalu alebo recept.", process.env.AI_BEZ_UCENIA ? "" : UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
 // ktorá AI sa použije (podľa kľúčov v .env)
 const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : process.env.ANTHROPIC_API_KEY ? "claude" : "demo");
 
@@ -175,11 +195,12 @@ async function claude(system, content, schema) {
 const MENA = new Set(POTR.map(p => p.n));
 function dolad(r, opravy) {
   const K = UCENIE.kalibracia(opravy);
+  if (!["etiketa", "recept"].includes(r.typ)) r.typ = "jedlo"; // staršia odpoveď bez typu = jedlo
   for (const x of r.items || []) {
-    x.match = String(x.match || "").replace(/s*(d+ g)$/, ""); // AI niekedy pridá porciu z databázy
+    x.match = String(x.match || "").replace(/\s*\(\d+ g\)$/, ""); // AI niekedy pridá porciu z databázy
     if (x.match && !MENA.has(x.match)) x.match = ""; // len skutočné názvy z databázy
     x.alternativy = (x.alternativy || []).map(n => String(n).replace(/\s*\(\d+ g\)$/, "")).filter(n => MENA.has(n) && n !== x.match).slice(0, 3);
-    const k = K[x.match || x.name];
+    const k = r.typ === "jedlo" && K[x.match || x.name]; // recept: gramy sú z receptu – kalibrácia odhadu sa nepoužije
     if (k) { x.gAi = x.grams; x.grams = Math.round(x.grams * k); } // napr. AI cestoviny zvyčajne preceňuje o 20 % → ×0,8
   }
   return r;

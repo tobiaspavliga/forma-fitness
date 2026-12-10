@@ -22,13 +22,13 @@ module.exports = ({ chyba, txt, cislo, cas, novyId, r2, eur, iso, stav, najdi, z
   async function handle(req, res, url) {
     const p = url.pathname;
     if (p === "/api/app/sluzby") {
-      const q = url.searchParams, g = J.zoznamy(appFitko(q.get("gym")));
+      const q = url.searchParams, g = J.zoznamy(appFitko(q.get("gym"), q.get("fit")));
       let c = null; // rozvrh vidí každý, „moje rezervácie“ len podpísaný člen
       if (q.get("sig")) try { c = VSTUP.overClena(g, q.get("kod"), q.get("t"), q.get("sig"), true) } catch (e) {}
       return json(res, 200, { ...J.ponuka(g, c?.id, menoZ(g)), clen: !!c, perm: !!c && platna(c) }), true;
     }
     if (p === "/api/app/rezervacia" && req.method === "POST") {
-      const b = await citaj(req, 4e3), g = J.zoznamy(appFitko(b.gym));
+      const b = await citaj(req, 4e3), g = J.zoznamy(appFitko(b.gym, b.fit));
       const c = VSTUP.overClena(g, b.kod, b.t, b.sig, true); // podpis člena (kód sa pri tom nespotrebuje)
       if (b.op === "zrus") {
         const r = J.zrus(g, c, txt(b.id, 20));

@@ -11,11 +11,13 @@
 DB.oznamy??=[]; // posledné stiahnuté oznamy – v DB, aby boli v telefóne aj bez internetu
 const PLAN_ID=[];                  // id permanentiek z portálu v rovnakom poradí ako PRICES
 const GYM=window.NEXUS_GYM||"";    // kód fitka (prázdne = fitko, ktoré je v portáli prepojené s appkou)
-const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gym:GYM,...b})}:undefined).then(r=>r.json());
+// moje fitko = id fitka z „Fitká v okolí“ (DB.me.fitId); server podľa neho nájde fitko v portáli NEXUS
+const gymQ=q=>{if(GYM)q.set("gym",GYM);if(DB.me.fitId)q.set("fit",DB.me.fitId);return q};
+const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gym:GYM,fit:DB.me.fitId||"",...b})}:undefined).then(r=>r.json());
 
 /* cenník, obsadenosť a oznam z portálu (pri štarte a potom každú minútu) */
 async function portalSync(){
- try{const q=new URLSearchParams();if(GYM)q.set("gym",GYM);
+ try{const q=gymQ(new URLSearchParams());
   if(DB.me.qk&&typeof vPodpis=="function"){const t=vOkno();q.set("kod",DB.me.code);q.set("t",t);q.set("sig",vPodpis(t))} // podpísaná požiadavka → stav mojej permanentky
   const d=await papi("/api/app/fitko"+(q.size?"?"+q:""));
   if(!d.cennik){if(DB.fit.on){DB.fit.on=false;if(mode=="app")render()}return} // fitko nie je v portáli (404)

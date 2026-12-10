@@ -66,8 +66,15 @@ const kcalK=e=>{const k=kardio(e.n);return k&&kMin(e)?kcalMET(k[1+(e.int??1)],kM
 const MET_SILA=5; // silový tréning so sériami a oddychmi (Compendium: 3,5 mierne – 6 intenzívne)
 
 /* ---------- detail kardia (namiesto animovanej postavičky pri silových cvikoch) ---------- */
+// animácia kardia: aktivita → vzor pohybu v POHYB (cviky-popis.js)
+const KANIM={"Beh vonku":"run","Beh na páse":"runt","Chôdza":"walk","Chôdza do kopca na páse":"walkt","Rotoped":"bike","Spinning":"spin","Bicykel vonku":"bikeo",
+ "Eliptický trenažér":"ellip","Veslovací trenažér":"rower","Stepper / schody":"stair","Air bike":"airbike","SkiErg":"skierg","Švihadlo":"rope","HIIT / intervaly":"jacks",
+ "Kruhový tréning":"thruster","Battle ropes":"battle","Tlačenie saní":"sled","Plyometria / skoky":"bjump","Box – vrece":"boxbag","Plávanie":"swim","Aerobik":"aero","Zumba":"zumba",
+ "Turistika":"hike","Nordic walking":"nwalk","Inline korčule":"inline","Bežky":"xc","Futbal":"futbal","Basketbal":"basket","Tenis":"tenis","Squash":"squash","Bedminton":"badm",
+ "Volejbal":"volley","Lezenie / bouldering":"climb","Joga":"joga","Strečing / mobilita":"stretch"};
+function kSvg(x){const P=POHYB[KANIM[x]]||POHYB.walk;return cvKresli(P,P.pr??"","Ako vyzerá: "+x)}
 function kHTML(x){const k=kardio(x);
- return `<div class="card"><h2 style="margin:0 0 2px">${esc(x)}</h2><div class="mu sm">Kardio${k[4]?" · zapisuješ čas aj vzdialenosť":" · zapisuješ čas"}</div>
+ return `<div class="card cvan">${kSvg(x)}</div><div class="card"><h2 style="margin:0 0 2px">${esc(x)}</h2><div class="mu sm">Kardio${k[4]?" · zapisuješ čas aj vzdialenosť":" · zapisuješ čas"}</div>
   <p class="sm" style="margin:10px 0 0">${esc(k[5])}</p></div>
  <div class="lab">Koľko spáliš za 30 minút</div><div class="grp">${INT.map((t,i)=>`<div class="rw"><div><b>${t}</b><div class="mu sm">MET ${String(k[1+i]).replace(".",",")}</div></div><b>≈ ${kcalMET(k[1+i],30)} kcal</b></div>`).join("")}</div>
  <div class="mu sm" style="margin:8px 4px">Odhad podľa tvojej váhy, výšky, veku a pohlavia (MET hodnoty z Compendium of Physical Activities). S hodinkami sa ráta z tepu.</div>`}

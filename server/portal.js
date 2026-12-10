@@ -477,8 +477,11 @@ const EXPORT = {
 };
 
 /* ---------- prepojenie s appkou: ktoré fitko appka používa ---------- */
-function appFitko(kod) {
-  const G = db().gyms, g = (kod && G.find(g => g.kod === String(kod).toUpperCase())) || G.find(g => g.app);
+// fitko pre appku: podľa kódu (NEXUS_GYM) alebo podľa fitka, ktoré si člen vybral v appke (fit = id z mapy fitiek).
+// Kým si člen fitko nevyberie, appka žiadne nemá – nevidí permanentku, obsadenosť ani služby cudzieho fitka.
+function appFitko(kod, fit) {
+  const G = db().gyms, f = fit ? String(fit).slice(0, 40) : "",
+    g = (kod && G.find(g => g.kod === String(kod).toUpperCase())) || (f && G.find(g => g.fitId === f));
   if (!g) throw chyba("Fitko ešte nie je zaregistrované v portáli NEXUS", 404); return g;
 }
 
@@ -493,7 +496,7 @@ async function handle(req, res, url) {
     if (await SLUZBY.handle(req, res, url)) return true; // lekcie, tréner, masáž – rezervácie z appky
     /* ----- appka cvičenca ----- */
     if (p === "/api/app/fitko") {
-      const g = appFitko(url.searchParams.get("gym")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
+      const g = appFitko(url.searchParams.get("gym"), url.searchParams.get("fit")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
       json(res, 200, { cas: Date.now(), nazov: g.nazov, kod: g.kod, fitId: g.fitId || "", kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g),
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
         oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
@@ -502,7 +505,7 @@ async function handle(req, res, url) {
       return true;
     }
     if (p === "/api/app/nakup" && POST) {
-      const b = await citaj(req, 1e4), g = appFitko(b.gym), pl = g.plany.find(x => x.id === b.planId && x.aktivny && x.app);
+      const b = await citaj(req, 1e4), g = appFitko(b.gym, b.fit), pl = g.plany.find(x => x.id === b.planId && x.aktivny && x.app);
       if (!pl) throw chyba("Táto permanentka sa už nepredáva – obnov cenník", 409);
       const kod = txt(b.clen?.kod, 24).toUpperCase(); if (!/^[A-Z0-9-]{4,24}$/.test(kod)) throw chyba("Neplatný kód člena");
       let c = g.clenovia.find(c => c.kod === kod);

@@ -70,7 +70,11 @@ const [PKAT,POTR]=(()=>{const A=[],B=[];
   ["Tlačenka",250,15,1,21,0,0,2,50,"porcia","Head cheese"],["Sušené mäso (jerky)",300,45,10,7,0,9,4.5,25,"balíček","Jerky"],
   ["Vlašský šalát",300,6,9,26,1.5,3,1.4,100,"porcia","Olivier salad"]]);
  K("Ovocie","🍎",[
-  ["Jablko",52,0.3,14,0.2,2.4,10,0,180,"1 jablko","Apple"],["Banán",89,1.1,23,0.3,2.6,12,0,120,"1 banán","Banana"],
+  ["Jablko",52,0.3,14,0.2,2.4,10,0,180,"1 jablko","Apple"],
+  // odrody jabĺk so šupkou, surové – USDA FoodData Central, SR Legacy (verejné dielo, voľne použiteľné)
+  ["Jablko Fuji",63,0.2,15.2,0.2,2.1,11.6,0,180,"1 jablko","Fuji (apple)"],["Jablko Gala",57,0.3,13.7,0.1,2.3,10.4,0,180,"1 jablko","Gala (apple)"],
+  ["Jablko Granny Smith",58,0.4,13.6,0.2,2.8,10.6,0,180,"1 jablko","Granny Smith"],["Jablko Golden Delicious",57,0.3,13.6,0.2,2.4,10.2,0,180,"1 jablko","Golden Delicious"],
+  ["Jablko Red Delicious",59,0.3,14.1,0.2,2.3,10.6,0,180,"1 jablko","Red Delicious"],["Banán",89,1.1,23,0.3,2.6,12,0,120,"1 banán","Banana"],
   ["Pomaranč",47,0.9,12,0.1,2.4,9,0,150,"1 kus","Orange (fruit)"],["Mandarínka",53,0.8,13,0.3,1.8,10.5,0,80,"1 kus","Mandarin orange"],
   ["Hruška",57,0.4,15,0.1,3.1,10,0,170,"1 kus","Pear"],["Jahody",32,0.7,7.7,0.3,2,4.9,0,150,"miska","Strawberry"],
   ["Čučoriedky",57,0.7,14,0.3,2.4,10,0,100,"miska","Blueberry"],["Maliny",52,1.2,12,0.7,6.5,4.4,0,100,"miska","Raspberry"],

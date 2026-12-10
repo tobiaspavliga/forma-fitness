@@ -140,3 +140,7 @@ if(NATIVE&&CAP){
  PL.App?.addListener("backButton",()=>{if(KAM)kamClose();else if(SH){SH=null;render()}else if(S[tab].length>1)popN(1);else if(tab!="home"){tab="home";render()}else PL.App.exitApp()});
  PL.App?.addListener("pause",save);
 }
+
+/* len na výšku: kde to prehliadač dovolí (Android – appka z plochy / celá obrazovka), zamkneme otočenie;
+   inak zostane výzva „Otoč telefón na výšku“ zo styles.css. Natívna appka je zamknutá v manifeste. */
+try{screen.orientation?.lock?.("portrait").catch(()=>{})}catch(e){}

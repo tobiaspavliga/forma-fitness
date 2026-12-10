@@ -208,7 +208,7 @@ VIEWS.fitka = () => {
   const m = ST.fm || "SNV", L = FITKA.filter(f => f.m == m && (!ST.fms || f.ms)); // ST.fms = filter „Len s MultiSport“
   return { t: "Fitká v okolí", h: `<div class="seg w">${Object.keys(MESTA).map(k => `<button class="${k == m ? "on" : ""}" data-a="fitMesto" data-i="${k}">${MESTA[k]}</button>`).join("")}</div>
     <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button><span class="mu sm" style="align-self:center">${L.length} fitiek</span></div>
-    <div class="grp">${L.map(f => `<button class="rw" data-a="go" data-v="fitko" data-i="${f.id}"><div style="text-align:left;flex:1;min-width:0"><b>${esc(f.n)}</b>
+    <div class="grp">${L.map(f => `<button class="rw" data-a="go" data-v="fitko" data-i="${f.id}"><div style="text-align:left;flex:1;min-width:0"><b>${esc(f.n)}</b>${DB.me.fitId == f.id ? ` <span class="pill ok">Moje fitko</span>` : ""}
       <div class="mu sm">${esc(f.typ)}</div>${f.ms ? `<span class="pill ms">MultiSport</span>` : ""}<div class="mu sm">📍 ${esc(f.a.split(",")[0])} · 🕒 ${hodDnes(f)}</div></div>
       <span class="mu sm" style="white-space:nowrap;margin-left:8px">${f.mes ? f.mes + " €/mes." : "›"}</span></button>`).join("")}</div>
     <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>
@@ -221,6 +221,7 @@ VIEWS.fitko = id => {
   const hod = DNI7.map((d, i) => { const h = f.hod[i]; return `<div class="rw"><span>${i == dnesI() ? `<b>${d} (dnes)</b>` : d}</span><span class="${h === "" ? "bad" : "mu"}">${h === null ? "neuvedené" : h === "" ? "zatvorené" : h}</span></div>` }).join("");
   return { t: f.n, h: `<div class="card"><b style="font-size:19px">${esc(f.n)}</b><div class="mu sm" style="margin-top:4px">${esc(f.typ)}</div>
      <div class="sm" style="margin-top:8px;line-height:1.5">📍 ${esc(f.a)}<br>🕒 ${hodDnes(f)}${f.ms ? " · 💳 MultiSport" : ""}</div>
+     ${DB.me.fitId == f.id ? `<button class="btn g fitmj" data-a="fitMoje" data-i="">✓ Moje fitko · zrušiť</button>` : `<button class="btn fitmj" data-a="fitMoje" data-i="${f.id}">Toto je moje fitko</button>`}
      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:flex-start"><button class="btn g" data-a="ext" data-i="${esc(mapa)}">🗺️ Mapa</button>${f.web ? `<button class="btn g" data-a="ext" data-i="${esc(f.web)}">🌐 Web</button>` : ""}${f.tel ? `<a class="btn g" style="text-decoration:none" href="tel:${f.tel}">📞 Zavolať</a>` : ""}</div></div>
     <div class="lab">Cenník</div>${f.c.length ? `<div class="grp">${f.c.map(c => `<div class="rw"><span style="flex:1;min-width:0">${esc(c[0])}${c[2] ? `<div class="mu sm">${esc(c[2])}</div>` : ""}</span><b style="white-space:nowrap;margin-left:8px">${esc(c[1])}</b></div>`).join("")}</div>` : ""}
     <p class="mu sm snote">${esc(f.cp)}</p>
@@ -232,4 +233,13 @@ VIEWS.fitko = id => {
     <p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>` }
 };
 ACT.fitMesto = m => { ST.fm = m; render() };
-ACT.fitMS = () => { ST.fms = !ST.fms; render() };                     // filter „Len s MultiSport“
+ACT.fitMS = () => { ST.fms = !ST.fms; render() };
+/* moje fitko: appka sa spýta servera, či je fitko v NEXUS. Ak áno, na Domove sa ukáže permanentka, obsadenosť
+   a Služby fitka (tréneri, masáže, skupinové lekcie – čo fitko ponúka, s cenou, voľnými termínmi a rezerváciou).
+   Ak nie, zostane karta „Nepripojené“ a služby sa neukážu (nič vymyslené). */
+ACT.fitMoje = id => {
+  DB.me.fitId = id; DB.fit.on = false; DB.sluz = null; render();
+  const f = FITKA.find(x => x.id == id);
+  toast(f ? "Moje fitko: " + f.n : "Fitko zrušené");
+  portalSync().then(() => { if (DB.fit.on) szNacitaj(1); else if (f) toast(f.n + " zatiaľ nie je pripojené k NEXUS") });
+};                     // filter „Len s MultiSport“

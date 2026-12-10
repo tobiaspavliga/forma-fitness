@@ -4,11 +4,23 @@
    Odznak = [kategória, emoji, názov, popis, aktuálna hodnota, cieľ, jednotka] – odomknutý, keď hodnota ≥ cieľ.
    Načítava sa po strava.js a social.js (obaľuje akcie, aby sa dali počítať fotky jedla a vstupy).
    ============================================================ */
-Object.assign(DB,{cnt:{ai:0,vstupy:0,ranne:0}}); // počítadlá pre odznaky (uložené údaje z telefónu ich prepíšu)
+Object.assign(DB,{cnt:{ai:0,vstupy:0,ranne:0},trMin:{}}); // počítadlá pre odznaky; trMin = dĺžka uložených tréningov v minútach podľa dňa (uložené údaje z telefónu ich prepíšu)
 
 // najlepšia váha v cviku – zahrnie aj variácie z knižnice (napr. „Bench press“ aj „Bench Press (Barbell)“)
 const liftBest=re=>Math.max(0,...Object.keys(DB.sess).filter(n=>re.test(n)).map(best));
 const trenCount=()=>(DB.demo?DB.freq.reduce((a,b)=>a+b,0):0)+Object.keys(DB.done).length; // história týždňov + tréningy v appke
+
+/* ---------- štatistiky na profile (Nastavenia aj verejný profil v Gym sociáli) ----------
+   hodiny v gyme = súčet dĺžok uložených tréningov (DB.trMin, zapisuje wsave v trening-suhrn.js);
+   v ukážkových údajoch má tréning bez zapísanej dĺžky priemerne 65 min. */
+const gymHod=()=>(Object.values(DB.trMin).reduce((a,b)=>a+b,0)+(DB.demo?(trenCount()-Object.keys(DB.done).filter(k=>DB.trMin[k]).length)*65:0))/60;
+const staty=()=>({h:f1(gymHod()),n:trenCount(),kg:Math.round(ton())});
+const trSl=n=>n==1?"tréning":n>1&&n<5?"tréningy":"tréningov";
+const SIC={h:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',n:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',kg:'<path d="M7 9h10l2 11H5z"/><circle cx="12" cy="6" r="3"/>'};
+// tri políčka bez nadpisov: ikona + hodnota s jednotkou (st = {h, n, kg}; od iných ľudí prichádza zo servera)
+function statyHTML(st){if(!st)return "";const lb=ST.unit!="kg",kg=Math.round(lb?st.kg*2.2046:st.kg),
+  ic=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIC[k]}</svg>`;
+ return `<div class="pst"><div>${ic("h")}<b>${String(st.h<10?st.h:Math.round(st.h)).replace(".",",")}<small> h</small></b></div><div>${ic("n")}<b>${st.n}<small> ${trSl(st.n)}</small></b></div><div>${ic("kg")}<b>${kg.toLocaleString("sk-SK")}<small> ${lb?"lb":"kg"}</small></b></div></div>`}
 
 function odznaky(){const W=DB.wt,bw=W.at(-1)[1],B=liftBest(/^bench press/i),D=liftBest(/^(drep|squat)/i),M=liftBest(/^(mŕtvy ťah|deadlift)/i),
  T=trenCount(),t=ton()/1000,me=SO.feed.some(f=>f.uid=="me"),mut=SO.users.filter(u=>mutual(u.id)).length,
@@ -53,10 +65,24 @@ function odznaky(){const W=DB.wt,bw=W.at(-1)[1],B=liftBest(/^bench press/i),D=li
   ["Fitko a komunita","🤝","Partia do fitka","Maj 3 vzájomných kamarátov.",mut,3,""],
   ["Fitko a komunita","👥","10 sledovateľov","Získaj 10 sledovateľov.",usr("me").nfl,10,""]]} // počet sledovateľov posiela server (nfl)
 
-// zobrazenie v Progrese: po kategóriách, zamknuté ukazujú, koľko chýba
-function odzHTML(){const L=odznaky(),ok=L.filter(a=>a[4]>=a[5]).length;
- return `<div class="lab">Achievements · ${ok}/${L.length}</div>`+[...new Set(L.map(a=>a[0]))].map(k=>`<div class="card"><b class="sm">${k}</b><div class="odz">${L.map((a,i)=>[a,i]).filter(([a])=>a[0]==k).map(([a,i])=>{const hot=a[4]>=a[5];
+// náročnosť odznaku (1 = ľahký … 10 = najťažší) – podľa nej je na karte v Progrese 8 najťažších odomknutých
+const ODZ_TAZ={"Prvý týždeň":4,"Mesiac v kuse":7,"Nezastaviteľný":10,"Štyrikrát týždenne":3,"Dva mesiace disciplíny":6,"Mám plán":1,
+ "Prvý tréning v appke":1,"10 tréningov":2,"50 tréningov":5,"100 tréningov":7,"250 tréningov":9,"50 ton":5,"150 ton":7,"500 ton":9,
+ "Bench 60 kg":3,"Bench 80 kg":5,"Bench 100 kg":7,"Bench vlastnej váhy":6,"Drep 100 kg":5,"Drep 140 kg":7,"Mŕtvy ťah 150 kg":6,"Mŕtvy ťah 200 kg":8,"Klub 300":6,"Klub 400":8,
+ "Bielkoviny splnené":2,"Hydratovaný":1,"Všetko zapísané":2,"AI kuchár":1,"Fotograf jedál":4,"Kofeín pod kontrolou":1,"Suplementy splnené":1,
+ "Pravidelné váženie":3,"+2 kg svalov":6,"Prvý vstup cez appku":1,"Ranné vtáča":2,"Prvý príspevok":1,"Partia do fitka":3,"10 sledovateľov":4};
+const odzOk=a=>a[4]>=a[5];
+// karta v Progrese: jedno pole s 8 ikonami – najťažšie odomknuté (keď ich je menej, doplnia sa zamknuté s najväčším pokrokom)
+function odzHTML(){const L=odznaky(),ok=L.filter(odzOk).length,
+  T=L.map((a,i)=>[a,i]).sort(([a],[b])=>odzOk(b)-odzOk(a)||(odzOk(a)?(ODZ_TAZ[b[2]]||0)-(ODZ_TAZ[a[2]]||0):b[4]/b[5]-a[4]/a[5])).slice(0,8);
+ return `<button class="card odzk" data-a="go" data-v="odznaky"><div class="row"><b>Achievements</b><span class="mu sm">${ok}/${L.length} ›</span></div>
+  <div class="odz">${T.map(([a])=>`<span class="bdg ${odzOk(a)?"":"lk"}"><i>${a[1]}</i></span>`).join("")}</div></button>`}
+// celé okno so všetkými odznakmi: po kategóriách, zamknuté ukazujú, koľko chýba
+function odzVsetky(){const L=odznaky();
+ return [...new Set(L.map(a=>a[0]))].map(k=>`<div class="card"><b class="sm">${k}</b><div class="odz">${L.map((a,i)=>[a,i]).filter(([a])=>a[0]==k).map(([a,i])=>{const hot=a[4]>=a[5];
   return `<button class="bdg ${hot?"":"lk"}" data-a="odz" data-i="${i}"><i>${a[1]}</i><span>${a[2]}</span>${hot?'<em class="ok">✓</em>':`<em>${a[4]}/${a[5]}${a[6]?" "+a[6]:""}</em><s style="width:${Math.min(100,Math.max(0,a[4]/a[5]*100))}%"></s>`}</button>`}).join("")}</div></div>`).join("")}
+
+VIEWS.odznaky=()=>{const L=odznaky();return{t:`Achievements · ${L.filter(odzOk).length}/${L.length}`,h:odzVsetky()}};
 
 Object.assign(ACT,{
  odz:i=>{const a=odznaky()[i];toast(`${a[1]} ${a[2]} – ${a[3]}${a[4]>=a[5]?" ✓ Odomknuté!":` (${a[4]}/${a[5]}${a[6]?" "+a[6]:""})`}`)}

@@ -26,7 +26,9 @@ const loc=(x,id)=>JSON.parse(JSON.stringify(x).split(`"${id}"`).join('"me"'));
 function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));
  const split=Object.fromEntries(SPLIT_D.map((d,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);return [d,wOf(x)]}));
  const tr=Object.keys(DB.done).sort().reverse().slice(0,5).map(k=>[new Date(k+"T12:00:00").toLocaleDateString("sk-SK"),DB.done[k],""]);
- return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr}}
+ // splity s cvikmi a sériami – kamarát (len pri vzájomnom sledovaní) si ich môže skopírovať
+ const sx=Object.fromEntries(Object.keys(DB.ex).map(w=>[w,exs(w).map(x=>{const c=exCfg(w,x);return[x,c.s||1,c.wu||0,c.ds||0,c.min||0]})]));
+ return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr,st:staty(),sx}} // st = hodiny v gyme, počet tréningov, kg – verejné
 // jedna požiadavka na server; odpoveď = aktuálny stav (ľudia, feed, správy)
 async function soc(op,data={}){if(window.ONB)return false;const id=myId();
  try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,me:id,...data})}),j=await r.json();
@@ -43,7 +45,9 @@ let socWho="";
 function socStart(){if(window.ONB||socWho==myId())return;socWho=myId();soc("profil",prof())} // počas úvodnej obrazovky (src/start.js) ešte nie
 // až keď sú načítané všetky skripty (ucet.js s prihlásením je za týmto súborom)
 addEventListener("DOMContentLoaded",async()=>{try{await SB?.auth.getSession()}catch(e){}socStart()});
-setInterval(()=>{if(!document.hidden&&socIdle())soc("stav")},15000);
+// každých 15 s čerstvý stav; ak sa môj profil zmenil (nový split, tréning…), pošle sa aj on – kamaráti vidia aktuálne splity
+let profPosl="";
+setInterval(()=>{if(document.hidden||!socIdle())return;const p=prof(),j=JSON.stringify(p);if(j!=profPosl){profPosl=j;soc("profil",p)}else soc("stav")},15000);
 
 /* --- pomocné funkcie --- */
 const COL=["#0799a5,#0b3d46","#5e5ce6,#1c1c3a","#ff9f0a,#3a2a0b","#ff375f,#3a0b17","#30d158,#0b3a17","#64d2ff,#0b2a3a"];
@@ -92,11 +96,18 @@ function postHTML(f){if(!f)return '<p class="mu">Príspevok už neexistuje.</p>'
 /* feed na Domove: fotky moje a tých, ktorých sledujem, plus oznamy fitka (zoradí server).
    Krátky text bez fotky patrí do poznámky nad profilovkou, nie medzi príspevky. */
 const feedHTML=()=>SO.feed.filter(f=>f.img||f.uid=="fitko").map(postHTML).join("")||`<div class="card mu">${SO.err&&!SO.me?"Gym sociál sa nepodarilo načítať. Skontroluj internet.":"Zatiaľ nič. Nájdi kamarátov cez lupu v rade hore a uvidíš ich príspevky."}</div>`;
-const urow=u=>`<button class="rw" data-a="go" data-v="user" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,42,true)}<span><b>${esc(u.u)}</b>${u.gym?`<div class="mu sm">vo fitku</div>`:""}</span></span><span class="mu sm">${iFol(u.id)?"Sleduješ":"›"}</span></button>`;
+// riadok človeka; meno = vo výsledkoch hľadania aj celé meno
+const urow=(u,meno)=>`<button class="rw" data-a="go" data-v="user" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,42,true)}<span><b>${esc(u.u)}</b>${meno&&u.n&&u.n!=u.u?`<div class="mu sm">${esc(u.n)}</div>`:""}${u.gym?`<div class="mu sm">vo fitku</div>`:""}</span></span><span class="mu sm">${iFol(u.id)?"Sleduješ":"›"}</span></button>`;
 const SPLIT_D=["Po","Ut","St","Št","Pi","So","Ne"];
-// hľadanie ľudí podľa prezývky (bez diakritiky, @ na začiatku sa ignoruje); skutočné meno je len na profile
-const findL=q=>{q=nrm(q.trim()).replace(/^@/,"");const L=SO.users.filter(u=>!u.fitko&&(!q||nrm(u.u).includes(q)));
- return L.length?`<div class="grp">${L.map(urow).join("")}</div>`:`<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
+// hľadanie ľudí podľa prezývky alebo celého mena (bez diakritiky, @ na začiatku sa ignoruje, slová v ľubovoľnom poradí)
+const findL=q=>{const W=nrm(q.trim()).replace(/^@/,"").split(/\s+/).filter(Boolean),
+ L=SO.users.filter(u=>!u.fitko&&W.every(w=>nrm(u.u).includes(w)||nrm(u.n||"").includes(w))).sort((a,b)=>iFol(b.id)-iFol(a.id)).slice(0,60);
+ return L.length?`<div class="grp">${L.map(u=>urow(u,1)).join("")}</div>`:`<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
+
+// skopíruje split kamaráta do DB.ex / DB.exc; vráti názov, pod ktorým je u mňa
+function kopSplit(u,n){const L=u?.sx?.[n];if(!L?.length)return null;const ex=L.map(e=>e[0]);let m=n;
+ if(DB.ex[m]&&JSON.stringify(DB.ex[m])!=JSON.stringify(ex))m=(n+" · "+u.u).slice(0,30);
+ DB.ex[m]=ex;DB.exc[m]=Object.fromEntries(L.map(e=>[e[0],{s:e[1]||1,wu:e[2]||0,ds:e[3]||0,...(e[4]?{min:e[4]}:{})}]));return m}
 
 /* ============ OBRAZOVKY ============ */
 Object.assign(VIEWS,{
@@ -107,16 +118,18 @@ user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="car
  const pic=`<div class="pfa">${av(u,86)}${me?`<button class="plus" data-a="sheet" data-v="me" data-i="" aria-label="Pridať">${PLUS}</button>`:u.gym&&!u.fitko?'<i class="gd"></i>':""}</div>`;
  const btns=me||u.fitko?"":`<div class="pfb"><button class="btn ${iFol(id)?"g":""}" data-a="fol" data-i="${id}">${iFol(id)?"Sledované ✓":fMe(id)?"Sledovať späť":"Sledovať"}</button>${mu?`<button class="btn g" data-a="go" data-v="chat" data-i="${id}">Správa</button>`:""}</div>`;
  const priv=me||u.fitko?"":mu?`${u.split?`<div class="lab">Tento týždeň</div><div class="spl">${SPLIT_D.map(d=>{const w=u.split[d]||"Voľno";return `<div class="${w=="Voľno"?"off":""} ${d==WD[TD.getDay()]?"now":""}"><span>${d}</span><b>${w=="Voľno"?"—":esc(w)}</b></div>`}).join("")}</div>`:""}
+   ${u.split&&u.sx?`<button class="btn g" style="width:100%;margin-top:10px" data-a="kopTyz" data-i="${id}">⧉ Skopírovať celý týždeň</button>`:""}
+   ${u.sx&&Object.keys(u.sx).length?`<div class="lab">Splity</div><div class="grp">${Object.entries(u.sx).map(([n,L])=>`<div class="rw"><div style="min-width:0"><b>${esc(n)}</b><div class="mu sm">${esc(L.map(e=>(e[1]>1?e[1]+"× ":"")+e[0]).join(", "))}</div></div><button class="btn g sm" data-a="kopSpl" data-i="${id}|${esc(n)}">Skopírovať</button></div>`).join("")}</div>`:""}
    ${u.tr.length?`<div class="lab">Posledné tréningy</div><div class="grp">${u.tr.map(t=>`<div class="rw"><b>${esc(t[1])}</b><span class="mu sm">${esc(t[0])}</span></div>`).join("")}</div>`:""}`
   :`<div class="card lock">🔒 <div><b>Súkromné</b><div class="mu sm">${iFol(id)?`Čaká sa, kým ťa @${esc(u.u)} začne sledovať späť.`:`Sleduj @${esc(u.u)}. Keď ťa začne sledovať späť,`} uvidíš split, tréningy, koho sleduje a budete si môcť písať.</div></div></div>`;
  return{t:u.fitko?u.n:"@"+u.u,h:`<div class="pf">${pic}<div class="pfs"><div><b>${Ps.length}</b><span>príspevky</span></div><button data-a="${lk}" data-v="fl" data-i="${id}:in"><b>${u.nfl}</b><span>sledovatelia</span></button><button data-a="${lk}" data-v="fl" data-i="${id}:out"><b>${u.nfo}</b><span>sleduje</span></button></div></div>
   <div style="margin:10px 2px 12px"><b>${esc(u.fitko?u.n:u.u)}</b>${u.gym&&!u.fitko?` <span class="pill ok">Vo fitku</span>`:""}${!me&&fMe(id)&&!iFol(id)?` <span class="pill wa">Sleduje ťa</span>`:""}${u.fitko?"":`<div class="mu sm">${esc(u.n)}</div>`}${u.note?`<div class="mu sm" style="margin-top:4px">💭 ${esc(u.note)}</div>`:""}</div>
-  ${me?`<div class="card pst3"><div><b>${ST.unit=="kg"?f1(ton()/1000)+" t":f1(ton()*2.2046/2000)+" st"}</b><span>zdvihnuté</span></div><div><b>${trenCount()}</b><span>tréningov</span></div></div>`:""}
+  ${u.fitko?"":statyHTML(me?staty():u.st)}
   ${btns}${priv}<div class="lab">Príspevky</div>${Ps.length?`<div class="gr">${Ps.map(tile).join("")}</div>`:'<div class="card mu">Zatiaľ žiadne príspevky.</div>'}`}},
 /* zoznam sledovateľov / sledovaných – parameter "id:in" alebo "id:out" */
 fl:p=>{const[id,k]=p.split(":"),u=usr(id),L=(k=="in"?u.fl:u.fol).map(usr).filter(Boolean);
  return{t:k=="in"?"Sledovatelia":"Sleduje",h:`<div class="grp">${L.map(urow).join("")||'<div class="rw mu">Zatiaľ nikto</div>'}</div>`}},
-find:()=>({t:"Nájsť ľudí",h:`<input id="fq" class="srch" placeholder="🔍 Prezývka" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
+find:()=>({t:"Nájsť ľudí",h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
 post:id=>({t:"Príspevok",h:postHTML(pst(id))}),
 inbox:()=>{const L=SO.users.filter(u=>mutual(u.id)||SO.dm[u.id]);return{t:"Správy",h:`<div class="grp">${L.map(u=>{u=usr(u.id);const m=(SO.dm[u.id]||[]).at(-1);return `<button class="rw" data-a="go" data-v="chat" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,46,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${m?(m.m?"Ty: ":"")+esc(m.t):"Napíš prvú správu"}</div></span></span><span class="mu">›</span></button>`}).join("")||'<div class="rw mu sm">Písať si môžeš s ľuďmi, ktorí sa s tebou sledujú navzájom.</div>'}</div>`}},
 chat:id=>{const u=usr(id),L=SO.dm[id]||[];if(!u)return{t:"Správy",h:""};
@@ -169,6 +182,12 @@ Object.assign(ACT,{
  emo:s=>{const i=$("#cm");i.value+=s;i.focus()},
  pdel:async s=>{if(!confirm("Zmazať príspevok?"))return;if(await soc("pdel",{id:s})){topIs("post",s)?popN(1):render();toast("Príspevok zmazaný")}},
  fol:async s=>{const was=iFol(s);if(await soc("fol",{id:s})&&!was)toast("Sleduješ @"+usr(s).u+(fMe(s)?" – vidíš jeho split a tréningy":""))},
+ // kopírovanie splitu kamaráta k sebe (Tréningy → Split); rovnaký názov s inými cvikmi dostane jeho prezývku
+ kopSpl:s=>{const i=s.indexOf("|"),u=usr(s.slice(0,i)),m=kopSplit(u,s.slice(i+1));if(m){save();toast(`Split „${m}“ je v tvojich splitoch`)}},
+ kopTyz:s=>{const u=usr(s);if(!u?.split)return;if(!confirm(`Nastaviť si týždeň ako @${u.u}? Jeho splity sa skopírujú a tvoj plán dní sa nahradí jeho týždňom.`))return;
+  const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));
+  const dni=SPLIT_D.map(d=>{const w=u.split[d]||"Voľno";return w=="Voľno"?w:kopSplit(u,w)||w});
+  Object.assign(DB.rut,{on:true,start:isoOf(mon),days:dni});save();render();toast("Týždeň skopírovaný – pozri Tréningy")},
  lockd:()=>toast("Zoznam uvidíš, keď sa budete sledovať navzájom"),
  msg:s=>{const t=val("msg");if(t){$("#msg").value="";soc("msg",{id:s,t})}},
  // zdieľanie: výber kamarátov bez prekreslenia (aby nezmizol text v hľadaní)

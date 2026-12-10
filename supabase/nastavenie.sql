@@ -98,3 +98,16 @@ select id, email, coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_dat
        coalesce(raw_app_meta_data ->> 'provider', 'email'), created_at
 from auth.users
 on conflict (id) do nothing;
+
+-- ============================================================
+-- Údaje servera (Gym sociál: profily, príspevky, správy) – bezplatný Render nemá trvalý disk,
+-- preto ich server (server/trvale.js) ukladá sem. Riadok = kľúč („social:users“, „social:dm“,
+-- „social:p:<id príspevku>“) + JSON. Číta a zapisuje LEN server s tajným kľúčom (secret / service_role);
+-- RLS je zapnuté bez pravidiel, takže appka s verejným kľúčom do tabuľky nevidí.
+-- ============================================================
+create table if not exists public.server_data (
+  k   text primary key,
+  v   jsonb not null,
+  upd timestamptz not null default now()
+);
+alter table public.server_data enable row level security;

@@ -48,6 +48,13 @@ Pozor: vstavaný odosielač e-mailov Supabase posiela len na adresy členov tím
 - Bezpečnosť: pravidlá RLS – prihlásený používateľ číta a mení len svoj riadok, cudzie údaje appka nedostane. Zmazanie účtu zmaže aj jeho riadok.
 - Nastavenia → **Účet** v appke ukazuje, kedy sa údaje naposledy uložili do databázy.
 
+## 6b. Gym sociál natrvalo (hľadanie kamarátov, príspevky, správy)
+Bezplatný Render po každom reštarte (aj po uspaní pri nečinnosti) zmaže svoje súbory – bez tohto kroku by profily, príspevky a správy zmizli a kamaráta by si nenašiel.
+1. Spusti znova `supabase/nastavenie.sql` (vytvorí tabuľku `server_data`).
+2. Supabase → **Project Settings → API Keys** → **Secret keys** → skopíruj kľúč `sb_secret_…` (alebo starý `service_role`). Tento kľúč NIKDY nedávaj do appky ani na GitHub.
+3. Render → služba `forma-fitness` → **Environment** → **Add Environment Variable**: `SUPABASE_SERVICE_KEY` = skopírovaný kľúč → **Save, rebuild and deploy**.
+4. Kontrola: v Supabase → **Table Editor → server_data** sa po prvom otvorení appky objaví riadok `social:users`.
+
 ## 7. Ukážkový účet M GYM (permanentka v M GYM Fitness Madaras)
 Skutočný účet, ktorý sa po prihlásení otvorí s permanentkou M GYM, splitom Upper / Lower / Rest, 8 týždňami tréningov, jedlami s kofeínom, suplementami a nastaveniami. Fitko, oznamy (Otvorenie gymu…) a Gym sociál s členmi a príspevkami M GYM bežia pre tento účet priamo v telefóne (`src/mgym.js`, `src/ukazka-api.js`).
 1. E-mail pre účet si vytvor sám (napr. nový Gmail) – appka ho nepotrebuje overovať.

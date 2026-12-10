@@ -20,8 +20,8 @@ function stav(d, me) {
   const fl = id => Object.values(d.users).filter(u => u.fol.includes(id)).map(u => u.id); // kto ho sleduje
   const pub = u => ({ id: u.id, n: u.n, u: u.u, img: u.img || "", fitko: !!u.fitko,
     gym: Date.now() - (u.gymTs || 0) < VO_FITKU, note: u.id == me || iF(u.id) ? u.note || "" : "", fme: fM(u.id),
-    nfo: u.fol.length, nfl: fl(u.id).length,
-    ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [] } : { fol: [], fl: [] }) });
+    nfo: u.fol.length, nfl: fl(u.id).length, st: u.st || null,          // štatistiky profilu sú verejné
+    ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [], sx: u.sx || null } : { fol: [], fl: [] }) });
   const vidim = new Set([me, "fitko", ...M.fol]);
   const feed = d.posts.filter(p => vidim.has(p.uid)).sort((a, b) => b.ts - a.ts).slice(0, 100).map(p => ({ ...p,
     liked: p.likes.includes(me), likes: p.likes.length, lb: p.likes.find(x => x != me && iF(x)) || "",
@@ -47,6 +47,13 @@ function prezyvka(d, me, b) {
   return { volna: !obsad(u), navrhy };
 }
 
+// splity na skopírovanie {názov: [[cvik, série, zahrievacie, drop, min. kardia], …]} – max. 12 splitov po 30 cvikov
+const cislo = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
+const splity = x => x && typeof x == "object" ? Object.fromEntries(Object.entries(x).slice(0, 12).map(([k, L]) =>
+  [s(k, 30), (Array.isArray(L) ? L : []).slice(0, 30).map(e => [s(e?.[0], 60), cislo(e?.[1], 20), cislo(e?.[2], 10), cislo(e?.[3], 10), cislo(e?.[4], 300)]).filter(e => e[0])]).filter(([k]) => k)) : null;
+// štatistiky profilu {h hodiny v gyme, n tréningov, kg zdvihnutých} – len rozumné čísla
+const cislaSt = x => { const c = (v, max) => Math.max(0, Math.min(max, Math.round((+v || 0) * 10) / 10));
+  return x && typeof x == "object" ? { h: c(x.h, 1e5), n: Math.round(c(x.n, 1e5)), kg: Math.round(c(x.kg, 1e9)) } : null; };
 function akcia(d, b) {
   const me = s(b.me, 64);
   if (!/^[\w-]{5,64}$/.test(me)) throw chyba("Chýba používateľ", 400);
@@ -59,7 +66,8 @@ function akcia(d, b) {
       while (Object.values(d.users).some(x => x.id != me && x.u == u)) u += Math.floor(Math.random() * 10); // prezývka musí byť jedinečná
       Object.assign(M, { n: s(b.n, 40) || u, u, img: obr(b.img), note: s(b.note, 60),
         split: b.split && typeof b.split == "object" ? Object.fromEntries(Object.entries(b.split).slice(0, 7).map(([k, v]) => [s(k, 3), s(v, 30)])) : null,
-        tr: Array.isArray(b.tr) ? b.tr.slice(0, 5).map(t => [s(t[0], 20), s(t[1], 30), s(t[2], 60)]) : [] });
+        tr: Array.isArray(b.tr) ? b.tr.slice(0, 5).map(t => [s(t[0], 20), s(t[1], 30), s(t[2], 60)]) : [],
+        st: cislaSt(b.st), sx: splity(b.sx) });
     }
     if (b.vstup) M.gymTs = Date.now();                       // pípnutie turniketu
   } else if (!M) throw chyba("Profil neexistuje", 404);

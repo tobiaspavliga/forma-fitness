@@ -82,7 +82,7 @@ Object.assign(ACT,{
    (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null]);
    const top=Math.max(...L.map(s=>s[0]));
    if(top>0){const H=(DB.sess[e.n]??=[]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],top);else H.push([d,top])}});
-  DB.ton0=(DB.ton0||0)+drop;DB.done[isoOf(TD)]=W.n;
+  DB.ton0=(DB.ton0||0)+drop;DB.done[isoOf(TD)]=W.n;DB.trMin[isoOf(TD)]=(DB.trMin[isoOf(TD)]||0)+X.min; // dĺžka → hodiny v gyme na profile
   if(!X.hr){ // s hodinkami sú kalórie už v HR.kc (burn v mobile.js)
    if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks});
    W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:`${e.n} · ${kMin(e)} min${+e.km?" · "+String(e.km).replace(".",",")+" km":""}`,k:kcalK(e)}))}
