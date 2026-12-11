@@ -69,6 +69,25 @@ function exSum(e){if(e.k)return `${e.ph[0]} min`;const P=e.sets.filter(s=>!s.w&&
  return [serS(P.length)+" × "+r,wu?wu+" zahr.":"",ds?ds+" drop":""].filter(Boolean).join(" · ")}
 /* obrazovka pod okom na karte tréningu: čo sa v daný deň cvičí, koľko sérií a ako dlho to potrvá */
 // veľký názov tréningu v obsahu (lišta hore je bez nadpisu), postava so svalmi tréningu, dĺžka, cviky
+/* ťuk na postavu v karte tréningu → okno denTr, ktoré sa „roztiahne“ z karty (ako karty v App Store):
+   1) zapamätáme si polohu karty a postavy a kópiu postavy, 2) vykreslíme okno,
+   3) okno začne orezané na veľkosť karty a roztiahne sa na celú obrazovku (clip-path),
+   4) kópia postavy preletí na miesto novej postavy a stratí sa, nová sa zároveň objaví (technika FLIP).
+   Bez animácií (nastavenie „obmedziť pohyb“) sa okno len otvorí. Kópia je v <body>, aby ju neorezal rám. */
+function denZoom(k,t){const z=t.querySelector(".telo2"),A=z?.getBoundingClientRect(),C=t.closest(".hero")?.getBoundingClientRect();
+ S[tab].push({v:"denTr",p:k,bt:curT});
+ if(!A||matchMedia("(prefers-reduced-motion: reduce)").matches||!Element.prototype.animate)return render("push");
+ const kop=z.cloneNode(true);kop.classList.add("dzk");Object.assign(kop.style,{left:A.left+"px",top:A.top+"px",width:A.width+"px"});
+ render("zoom");const ciel=$(".dtb .telo2"),B=ciel?.getBoundingClientRect(),pg=$(".pg"),P=pg.getBoundingClientRect();if(!B)return;
+ // okno: z obdĺžnika karty (zaoblené rohy) na celú plochu; m = mierka rámu iPhonu (getBoundingClientRect je už zmenšený)
+ const m=P.width/pg.offsetWidth||1,ins=r=>`inset(${(C.top-P.top)/m}px ${(P.right-C.right)/m}px ${(P.bottom-C.bottom)/m}px ${(C.left-P.left)/m}px round ${28}px)`;
+ if(C)pg.animate([{clipPath:ins()},{clipPath:"inset(0px 0px 0px 0px round 0px)"}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"});
+ document.body.appendChild(kop);
+ const s=B.width/A.width,o={duration:520,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"};
+ kop.animate([{transform:"none",opacity:1},{opacity:1,offset:.45},{transform:`translate(${B.left-A.left}px,${B.top-A.top}px) scale(${s})`,opacity:0}],o).onfinish=()=>kop.remove();
+ ciel.style.transformOrigin="0 0";
+ ciel.animate([{transform:`translate(${A.left-B.left}px,${A.top-B.top}px) scale(${1/s})`,opacity:0},{opacity:0,offset:.35},{transform:"none",opacity:1}],o)}
+ACT.denZoom=(k,t)=>denZoom(k,t);
 VIEWS.denTr=k=>{const d=new Date(k+"T12:00:00"),w=wOf(d),T=trvanie(w),st=dstate(d),done=st=="d"||k==isoOf(TD);
  return{t:"",h:`<h1 class="dth">${esc(w)}</h1><div class="card dtb">${bodyZ(dayMap(w))}</div>
   <div class="card dtr"><div class="dtm">${T.min}<small> min</small></div>

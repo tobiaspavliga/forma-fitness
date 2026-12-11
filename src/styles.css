@@ -79,7 +79,7 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .tz{position:absolute}.tz>div{position:relative}.tzc{position:relative;overflow:hidden;display:block;width:100%}
 /* priblížená postava (predná + zadná) od kraja po kraj: kraje a spodok sa postupne strácajú */
 .telo2.zz{gap:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);mask-composite:intersect}
-.hero.hz{padding:0;min-height:0}.hero.hz .hzf{pointer-events:none}.hero.hz .hl{width:auto;min-height:0;padding:0 20px 18px;margin-top:-6px}.hero.hz .hzr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 18px;margin-top:-4px}.hero.hz .hn{margin:0;white-space:normal}.hero.hz .btn{flex:none}
+.hero.hz{padding:0;min-height:0}.hero.hz .hzf{cursor:pointer;-webkit-tap-highlight-color:transparent}.hero.hz .hl{width:auto;min-height:0;padding:0 20px 18px;margin-top:-6px}.hero.hz .hzr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 18px;margin-top:-4px}.hero.hz .hn{margin:0;white-space:normal}.hero.hz .btn{flex:none}
 /* priblížená postava: predná a zadná polovica sa v strede plynulo stratia do pozadia karty – mäkký prechod namiesto ostrého rezu */
 .telo2.zz>.telo:first-child{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
 .telo2.zz>.telo:last-child{-webkit-mask-image:linear-gradient(270deg,#000 80%,transparent);mask-image:linear-gradient(270deg,#000 80%,transparent)}
@@ -697,3 +697,7 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .aiul{margin:0;padding-left:18px;line-height:1.5}.aiul li+li{margin-top:4px}
 .aires{text-align:center}.aikc{margin:2px 0 10px}.aikc b{font-size:44px;letter-spacing:-1px}
 .aires .ftot{grid-template-columns:repeat(3,1fr)}
+
+/* ťuk na postavu v karte tréningu (denZoom v workout.js): okno sa objaví bez posunu, postava „preletí“ z karty na svoje miesto */
+.pg.zoom{animation:none} /* pohyb robí denZoom (clip-path) */
+.dzk{position:fixed;z-index:60;pointer-events:none;transform-origin:0 0;margin:0}
