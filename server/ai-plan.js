@@ -192,12 +192,70 @@ Výpočet appky (kontrola): ${JSON.stringify(base)}`;
     tdee: Math.round(r.tdee || base.tdee), zmena: Math.round(r.zmena ?? base.zmena), vysvetlenie: String(vysvetlenie || ""), tipy: (tipy || []).slice(0, 5).map(String) };
 }
 
+/* ===== ROZCVIČKA PRED REKORDOM (PR) – Progres → Zvýšenie sily =====
+   Vstup: cvik, cieľová váha a opakovania pre dnešný rekord, posledné výkony. Výstup: zahrievacie série (kg × opak., oddych). */
+const ZASADY_ROZCV = `ZÁSADY Z VÝSKUMU (dodržuj ich):
+- Rozcvička zlepšuje výkon v sile (metaanalýza Fradkin, Zazryn & Smoliga 2010, J Strength Cond Res). Najúčinnejšia je špecifická: ten istý cvik so stúpajúcou váhou (McCrary, Ackermann & Halaki 2015, Br J Sports Med).
+- Postup: začni ľahko (prázdna os alebo ~40 % cieľa, 5–10 opak.), potom ~55–60 % × 3–5, ~70 % × 2–3, ~80 % × 1–2, ~88–90 % × 1. Pri cieli na 1–3 opak. ešte ~94 % × 1, pri cieli 5+ opak. posledná zahrievacia ~85 %.
+- Zahrievacie série nesmú unaviť: opakovania klesajú, ako váha stúpa, nikdy nie do zlyhania (RIR ≥ 3 – Zourdos a kol. 2016, J Strength Cond Res).
+- Ťažká jednotka ~90 % pred pokusom môže pomôcť (postaktivačné zlepšenie výkonu, Seitz & Haff 2016, Sports Med) – len s dostatočným oddychom.
+- Oddych: medzi ľahkými 60–90 s, medzi ťažšími 2–3 min, pred rekordom 3–5 min (de Salles a kol. 2009, Sports Med).
+- Odhad 1RM z opakovaní: Epley 1985. Realistický rekord je o 1–3 % nad odhadom 1RM z posledných tréningov – keď je cieľ oveľa vyšší, povedz to vo vysvetlení.
+- Váhy zaokrúhli na krok zaťaženia (os ~2,5 kg, jednoručky ~2 kg, stroj podľa závaží). Pri osi nikdy menej ako prázdna os (20 kg).`;
+const SYSTEM_ROZCV = `Si silový tréner vo fitness appke NEXUS. Navrhni zahrievacie série pred dnešným pokusom o osobný rekord. Píš po slovensky, stručne.
+${ZASADY_ROZCV}
+Vráť len JSON podľa schémy. "serie" = len zahrievacie série (bez samotného pokusu), zoradené od najľahšej. "vysvetlenie" = 1–2 vety, "tipy" = max. 3 krátke rady.`;
+const SCHEMA_ROZCV = { type: "object", additionalProperties: false, required: ["serie", "vysvetlenie", "tipy"],
+  properties: { serie: { type: "array", items: { type: "object", additionalProperties: false, required: ["kg", "opak", "oddych", "pozn"],
+    properties: { kg: num, opak: num, oddych: num, pozn: str } } }, vysvetlenie: str, tipy: { type: "array", items: str } } };
+// krok zaťaženia a najmenšia váha podľa vybavenia (posledné slovo názvu / LIB)
+function vybavenie(cvik) {
+  const l = LIB.find(x => x[0].toLowerCase() == String(cvik).toLowerCase()), v = (l?.[3] || cvik || "").toLowerCase();
+  if (/dumbbell|jednoru|kettlebell/.test(v)) return { krok: 2, min: 2, os: false };
+  if (/machine|cable|stroj|kladk|smith/.test(v)) return { krok: 2.5, min: 5, os: false };
+  if (/body|vlastn/.test(v)) return { krok: 1.25, min: 0, os: false };
+  return { krok: 2.5, min: 20, os: true };
+}
+// výpočet bez AI podľa rovnakých zásad (aj kontrola AI)
+function rozcvickaVypocet({ cvik, kg, opak }) {
+  const V = vybavenie(cvik), zaok = x => Math.max(V.min, Math.round(x / V.krok) * V.krok);
+  const P = opak <= 3 ? [[.4, 8, 60], [.55, 5, 90], [.7, 3, 120], [.8, 2, 150], [.88, 1, 180], [.94, 1, 240]]
+    : opak <= 6 ? [[.4, 8, 60], [.55, 5, 90], [.7, 3, 120], [.8, 2, 150], [.88, 1, 210]] : [[.45, 8, 60], [.6, 5, 90], [.75, 3, 120], [.85, 1, 180]];
+  const S = [];
+  for (const [p, r, o] of P) { const k = zaok(kg * p); if (k >= kg || (S.length && k <= S.at(-1).kg)) continue; S.push({ kg: k, opak: r, oddych: o, pozn: "" }); }
+  if (V.os && S.length && S[0].kg > 20) S.unshift({ kg: 20, opak: 10, oddych: 60, pozn: "prázdna os" });
+  if (S.length) S.at(-1).oddych = Math.max(S.at(-1).oddych, 180);
+  return S;
+}
+async function rozcvickaAI(b = {}) {
+  const cvik = String(b.cvik || "").slice(0, 80), kg = medze(b.kg, 1, 600), opak = Math.round(medze(b.opak || 1, 1, 12));
+  if (!cvik || !kg) throw chyba("Chýba cvik alebo cieľová váha", 400);
+  const base = rozcvickaVypocet({ cvik, kg, opak }), V = vybavenie(cvik);
+  const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-8).map(h => `${h[0]}: ${h[1]} kg`).join(", ");
+  const text = `Cvik: ${cvik}. Dnešný pokus o rekord: ${kg} kg × ${opak}.
+Najlepšie výkony (top séria podľa tréningu): ${hist || "neznáme"}. Odhad 1RM z posledných sérií: ${b.e1rm ? Math.round(b.e1rm) + " kg" : "neznámy"}.
+Telesná váha: ${b.w ? b.w + " kg" : "neuvedená"}. Krok zaťaženia ${V.krok} kg, najmenej ${V.min} kg.
+Návrh appky (kontrola): ${JSON.stringify(base)}`;
+  const r = await ai(SYSTEM_ROZCV, text, SCHEMA_ROZCV);
+  const dem = { demo: true, kg, opak, serie: base, vysvetlenie: "Výpočet bez AI (na serveri nie je API kľúč) podľa rovnakých zásad: stúpajúca váha toho istého cviku, klesajúce opakovania, dlhší oddych pred pokusom.",
+    tipy: ["Zahrievacie série rob bez únavy – rýchlo a technicky čisto.", "Pred pokusom oddychuj 3–5 min.", "Keď ťažká jednotka pôjde pomaly, zníž cieľ o 2,5 %."] };
+  if (!r || !Array.isArray(r.serie) || !r.serie.length) return dem;
+  // kontrola AI: stúpajúce váhy pod cieľom, zaokrúhlené na krok, opakovania 1–12, oddych 30–360 s, najviac 8 sérií
+  const zaok = x => Math.max(V.min, Math.round(x / V.krok) * V.krok);
+  let S = r.serie.slice(0, 8).map(s => ({ kg: zaok(medze(s.kg, 0, kg * .97)), opak: Math.round(medze(s.opak, 1, 12)), oddych: Math.round(medze(s.oddych, 30, 360)), pozn: String(s.pozn || "").slice(0, 60) }))
+    .filter((s, i, a) => s.kg < kg && (!i || s.kg > a[i - 1].kg));
+  if (S.length < 3) return dem;
+  return { demo: false, kg, opak, serie: S, vysvetlenie: String(r.vysvetlenie || ""), tipy: (r.tipy || []).slice(0, 3).map(String) };
+}
+
 // zdroje, ktoré appka ukáže používateľovi pod výsledkom
 const ZDROJE = {
   split: ["Schoenfeld, Ogborn & Krieger 2016 – Sports Med (frekvencia)", "Schoenfeld, Ogborn & Krieger 2017 – J Sports Sci (objem)", "Schoenfeld, Grgic & Krieger 2019 – J Sports Sci (frekvencia pri rovnakom objeme)",
     "Robinson a kol. 2024 – Sports Med (blízkosť zlyhania)", "Maeo a kol. 2021, 2023 – tréning v natiahnutej polohe", "Schoenfeld a kol. 2016 – J Strength Cond Res (oddych)"],
   makra: ["Mifflin a kol. 1990 / Frankenfield a kol. 2005 – J Am Diet Assoc (BMR)", "Westerterp 2004 – Nutr Metab (trávenie, TEF)", "Morton a kol. 2018 – Br J Sports Med (bielkoviny)",
-    "Helms a kol. 2014 – J Int Soc Sports Nutr (diéta pri silovom tréningu)", "Garthe a kol. 2011 – Int J Sport Nutr Exerc Metab (tempo chudnutia)", "Iraki a kol. 2019 – Sports (naberanie)"]
+    "Helms a kol. 2014 – J Int Soc Sports Nutr (diéta pri silovom tréningu)", "Garthe a kol. 2011 – Int J Sport Nutr Exerc Metab (tempo chudnutia)", "Iraki a kol. 2019 – Sports (naberanie)"],
+  rozcvicka: ["Fradkin, Zazryn & Smoliga 2010 – J Strength Cond Res (rozcvička a výkon)", "McCrary, Ackermann & Halaki 2015 – Br J Sports Med (rozcvička pri silovom výkone)",
+    "Seitz & Haff 2016 – Sports Med (postaktivačné zlepšenie výkonu)", "de Salles a kol. 2009 – Sports Med (oddych medzi sériami)", "Zourdos a kol. 2016 – J Strength Cond Res (RIR)"]
 };
 
-module.exports = { splitAI, makraAI, makraVypocet, splitBezAI, skontrolujSplit, ZDROJE };
+module.exports = { splitAI, makraAI, rozcvickaAI, rozcvickaVypocet, makraVypocet, splitBezAI, skontrolujSplit, ZDROJE };

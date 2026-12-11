@@ -705,3 +705,6 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .nvch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .nvc{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--line);color:var(--mu)}
 .nvc.ok{background:rgba(48,209,88,.16);color:#30d158}.nvc.no{background:rgba(255,69,58,.14);color:#ff453a}
+/* Progres: oko pri grafe, ťuk na graf = zväčšené okno (src/progres.js) */
+.grr{display:flex;align-items:center;gap:8px}.gk{cursor:pointer;-webkit-tap-highlight-color:transparent}.gk:active{opacity:.75}
+.bfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.bfi{display:flex;flex-direction:column;gap:4px}.bfi input{width:100%}

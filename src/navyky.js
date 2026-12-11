@@ -34,23 +34,30 @@ function navDen(d){const k=isoOf(d),dn=k==isoOf(TD),z=dn?navSnap():DB.den[k]||(D
 function navSkore(d){const o=navDen(d);if(!o)return null;const K=NAV_K.map(n=>n[0]).filter(x=>DB.nv.on[x]);
  const p=K.filter(x=>o[x]!==null);if(isoOf(d)==isoOf(TD)){if(!K.length)return null;return Math.round(K.filter(x=>o[x]).length/K.length*100)}
  return p.length?Math.round(p.filter(x=>o[x]).length/p.length*100):null}
-// graf posledných 14 dní: stĺpec = skóre dňa, farba podľa výšky; dnešok je zvýraznený
-function navGraf(){const D=[...Array(14)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-13+i);return d}),V=D.map(navSkore),w=400/14;
- const col=v=>v>=80?"#30d158":v>=50?"#ff9f0a":"#ff453a";
- return `<svg viewBox="0 0 400 150" width="100%" role="img" aria-label="Skóre návykov za 14 dní">${[25,50,75,100].map(y=>`<line x1="0" x2="400" y1="${120-y*1.1}" y2="${120-y*1.1}" stroke="var(--mu)" stroke-opacity=".15"/>`).join("")}
- ${V.map((v,i)=>{const x=i*w+3,dn=i==13;return (v==null?`<rect x="${x}" y="116" width="${w-6}" height="4" rx="2" fill="var(--mu)" opacity=".3"/>`
-  :`<rect x="${x}" y="${120-Math.max(v,3)*1.1}" width="${w-6}" height="${Math.max(v,3)*1.1}" rx="4" fill="${col(v)}" opacity="${dn?1:.75}"><title>${D[i].getDate()}. ${D[i].getMonth()+1}.: ${v} %</title></rect>`)
-  +`<text x="${x+(w-6)/2}" y="140" text-anchor="middle" font-size="10" fill="${dn?"var(--ac)":"var(--mu)"}" font-weight="${dn?700:400}">${D[i].getDate()}</text>`}).join("")}</svg>`}
-// časť karty Frekvencia
-function navHTML(){const V=[...Array(7)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-7+i);return navSkore(d)}).filter(v=>v!=null),
- pr=V.length?Math.round(V.reduce((a,b)=>a+b)/V.length):null,o=navDen(TD)||{},dn=navSkore(TD),sp=DB.spanok[isoOf(TD)];
- const K=NAV_K.filter(n=>DB.nv.on[n[0]]);
- return `<div class="row" style="margin-top:16px"><b>Denné návyky</b><span class="mu sm">${pr!=null?`priemer 7 dní ${pr} %`:""}</span></div>
- ${navGraf()}
- <div class="nvch">${K.map(n=>`<span class="nvc ${o[n[0]]?"ok":o[n[0]]===false?"no":""}">${o[n[0]]?"✓":o[n[0]]===false?"✕":"○"} ${n[1]}</span>`).join("")}</div>
- ${DB.nv.on.spanok?`<div class="row sm" style="margin-top:10px"><span>Spánok dnes v noci</span><span class="stp"><button data-a="nvSp" data-i="-1" aria-label="Menej">−</button><b>${sp==null?"–":f1(sp)+" h"}</b><button data-a="nvSp" data-i="1" aria-label="Viac">＋</button></span></div>`:""}
- <div class="row sm" style="margin-top:10px"><span class="mu">Dnes ${dn??0} %</span><button class="lnk2 und" data-a="go" data-v="navyky" data-i="">Upraviť návyky</button></div>`}
-VIEWS.navyky=()=>({t:"Denné návyky",h:`<p class="mu sm" style="margin:0 4px 12px">Vyber, čo sa započíta do grafu v Progrese → Frekvencia. Skóre dňa = podiel splnených návykov.</p>
+// graf posledných n dní: stĺpec = skóre dňa, farba podľa výšky; dnešok je zvýraznený (pri 30 dňoch popis každý 5. deň)
+const navCol=v=>v>=80?"#30d158":v>=50?"#ff9f0a":"#ff453a";
+function navGraf(n=14){const D=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+1+i);return d}),V=D.map(navSkore),w=400/n,g=n>20?2:3;
+ return `<svg viewBox="0 0 400 150" width="100%" role="img" aria-label="Skóre návykov za ${n} dní">${[25,50,75,100].map(y=>`<line x1="0" x2="400" y1="${120-y*1.1}" y2="${120-y*1.1}" stroke="var(--mu)" stroke-opacity=".15"/>`).join("")}
+ ${V.map((v,i)=>{const x=i*w+g,dn=i==n-1,bw=w-2*g;return (v==null?`<rect x="${x}" y="116" width="${bw}" height="4" rx="2" fill="var(--mu)" opacity=".3"/>`
+  :`<rect x="${x}" y="${120-Math.max(v,3)*1.1}" width="${bw}" height="${Math.max(v,3)*1.1}" rx="${n>20?2:4}" fill="${navCol(v)}" opacity="${dn?1:.75}"><title>${D[i].getDate()}. ${D[i].getMonth()+1}.: ${v} %</title></rect>`)
+  +(n<=20||dn||(n-1-i)%5==0?`<text x="${x+bw/2}" y="140" text-anchor="middle" font-size="10" fill="${dn?"var(--ac)":"var(--mu)"}" font-weight="${dn?700:400}">${D[i].getDate()}</text>`:"")}).join("")}</svg>`}
+// priemer skóre za posledných n dní (bez dneška)
+const navPriemer=n=>{const V=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+i);return navSkore(d)}).filter(v=>v!=null);return V.length?Math.round(V.reduce((a,b)=>a+b)/V.length):null};
+// čipy dnešných návykov + zápis spánku
+function navDnes(){const o=navDen(TD)||{},sp=DB.spanok[isoOf(TD)],K=NAV_K.filter(n=>DB.nv.on[n[0]]);
+ return `<div class="nvch">${K.map(n=>`<span class="nvc ${o[n[0]]?"ok":o[n[0]]===false?"no":""}">${o[n[0]]?"✓":o[n[0]]===false?"✕":"○"} ${n[1]}</span>`).join("")}</div>
+ ${DB.nv.on.spanok?`<div class="row sm" style="margin-top:10px"><span>Spánok dnes v noci</span><span class="stp"><button data-a="nvSp" data-i="-1" aria-label="Menej">−</button><b>${sp==null?"–":f1(sp)+" h"}</b><button data-a="nvSp" data-i="1" aria-label="Viac">＋</button></span></div>`:""}`}
+// karta navrchu Progresu (graf = ťuk na detail, oko vpravo hore)
+function navKarta(){const pr=navPriemer(7);
+ return `<div class="card">${grH("Denné návyky",pr!=null?`priemer 7 dní ${pr} %`:"","navDet")}<div class="gk" data-a="go" data-v="navDet" data-i="">${navGraf()}</div>${navDnes()}</div>`}
+// detail: 30 dní, úspešnosť jednotlivých návykov, dnešok
+VIEWS.navDet=()=>{const D=[...Array(30)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-30+i);return navDen(d)}).filter(Boolean),dn=navSkore(TD),p30=navPriemer(30);
+ const rate=k=>{const v=D.map(o=>o[k]).filter(x=>x!==null&&x!==undefined);return v.length?Math.round(v.filter(Boolean).length/v.length*100):null};
+ return{t:"Denné návyky",h:`<div class="card"><div class="row"><div><div class="mu sm">Dnes</div><h2 style="margin:0;color:${navCol(dn??0)}">${dn??0} %</h2></div><div style="text-align:right"><div class="mu sm">Priemer 30 dní</div><b>${p30??"–"}${p30!=null?" %":""}</b></div></div>${navGraf(30)}${navDnes()}</div>
+ <div class="lab">Úspešnosť za 30 dní</div><div class="grp">${NAV_K.filter(n=>DB.nv.on[n[0]]).map(n=>{const r=rate(n[0]);return `<div class="rw"><span class="stx"><b>${n[1]}</b><span class="mu sm">${navTxt(n[2])}</span></span><b style="color:${r==null?"var(--mu)":navCol(r)}">${r==null?"–":r+" %"}</b></div>`}).join("")}</div>
+ <button class="btn g big" style="margin-top:14px" data-a="go" data-v="navyky" data-i="">Upraviť návyky</button>
+ <p class="mu sm snote">Skóre dňa = podiel splnených zapnutých návykov. Dnešok sa počíta priebežne – čo ešte nie je splnené, sa započíta až večer.</p>`}};
+VIEWS.navyky=()=>({t:"Denné návyky",h:`<p class="mu sm" style="margin:0 4px 12px">Vyber, čo sa započíta do grafu Denné návyky v Progrese. Skóre dňa = podiel splnených návykov.</p>
  <div class="grp">${NAV_K.map(n=>`<div class="rw srw"><span class="stx"><b>${n[1]}</b><span class="mu sm">${navTxt(n[2])}</span></span><button class="sw ${DB.nv.on[n[0]]?"on":""}" role="switch" aria-checked="${!!DB.nv.on[n[0]]}" data-a="nvT" data-i="${n[0]}"></button></div>`).join("")}</div>
  <div class="lab">Cieľ spánku</div><div class="grp"><div class="rw"><span>Koľko hodín chcem spať</span><span class="stp"><button data-a="nvCiel" data-i="-1" aria-label="Menej">−</button><b>${f1(DB.nv.sp)} h</b><button data-a="nvCiel" data-i="1" aria-label="Viac">＋</button></span></div></div>
  <p class="mu sm snote">Odporúčanie pre dospelých je 7–9 h (AASM/SRS 2015), pre mladistvých 8–10 h. Ciele kalórií, bielkovín a vody nastavíš v Nastavenia → Ciele a parametre.</p>`});
