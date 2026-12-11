@@ -92,6 +92,7 @@ Projekt na SOČ: fitness platforma **NEXUS** – slogan „Celý gym v jednej ap
 - `assets/` – zdroj ikony (`icon.html` = SVG písmena N s bodkou); všetky PNG ikony aj splash screeny (web, Android, iOS) vyrobí `node scripts/ikona.js`
 
 ## Pravidlá
+- **Pomenovanie**: každú reláciu Claude Code aj náhľad (artefakt) s touto appkou pomenuj `NEXUS app - <dnešný dátum>`, napr. `NEXUS app - 11. 12. 2026` (dátum po slovensky, deň dňa, keď sa na projekte pracuje).
 - Texty v UI nemaž ani neskracuj sám – čo dať preč, vyberie používateľ (pripomienka učiteľa „menej je viac“ rieši on).
 - Píš po slovensky (UI aj komentáre), kód krátky a okomentovaný, aby sa dal obhájiť pred komisiou.
 - Skripty sú klasické (nie moduly) a zdieľajú globálny scope – zachovaj poradie v `index.html` (`native.js` je pred `main.js`).
