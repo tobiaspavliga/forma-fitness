@@ -55,6 +55,9 @@ function vyrImg(c,o,v){if(!o)return"";const k=c.length>8?c.padStart(13,"0").repl
 // hľadanie: všetky slová musia byť v názve, značke alebo balení (bez diakritiky); slovenské výrazy aj po anglicky (OFF_EN)
 function vyrFind(q){const n=nrm(q).trim(),en=OFF_EN.find(([r])=>r.test(n))?.[1],S=[n.split(/\s+/),...(en?[en.split(" ")]:[])],R=[];
  for(let i=0;i<VYR.r.length&&R.length<400;i++){const t=VYR.t[i];if(S.some(w=>w.every(x=>t.includes(x))))R.push(i)}
+ // málo presných výsledkov → ešte raz s preklepmi (len slová od 4 písmen, prvé písmeno musí sedieť – rýchlejšie)
+ if(R.length<10&&n.length>=4){const W=n.split(/\s+/).filter(Boolean),ok=new Set(R);
+  for(let i=0;i<VYR.r.length&&R.length<60;i++){const t=VYR.t[i];if(ok.has(i)||!W.every(w=>t.includes(" "+w[0])||t.startsWith(w[0])))continue;if(hSkore(n,t)>=0)R.push(i)}}
  // poradie: názov začína hľadaným slovom → slovo na začiatku slova → zvyšok
  const sk=i=>VYR.t[i].startsWith(" "+n)?0:VYR.t[i].includes(" "+S[0][0])?1:2;
  return R.sort((a,b)=>sk(a)-sk(b)).slice(0,40).map(i=>{const x=VYR.r[i],[c,nm,b,qt,k,pr,sc,f,fi,su,so,caf,g,o]=x;

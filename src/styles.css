@@ -700,4 +700,8 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 
 /* ťuk na postavu v karte tréningu (denZoom v workout.js): okno sa objaví bez posunu, postava „preletí“ z karty na svoje miesto */
 .pg.zoom{animation:none} /* pohyb robí denZoom (clip-path) */
-.dzk{position:fixed;z-index:60;pointer-events:none;transform-origin:0 0;margin:0}
+.dzk{position:fixed;z-index:60;pointer-events:none;transform-origin:0 0;margin:0}.dzk.telo.f{height:auto} /* kópia polovice postavy pri návrate z okna tréningu */
+/* Denné návyky (Progres → Frekvencia, src/navyky.js) */
+.nvch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nvc{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--line);color:var(--mu)}
+.nvc.ok{background:rgba(48,209,88,.16);color:#30d158}.nvc.no{background:rgba(255,69,58,.14);color:#ff453a}

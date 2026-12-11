@@ -69,25 +69,42 @@ function exSum(e){if(e.k)return `${e.ph[0]} min`;const P=e.sets.filter(s=>!s.w&&
  return [serS(P.length)+" × "+r,wu?wu+" zahr.":"",ds?ds+" drop":""].filter(Boolean).join(" · ")}
 /* obrazovka pod okom na karte tréningu: čo sa v daný deň cvičí, koľko sérií a ako dlho to potrvá */
 // veľký názov tréningu v obsahu (lišta hore je bez nadpisu), postava so svalmi tréningu, dĺžka, cviky
-/* ťuk na postavu v karte tréningu → okno denTr, ktoré sa „roztiahne“ z karty (ako karty v App Store):
-   1) zapamätáme si polohu karty a postavy a kópiu postavy, 2) vykreslíme okno,
-   3) okno začne orezané na veľkosť karty a roztiahne sa na celú obrazovku (clip-path),
-   4) kópia postavy preletí na miesto novej postavy a stratí sa, nová sa zároveň objaví (technika FLIP).
-   Bez animácií (nastavenie „obmedziť pohyb“) sa okno len otvorí. Kópia je v <body>, aby ju neorezal rám. */
-function denZoom(k,t){const z=t.querySelector(".telo2"),A=z?.getBoundingClientRect(),C=t.closest(".hero")?.getBoundingClientRect();
- S[tab].push({v:"denTr",p:k,bt:curT});
- if(!A||matchMedia("(prefers-reduced-motion: reduce)").matches||!Element.prototype.animate)return render("push");
- const kop=z.cloneNode(true);kop.classList.add("dzk");Object.assign(kop.style,{left:A.left+"px",top:A.top+"px",width:A.width+"px"});
- render("zoom");const ciel=$(".dtb .telo2"),B=ciel?.getBoundingClientRect(),pg=$(".pg"),P=pg.getBoundingClientRect();if(!B)return;
- // okno: z obdĺžnika karty (zaoblené rohy) na celú plochu; m = mierka rámu iPhonu (getBoundingClientRect je už zmenšený)
- const m=P.width/pg.offsetWidth||1,ins=r=>`inset(${(C.top-P.top)/m}px ${(P.right-C.right)/m}px ${(P.bottom-C.bottom)/m}px ${(C.left-P.left)/m}px round ${28}px)`;
- if(C)pg.animate([{clipPath:ins()},{clipPath:"inset(0px 0px 0px 0px round 0px)"}],{duration:520,easing:"cubic-bezier(.2,.8,.2,1)"});
- document.body.appendChild(kop);
- const s=B.width/A.width,o={duration:520,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"};
- kop.animate([{transform:"none",opacity:1},{opacity:1,offset:.45},{transform:`translate(${B.left-A.left}px,${B.top-A.top}px) scale(${s})`,opacity:0}],o).onfinish=()=>kop.remove();
- ciel.style.transformOrigin="0 0";
- ciel.animate([{transform:`translate(${A.left-B.left}px,${A.top-B.top}px) scale(${1/s})`,opacity:0},{opacity:0,offset:.35},{transform:"none",opacity:1}],o)}
-ACT.denZoom=(k,t)=>denZoom(k,t);
+/* ťuk na postavu alebo oko v karte tréningu → okno denTr s plynulým ODDIALENÍM postavy, Späť → znova PRIBLÍŽENIE.
+   Postava na karte je priblížená (obrázok .tz vo výreze .tzc), v okne je celá (.telo.f). Pre každú polovicu (predná, zadná):
+   - otvorenie: nová celá postava začne presne tam a tak veľká ako priblížená na karte (transform) a orezaná na výrez karty
+     (clip-path v %), potom sa zmenší na svoje miesto a výrez sa otvorí → vyzerá to ako plynulé oddialenie kamery,
+   - návrat: kópia celej postavy z okna (v <body>) sa naopak zväčší do priblíženia na karte a oreže na výrez.
+   Okno sa zároveň roztiahne z obdĺžnika karty (pri návrate zmrští späť). Pri „obmedziť pohyb“ bez animácie. */
+const DZ_O={duration:560,easing:"cubic-bezier(.3,.7,.2,1)",fill:"both"};
+const dzKarta=()=>{const h=$(".hero.hz");if(!h)return null;
+ return{C:h.getBoundingClientRect(),T:[...h.querySelectorAll(".hzf .tz")].map(e=>e.getBoundingClientRect()),W:[...h.querySelectorAll(".hzf .tzc")].map(e=>e.getBoundingClientRect()),f:h.querySelector(".hzf")}};
+// transform a výrez, ktoré položia celú polovicu postavy (obdĺžnik B) na priblížený obrázok T orezaný na výrez W
+const dzStav=(B,T,W)=>{const p=(x,y)=>Math.max(0,x/y*100).toFixed(2)+"%";
+ return{transform:`translate(${T.left-B.left}px,${T.top-B.top}px) scale(${T.width/B.width})`,
+  clipPath:`inset(${p(W.top-T.top,T.height)} ${p(T.right-W.right,T.width)} ${p(T.bottom-W.bottom,T.height)} ${p(W.left-T.left,T.width)})`}};
+const dzPlno={transform:"none",clipPath:"inset(0% 0% 0% 0%)"};
+const dzBezPohybu=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||!Element.prototype.animate;
+// okno: z obdĺžnika karty na celú plochu (m = mierka rámu iPhonu – getBoundingClientRect je už zmenšený)
+function dzOkno(pg,C,spat){const P=pg.getBoundingClientRect(),m=P.width/pg.offsetWidth||1;
+ const k=`inset(${(C.top-P.top)/m}px ${(P.right-C.right)/m}px ${(P.bottom-C.bottom)/m}px ${(C.left-P.left)/m}px round 28px)`,c="inset(0px 0px 0px 0px round 0px)";
+ return pg.animate(spat?[{clipPath:c,opacity:1},{clipPath:k,opacity:1,offset:.8},{clipPath:k,opacity:0}]:[{clipPath:k},{clipPath:c}],DZ_O)}
+function denZoom(k){const K=dzKarta();S[tab].push({v:"denTr",p:k,bt:curT,z:1});
+ if(!K||K.T.length<2||dzBezPohybu())return render("push");
+ render("zoom");const pg=$(".pg"),H=[...document.querySelectorAll(".dtb .telo2>.telo")];if(H.length<2)return;
+ dzOkno(pg,K.C).onfinish=e=>e.target.cancel();
+ H.forEach((h,i)=>{h.style.transformOrigin="0 0";h.animate([dzStav(h.getBoundingClientRect(),K.T[i],K.W[i]),dzPlno],DZ_O).onfinish=e=>e.target.cancel()})}
+function denZoomSpat(){const H=[...document.querySelectorAll(".dtb .telo2>.telo")],R=H.map(h=>h.getBoundingClientRect()),stare=$(".pg"),sc=$(".scr")?.scrollTop||0;
+ const kop=H.map((h,i)=>{const c=h.cloneNode(true);c.classList.add("dzk");Object.assign(c.style,{left:R[i].left+"px",top:R[i].top+"px",width:R[i].width+"px"});return c});
+ const okno=stare?.cloneNode(true);S[tab].length-=1;render();const K=dzKarta(); // bez posunu (pop by kartu práve posúval a zle by sa zmerala)
+ if(!K||K.T.length<2||H.length<2)return;
+ // staré okno (kópia) sa zmrští do karty a stratí, kópie postavy sa priblížia do výrezu karty; skutočná postava karty počká
+ if(okno){okno.style.cssText="position:absolute;inset:0;z-index:5";$(".phone").appendChild(okno);okno.querySelector(".scr").scrollTop=sc;
+  okno.querySelectorAll(".dtb .telo2>.telo").forEach(h=>h.style.visibility="hidden");dzOkno(okno,K.C,1).onfinish=()=>okno.remove()}
+ K.f.style.opacity=0;kop.forEach((c,i)=>{document.body.appendChild(c);
+  c.animate([dzPlno,dzStav(R[i],K.T[i],K.W[i])],DZ_O).onfinish=()=>{c.remove();if(i)K.f.style.opacity=""}})}
+Object.assign(ACT,{denZoom:k=>denZoom(k),
+ // Späť z okna otvoreného cez kartu = priblíženie; inak obyčajný návrat
+ back:(b0=>()=>{const t=S[tab].at(-1);if(t?.v=="denTr"&&t.z&&S[tab].at(-2)?.v=="train"&&!dzBezPohybu())return denZoomSpat();b0()})(ACT.back)});
 VIEWS.denTr=k=>{const d=new Date(k+"T12:00:00"),w=wOf(d),T=trvanie(w),st=dstate(d),done=st=="d"||k==isoOf(TD);
  return{t:"",h:`<h1 class="dth">${esc(w)}</h1><div class="card dtb">${bodyZ(dayMap(w))}</div>
   <div class="card dtr"><div class="dtm">${T.min}<small> min</small></div>
@@ -114,9 +131,10 @@ const goTrain=()=>{S.train=[{v:"train"}];tab="train";render("pop")};
 function libHTML(q=""){q=q.toLowerCase().trim();
  const have=PK.to=="split"?SD.ex:PK.to=="wo"?DB.wo.ex.map(e=>e.n):PK.to=="day"?exs(PK.w):[];
  const all=[...DB.lib.map(l=>[l[0],l[1],"vlastný cvik",""]),...LIB,...KARDIO.map(k=>[k[0],"Kardio",k[5],"Kardio"])]
-  .filter(l=>(!PKg||l[1]==PKg)&&(!PKe||l[3]==PKe)&&(!q||(l[0]+" "+l[2]).toLowerCase().includes(q)));
+  .filter(l=>(!PKg||l[1]==PKg)&&(!PKe||l[3]==PKe));
+ if(q)all.splice(0,all.length,...hFilter(all,q,l=>l[0]+" "+l[2])); // aj s preklepmi (hFilter v mobile.js)
  const own=q&&!all.some(l=>l[0].toLowerCase()==q)?`<button class="rw" data-a="pkCustom"><div><b>＋ Vlastný cvik „${esc(q)}“</b><div class="mu sm">${PKg||"Core"}</div></div></button>`:"";
- return `<div class="grp">${own}${all.slice(0,150).map(l=>`<div class="rw cvrw"><button class="cvr" data-a="cvOpen" data-i="${esc(l[0])}" aria-label="Popis cviku ${esc(l[0])}"><b>${esc(l[0])}</b><div class="mu sm">${l[1]} · ${l[2]} <span class="cvi">· popis ›</span></div></button><button class="pkb ${have.includes(l[0])?"pkok":"mu"}" data-a="pkAdd" data-i="${esc(l[0])}" aria-label="${have.includes(l[0])?"Odobrať":"Pridať"}">${have.includes(l[0])?"✓":"＋"}</button></div>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>${all.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${all.length-150}. Spresni hľadanie.</div>`:""}`}
+ return `<div class="grp">${all.slice(0,150).map(l=>`<div class="rw cvrw"><button class="cvr" data-a="cvOpen" data-i="${esc(l[0])}" aria-label="Popis cviku ${esc(l[0])}"><b>${esc(l[0])}</b><div class="mu sm">${l[1]} · ${l[2]} <span class="cvi">· popis ›</span></div></button><button class="pkb ${have.includes(l[0])?"pkok":"mu"}" data-a="pkAdd" data-i="${esc(l[0])}" aria-label="${have.includes(l[0])?"Odobrať":"Pridať"}">${have.includes(l[0])?"✓":"＋"}</button></div>`).join("")||(own?"":'<div class="rw mu">Nič sa nenašlo</div>')}${own}</div>${all.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${all.length-150}. Spresni hľadanie.</div>`:""}`}
 const chips=(a,L,cur)=>`<div class="chips">${["",...L].map(x=>`<button class="btn ${cur==x?"":"g"}" data-a="${a}" data-i="${esc(x)}">${x||"Všetko"}</button>`).join("")}</div>`;
 
 /* ---------- obrazovka tréningu: jedna karta = jeden cvik ---------- */

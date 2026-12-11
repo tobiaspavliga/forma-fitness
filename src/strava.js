@@ -38,7 +38,8 @@ function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(
 /* ---------- zoznam jedál (hľadanie + kategórie) ---------- */
 function foodList(q=""){q=nrm(q.trim());
  const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...KOMP.map(p=>({...komF(p.kod),id:"k"+p.kod})),...POTR.map((p,i)=>({...p,id:"p"+i}))]
-  .filter(f=>(!FK||f.c==FK||FK=="S kofeínom"&&f.caf>0)&&(!q||nrm(f.n).includes(q)));
+  .filter(f=>(!FK||f.c==FK||FK=="S kofeínom"&&f.caf>0));
+ if(q)L.splice(0,L.length,...hFilter(L,q,f=>f.n)); // aj s preklepmi („jogrt“ → Jogurt)
  // recept komunity (id "r…") otvorí detail receptu s hodnotením a postupom
  const own=FK=="Recepty"||FK=="Moje jedlá",
   akcie=`<button class="rw fr" data-a="recNew"><span class="fth femo" style="color:var(--ac)">＋</span><div style="flex:1"><b style="color:var(--ac)">Vytvoriť vlastné jedlo alebo recept</b><div class="mu sm">Zo surovín – hodnoty sa prepočítajú samy</div></div></button>

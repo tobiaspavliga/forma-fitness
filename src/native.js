@@ -137,7 +137,7 @@ if(NATIVE&&CAP){
  const toast0=toast;toast=(m,beep)=>{toast0(m,beep);if(beep)PL.Haptics?.notification({type:"SUCCESS"}).catch(()=>{})};
  const set0=ACT.set;ACT.set=s=>{set0(s);bars0()};
  // Android tlačidlo Späť: najprv panel zdola, potom vnorená obrazovka, potom Domov, potom zavrieť appku
- PL.App?.addListener("backButton",()=>{if(KAM)kamClose();else if(SH){SH=null;render()}else if(S[tab].length>1)popN(1);else if(tab!="home"){tab="home";render()}else PL.App.exitApp()});
+ PL.App?.addListener("backButton",()=>{if(KAM)kamClose();else if(SH){SH=null;render()}else if(S[tab].length>1)ACT.back();else if(tab!="home"){tab="home";render()}else PL.App.exitApp()});
  PL.App?.addListener("pause",save);
 }
 

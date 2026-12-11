@@ -47,7 +47,13 @@ function socStart(){if(window.ONB||socWho==myId())return;socWho=myId();soc("prof
 addEventListener("DOMContentLoaded",async()=>{try{await SB?.auth.getSession()}catch(e){}socStart()});
 // každých 15 s čerstvý stav; ak sa môj profil zmenil (nový split, tréning…), pošle sa aj on – kamaráti vidia aktuálne splity
 let profPosl="";
-setInterval(()=>{if(document.hidden||!socIdle())return;const p=prof(),j=JSON.stringify(p);if(j!=profPosl){profPosl=j;soc("profil",p)}else soc("stav")},15000);
+// Mimo obrazoviek sociálu sa raz za minútu pošle aspoň „stav“ – Render Free pri reštarte zabudne používateľov
+// (bez Supabase zálohy), server vtedy odpovie 404 a soc() pošle profil znova → kamaráti ťa hneď znova nájdu.
+let socTik=0;
+setInterval(()=>{if(document.hidden)return;socTik++;if(!socIdle()){if(socTik%4==0&&!window.ONB)soc("stav");return}
+ const p=prof(),j=JSON.stringify(p);if(j!=profPosl){profPosl=j;soc("profil",p)}else soc("stav")},15000);
+// návrat do appky (z pozadia) → čerstvý stav
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!window.ONB)soc("stav")});
 
 /* --- pomocné funkcie --- */
 const COL=["#0799a5,#0b3d46","#5e5ce6,#1c1c3a","#ff9f0a,#3a2a0b","#ff375f,#3a0b17","#30d158,#0b3a17","#64d2ff,#0b2a3a"];
@@ -100,8 +106,9 @@ const feedHTML=()=>SO.feed.filter(f=>f.img||f.uid=="fitko").map(postHTML).join("
 const urow=(u,meno)=>`<button class="rw" data-a="go" data-v="user" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,42,true)}<span><b>${esc(u.u)}</b>${meno&&u.n&&u.n!=u.u?`<div class="mu sm">${esc(u.n)}</div>`:""}${u.gym?`<div class="mu sm">vo fitku</div>`:""}</span></span><span class="mu sm">${iFol(u.id)?"Sleduješ":"›"}</span></button>`;
 const SPLIT_D=["Po","Ut","St","Št","Pi","So","Ne"];
 // hľadanie ľudí podľa prezývky alebo celého mena (bez diakritiky, @ na začiatku sa ignoruje, slová v ľubovoľnom poradí)
-const findL=q=>{const W=nrm(q.trim()).replace(/^@/,"").split(/\s+/).filter(Boolean),
- L=SO.users.filter(u=>!u.fitko&&W.every(w=>nrm(u.u).includes(w)||nrm(u.n||"").includes(w))).sort((a,b)=>iFol(b.id)-iFol(a.id)).slice(0,60);
+// aj s preklepmi („matiiinex“ → martinex, hFilter v mobile.js); bez hľadania najprv tí, ktorých sledujem
+const findL=q=>{q=q.trim().replace(/^@/,"");
+ const L=(q?hFilter(SO.users.filter(u=>!u.fitko),q,u=>u.u+" "+(u.n||"")):SO.users.filter(u=>!u.fitko).sort((a,b)=>iFol(b.id)-iFol(a.id))).slice(0,60);
  return L.length?`<div class="grp">${L.map(u=>urow(u,1)).join("")}</div>`:`<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
 
 // skopíruje split kamaráta do DB.ex / DB.exc; vráti názov, pod ktorým je u mňa
@@ -129,7 +136,7 @@ user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="car
 /* zoznam sledovateľov / sledovaných – parameter "id:in" alebo "id:out" */
 fl:p=>{const[id,k]=p.split(":"),u=usr(id),L=(k=="in"?u.fl:u.fol).map(usr).filter(Boolean);
  return{t:k=="in"?"Sledovatelia":"Sleduje",h:`<div class="grp">${L.map(urow).join("")||'<div class="rw mu">Zatiaľ nikto</div>'}</div>`}},
-find:()=>({t:"Nájsť ľudí",h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
+find:()=>({t:"Nájsť ľudí",after:()=>{if(Date.now()-(SO.tf||0)>5000){SO.tf=Date.now();soc("stav")}},h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
 post:id=>({t:"Príspevok",h:postHTML(pst(id))}),
 inbox:()=>{const L=SO.users.filter(u=>mutual(u.id)||SO.dm[u.id]);return{t:"Správy",h:`<div class="grp">${L.map(u=>{u=usr(u.id);const m=(SO.dm[u.id]||[]).at(-1);return `<button class="rw" data-a="go" data-v="chat" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,46,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${m?(m.m?"Ty: ":"")+esc(m.t):"Napíš prvú správu"}</div></span></span><span class="mu">›</span></button>`}).join("")||'<div class="rw mu sm">Písať si môžeš s ľuďmi, ktorí sa s tebou sledujú navzájom.</div>'}</div>`}},
 chat:id=>{const u=usr(id),L=SO.dm[id]||[];if(!u)return{t:"Správy",h:""};
