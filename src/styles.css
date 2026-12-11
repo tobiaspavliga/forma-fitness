@@ -80,6 +80,9 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 /* priblížená postava (predná + zadná) od kraja po kraj: kraje a spodok sa postupne strácajú */
 .telo2.zz{gap:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(#000 72%,transparent);mask-composite:intersect}
 .hero.hz{padding:0;min-height:0}.hero.hz .hzf{pointer-events:none}.hero.hz .hl{width:auto;min-height:0;padding:0 20px 18px;margin-top:-6px}.hero.hz .hzr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 18px;margin-top:-4px}.hero.hz .hn{margin:0;white-space:normal}.hero.hz .btn{flex:none}
+/* priblížená postava: predná a zadná polovica sa v strede plynulo stratia do pozadia karty – mäkký prechod namiesto ostrého rezu */
+.telo2.zz>.telo:first-child{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.telo2.zz>.telo:last-child{-webkit-mask-image:linear-gradient(270deg,#000 80%,transparent);mask-image:linear-gradient(270deg,#000 80%,transparent)}
 .zcard{padding:0;overflow:hidden}.telo2{display:grid;grid-template-columns:1fr 1fr;gap:4%}.telo2 .telo.f{width:100%;height:auto}
 .telo i{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}.telo.f{overflow:hidden;height:100%;width:auto}
 .up{letter-spacing:.06em;font-size:11.5px}.btn.big{border-radius:99px;padding:13px 22px;font-size:16px}.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--line);font-size:20px;flex:none}
@@ -504,6 +507,7 @@ html.onb .phone .scr,html.full.kb .phone .scr{padding-bottom:24px}
 .hd .tt{max-width:40%}
 .hd .bk,.hd .rt>button{background:var(--gl-bg);border:.5px solid var(--gl-br);border-radius:99px;padding:7px 13px;backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);
  box-shadow:inset 0 1px 0 var(--gl-hi),0 4px 14px rgba(0,0,0,.18);max-width:25%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .rt{max-width:30%;display:flex;justify-content:flex-end}.hd .rt>button{max-width:100%} /* % tlačidla sa rátalo z úzkeho .rt → „Uložiť“ bolo orezané na „Ul“ */
 
 /* tlačidlá: kapsuly s odleskom; sivé (.g) sú číre sklo */
 .btn{border-radius:99px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(7,153,165,.25)}
@@ -682,3 +686,14 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .dth{font-size:40px;line-height:1.05;margin:4px 0 14px!important}
 .dtb{padding:14px 10px}.dtb .telo2{max-width:340px;margin:0 auto}
 .dtn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:none;border:0;padding:0;color:var(--tx);font:inherit;cursor:pointer}
+
+/* ===== AI plán (ai-plan.js): AI split a AI kalórie/makrá ===== */
+.aib{border:1px solid color-mix(in srgb,var(--ac) 45%,transparent)}
+.aiint{font-size:13.5px;line-height:1.45;border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
+.aiload{display:grid;justify-items:center;gap:8px;padding:34px 16px;text-align:center}
+.aispin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:aisp .8s linear infinite}@keyframes aisp{to{transform:rotate(360deg)}}
+.aiweek b{white-space:normal;font-size:10.5px;line-height:1.2} /* dlhší názov dňa sa zalomí */
+.aipz{margin-top:3px;font-style:italic}
+.aiul{margin:0;padding-left:18px;line-height:1.5}.aiul li+li{margin-top:4px}
+.aires{text-align:center}.aikc{margin:2px 0 10px}.aikc b{font-size:44px;letter-spacing:-1px}
+.aires .ftot{grid-template-columns:repeat(3,1fr)}

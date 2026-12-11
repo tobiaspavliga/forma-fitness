@@ -24,6 +24,7 @@ try {
   }
 } catch (e) {} // súbor .env nemusí existovať
 const { analyzujJedlo, provider } = require("./ai-jedlo");
+const PLAN = require("./ai-plan"); // AI split a kalórie/makrá
 const UCENIE = require("./ai-ucenie"); // opravy výsledkov AI fotky od používateľov
 const recepty = require("./recepty");
 const social = require("./social");
@@ -59,6 +60,18 @@ http.createServer((req, res) => {
     req.on("end", async () => {
       try { json(res, 200, await analyzujJedlo(JSON.parse(body || "{}"))); }
       catch (e) { console.error("AI jedlo:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri rozpoznávaní jedla" }); }
+    });
+    return;
+  }
+  // AI plán: split s cvikmi a kalórie/makrá podľa štúdií (server/ai-plan.js)
+  if ((url.pathname === "/api/split-ai" || url.pathname === "/api/makra-ai") && req.method === "POST") {
+    let body = "";
+    req.on("data", c => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on("end", async () => {
+      try { const b = JSON.parse(body || "{}"), split = url.pathname === "/api/split-ai";
+        const r = split ? await PLAN.splitAI(b) : await PLAN.makraAI(b);
+        json(res, 200, { ...r, zdroje: PLAN.ZDROJE[split ? "split" : "makra"] }); }
+      catch (e) { console.error("AI plán:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri výpočte" }); }
     });
     return;
   }

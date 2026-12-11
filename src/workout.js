@@ -40,7 +40,7 @@ const r25k=x=>Math.round(x/2.5)*2.5; // zaokrúhlenie na kotúče 2,5 kg
    (postupné zvyšovanie záťaže – progressive overload). */
 function newEx(x,c={}){
  if(isK(x)){const p=DB.prevK[x]||[];return{n:x,k:1,sets:[],min:"",km:"",int:p[2]??1,done:false,ph:[c.min||p[0]||20,p[1]||""]}}
- const L=DB.prev[x]||(DB.log[x]?.length?DB.log[x]:null),b=best(x),p=L?[...L[0]]:[b||"",10];
+ const L=DB.prev[x]||(DB.log[x]?.length?DB.log[x]:null),b=best(x),p=L?[...L[0]]:[b||"",parseInt(c.op)||10];
  const viac=L&&p[2]>=3&&+p[0]>0,ph=[viac?r25k(+p[0]+2.5):p[0],p[1]],top=+ph[0]||0,wu=c.wu||0,ds=c.ds||0,ps=c.s||1;
  // pracovné série: počet zo splitu (predvolene 1), sivé hodnoty zo zodpovedajúcej minulej série
  const prac=[...Array(ps)].map((_,j)=>({w:0,kg:"",r:"",done:false,rir:null,ph:j&&L?.[j]?[L[j][0],L[j][1]]:[...ph]}));
@@ -72,8 +72,7 @@ function exSum(e){if(e.k)return `${e.ph[0]} min`;const P=e.sets.filter(s=>!s.w&&
 VIEWS.denTr=k=>{const d=new Date(k+"T12:00:00"),w=wOf(d),T=trvanie(w),st=dstate(d),done=st=="d"||k==isoOf(TD);
  return{t:"",h:`<h1 class="dth">${esc(w)}</h1><div class="card dtb">${bodyZ(dayMap(w))}</div>
   <div class="card dtr"><div class="dtm">${T.min}<small> min</small></div>
-  <div class="dts"><span><b>${T.cv} min</b>cvičenie</span><span><b>${T.od} min</b>oddych</span><span><b>${T.pr} min</b>presuny</span></div>
-  <div class="mu sm" style="text-align:center;margin-top:8px">Oddych medzi sériami ${fmt(DB.rest)} – zmeníš ho v tréningu ťuknutím na čas.</div></div>
+  <div class="dts"><span><b>${T.cv} min</b>cvičenie</span><span><b>${T.od} min</b>oddych</span><span><b>${T.pr} min</b>presuny</span></div></div>
   <div class="grp sdl" data-l="den" data-w="${esc(w)}">${T.E.map((e,i)=>{const n=done&&!e.k?(k==isoOf(TD)?(DB.log[e.n]||[]).length:DB.wks[k]?.[e.n]||0):0;
    return `<div class="rw sdr"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span>
     <button class="dtn" data-a="go" data-v="exercise" data-i="${esc(e.n)}"><b>${esc(e.n)}</b><span class="mu sm">${esc(MU(e.n))} · ${exSum(e)}${n?" · "+serS(n)+" ✓":""}</span></button>
@@ -147,7 +146,8 @@ Object.assign(VIEWS,{
  /* Split: dve okná – Splity (pomenované tréningy) a Rutiny (poradie dní) */
  splits:()=>({t:"Split",w:SPT,r:SPT=="Rutiny"?`<button class="btn" data-a="rdSave">Uložiť</button>`:"",h:seg("spt","",["Splity","Rutiny"],SPT)+(SPT=="Rutiny"?rutHTML():`<p class="mu" style="margin:12px 0">Split je pomenovaný tréning s cvikmi v poradí, v akom ich cvičíš.</p>
   <div class="grp">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n),esc(DB.ex[n].slice(0,3).join(", ")+(DB.ex[n].length>3?"…":"")))).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}</div>
-  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový split</button>`)}),
+  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový split</button>
+  <button class="btn big g aib" style="width:100%;margin-top:8px" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>`)}),
  /* úprava splitu: názov, cviky, poradie */
  split:()=>({t:SD.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="sdSave">Uložiť</button>`,h:`<div class="lab">Názov</div><input id="sdn" value="${esc(SD.n)}" placeholder="napr. Push, Nohy, Chrbát + biceps" maxlength="30">
   <div class="lab">Cviky · poradie</div><div class="mu sm" style="margin:-2px 4px 8px">Ťukni na cvik a uvidíš, ako sa robí. Poradie zmeníš potiahnutím za ≡, cvik vymeníš cez ⇄. Šípkou rozbalíš pracovné, zahrievacie a drop série cviku.</div>
