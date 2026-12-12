@@ -33,14 +33,16 @@ function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)
 async function soc(op,data={}){if(window.ONB)return false;
  // ukážka (?demo) má vymyslený profil Mareka – na skutočný server ho neposielame, inak by každé otvorenie ukážky
  // pridalo ďalšieho „marek.fitNN“ medzi skutočných ľudí (ukazka.html a M GYM majú vlastný sociál v prehliadači – UK_ZAP)
- if(DB.demo&&!UK_ZAP){if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
+ if(DB.demo&&!UK_ZAP){SO.ld=false;if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
  const id=myId();
  try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,me:id,...data})}),j=await r.json();
   if(!r.ok){if(r.status==404&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}
   const x=loc(j,id);Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,err:false});if(DB.me.user!=x.me.u){DB.me.user=x.me.u;save()}DB.me.fol=x.me.fol; // prezývku mohol server zmeniť (obsadená) → hneď uložiť v telefóne
+  SO.ld=false;
+  if(mode=="app"&&S[tab].at(-1).v=="find"&&!SH){setT("fl",findL(FQ),1);return true}   // hľadanie: len zoznam, kurzor a text ostanú
   if(op=="stav"?socIdle():mode=="app"&&SOCV.includes(S[tab].at(-1).v))render();return true}
- catch(e){SO.err=true;if(op!="stav"&&op!="profil")toast(e.message&&!/fetch|network/i.test(e.message)?e.message:"Nie si pripojený na internet");
+ catch(e){SO.err=true;SO.ld=false;if(mode=="app"&&S[tab].at(-1).v=="find")setT("fl",findL(FQ),1);if(op!="stav"&&op!="profil")toast(e.message&&!/fetch|network/i.test(e.message)?e.message:"Nie si pripojený na internet");
   else if(mode=="app"&&tab=="home")render();return false}}
 // obnova na pozadí len vtedy, keď používateľ práve nepíše ani nevyberá
 const socIdle=()=>mode=="app"&&SOCV.includes(S[tab].at(-1).v)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&!SH?.sel?.length;
@@ -113,7 +115,12 @@ const SPLIT_D=["Po","Ut","St","Št","Pi","So","Ne"];
 // aj s preklepmi („matiiinex“ → martinex, hFilter v mobile.js); bez hľadania najprv tí, ktorých sledujem
 const findL=q=>{q=q.trim().replace(/^@/,"");
  const L=(q?hFilter(SO.users.filter(u=>!u.fitko),q,u=>u.u+" "+(u.n||"")):SO.users.filter(u=>!u.fitko).sort((a,b)=>iFol(b.id)-iFol(a.id))).slice(0,60);
- return L.length?`<div class="grp">${L.map(u=>urow(u,1)).join("")}</div>`:`<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
+ if(DB.demo&&!UK_ZAP&&!L.length)return `<div class="card mu sm">V ukážke sa ľudia nehľadajú – prihlás sa vlastným účtom a nájdeš všetkých v appke.</div>`;
+ if(L.length)return `<div class="grp">${L.map(u=>urow(u,1)).join("")}</div>`;
+ if(SO.ld)return `<div class="card mu sm">Hľadám medzi všetkými používateľmi…</div>`;
+ if(SO.err)return `<div class="card mu sm">Server teraz neodpovedá – bezplatný server sa po chvíli nečinnosti prebúdza asi minútu.<button class="btn g" style="width:100%;margin-top:10px" data-a="findZnova">Skúsiť znova</button></div>`;
+ return `<div class="card mu sm">${SO.users.length>1?"Nikoho takého nepoznáme. Skús prezývku alebo meno a priezvisko – kamarát musí mať appku aspoň raz otvorenú s účtom.":"Zatiaľ tu nikto ďalší nie je. Pošli kamarátovi appku."}</div>`};
+let FQ=""; // text v hľadaní ľudí (prežije obnovu zo servera)
 
 // skopíruje split kamaráta do DB.ex / DB.exc; vráti názov, pod ktorým je u mňa
 function kopSplit(u,n){const L=u?.sx?.[n];if(!L?.length)return null;const ex=L.map(e=>e[0]);let m=n;
@@ -140,7 +147,8 @@ user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="car
 /* zoznam sledovateľov / sledovaných – parameter "id:in" alebo "id:out" */
 fl:p=>{const[id,k]=p.split(":"),u=usr(id),L=(k=="in"?u.fl:u.fol).map(usr).filter(Boolean);
  return{t:k=="in"?"Sledovatelia":"Sleduje",h:`<div class="grp">${L.map(urow).join("")||'<div class="rw mu">Zatiaľ nikto</div>'}</div>`}},
-find:()=>({t:"Nájsť ľudí",after:()=>{if(Date.now()-(SO.tf||0)>5000){SO.tf=Date.now();soc("stav")}},h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" style="margin-bottom:12px"><div id="fl">${findL("")}</div>`}),
+find:()=>({t:"Nájsť ľudí",after:()=>{if(Date.now()-(SO.tf||0)>3000){SO.tf=Date.now();SO.ld=true;setT("fl",findL(FQ),1);soc("stav")}},   // pri otvorení vždy čerstvý zoznam všetkých ľudí
+  h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" value="${esc(FQ)}" style="margin-bottom:12px"><div id="fl">${findL(FQ)}</div>`}),
 post:id=>({t:"Príspevok",h:postHTML(pst(id))}),
 inbox:()=>{const L=SO.users.filter(u=>mutual(u.id)||SO.dm[u.id]);return{t:"Správy",h:`<div class="grp">${L.map(u=>{u=usr(u.id);const m=(SO.dm[u.id]||[]).at(-1);return `<button class="rw" data-a="go" data-v="chat" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,46,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${m?(m.m?"Ty: ":"")+esc(m.t):"Napíš prvú správu"}</div></span></span><span class="mu">›</span></button>`}).join("")||'<div class="rw mu sm">Písať si môžeš s ľuďmi, ktorí sa s tebou sledujú navzájom.</div>'}</div>`}},
 chat:id=>{const u=usr(id),L=SO.dm[id]||[];if(!u)return{t:"Správy",h:""};
@@ -184,6 +192,7 @@ const go0=ACT.go,tab0=ACT.tab; // pri navigácii zavri otvorený panel
 Object.assign(ACT,{
  go:(s,t)=>{SH=null;go0(s,t);if(SOCV.includes(t.dataset.v))soc("stav")}, // otvorená obrazovka sociálu = čerstvé dáta
  tab:s=>{SH=null;tab0(s);if(s=="home")soc("stav")},
+ findZnova:()=>{SO.tf=0;SO.err=false;render()},   // render → after() obrazovky find znova stiahne zoznam
  sheet:(s,t)=>{SH={v:t.dataset.v,p:s,fresh:true,sel:[]};render()},shx:()=>{SH=null;render()},
  // srdiečko sa zmení hneď, server potom pošle presný počet
  like:s=>{const f=pst(s);f.liked=!f.liked;f.likes+=f.liked?1:-1;render();soc("like",{id:s})},
@@ -214,7 +223,7 @@ Object.assign(ACT,{
 /* Enter v políčku = odoslať (komentár, správa, poznámka) */
 root.addEventListener("keydown",e=>{const t=e.target;if(mode=="app"&&e.key=="Enter"&&t.dataset.enter){e.preventDefault();ACT[t.dataset.enter](t.dataset.ei)}});
 /* hľadanie: ľudia (Nájsť) a kamaráti v zdieľaní */
-root.addEventListener("input",e=>{const t=e.target;if(t.id=="fq")setT("fl",findL(t.value),1);
+root.addEventListener("input",e=>{const t=e.target;if(t.id=="fq"){FQ=t.value;setT("fl",findL(FQ),1)}
  if(t.id=="shq"){const q=nrm(t.value.trim());document.querySelectorAll(".shu").forEach(b=>b.classList.toggle("hide",!b.dataset.n.includes(q)))}});
 /* kontrola prezývky pri písaní (úvod ob_u, Nastavenia → Profil pm_u): obsadená = červené políčko + voľné návrhy.
    Server nič neukladá (op prezyvka); bez internetu sa nekontroluje a obsadenú prezývku server pri uložení doplní číslom. */

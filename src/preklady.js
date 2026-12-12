@@ -989,4 +989,9 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "Vypnúť split":["Turn off split","Vypnout split"],
 "Používať tento split":["Use this split","Používat tento split"],
 "lb spolu":["lb total","lb celkem"],
-"V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom":["In the demo, Gym social is not sent to the server – sign in with your own account","V ukázce se Gym sociál neposílá na server – přihlas se vlastním účtem"]};
+"V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom":["In the demo, Gym social is not sent to the server – sign in with your own account","V ukázce se Gym sociál neposílá na server – přihlas se vlastním účtem"],
+"Hľadám medzi všetkými používateľmi…":["Searching all users…","Hledám mezi všemi uživateli…"],
+"Server teraz neodpovedá – bezplatný server sa po chvíli nečinnosti prebúdza asi minútu.":["The server is not responding right now – the free server takes about a minute to wake up after being idle.","Server teď neodpovídá – bezplatný server se po chvíli nečinnosti probouzí asi minutu."],
+"Skúsiť znova":["Try again","Zkusit znovu"],
+"Nikoho takého nepoznáme. Skús prezývku alebo meno a priezvisko – kamarát musí mať appku aspoň raz otvorenú s účtom.":["No one found. Try a nickname or first and last name – your friend must have opened the app with an account at least once.","Nikoho takového neznáme. Zkus přezdívku nebo jméno a příjmení – kamarád musí mít aplikaci aspoň jednou otevřenou s účtem."],
+"V ukážke sa ľudia nehľadajú – prihlás sa vlastným účtom a nájdeš všetkých v appke.":["People search is off in the demo – sign in with your own account to find everyone in the app.","V ukázce se lidé nehledají – přihlas se vlastním účtem a najdeš všechny v aplikaci."]};
