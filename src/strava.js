@@ -22,6 +22,11 @@ const ownE=f=>f.c=="Recepty"?"📖":"⭐"; // ikona vlastných jedál a receptov
 // "k<kód>" = produkt komunity (src/kody.js)
 const getF=id=>id[0]=="k"?komF(id.slice(1)):id[0]=="o"?OFF.p[id.slice(1)]:id[0]=="p"?POTR[+id.slice(1)]:{...DB.fdb[+id.slice(1)],por:true,e:ownE(DB.fdb[+id.slice(1)])};
 let FK="";                                          // vybraná kategória vo výbere jedla
+/* ＋ v karte Kalórie: zapísať jedlo podľa času (8:00 → Raňajky…) alebo vybrať, do ktorého jedla dňa */
+SHEETS.jedloDo=()=>{const t=mealNow();
+ return hdl("Pridať jedlo")+`<div class="shc"><button class="btn big" style="width:100%" data-a="jedloDo" data-i="${t}">＋ ${t}<span class="jdt">podľa času</span></button>
+ <div class="lab">Alebo vyber, kam to zapísať</div><div class="jdg">${MEALS.map(m=>`<button class="btn ${m==t?"":"g"}" data-a="jedloDo" data-i="${m}">${m}</button>`).join("")}</div></div>`};
+ACT.jedloDo=m=>{SH=null;S[tab].push({v:"add",p:m,bt:curT});render("push")};
 const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
  return h<9.5?"Raňajky":h<11.5?"Desiata":h<14.5?"Obed":h<17?"Olovrant":h<20.5?"Večera":"Druhá večera"};
 

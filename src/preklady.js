@@ -1174,4 +1174,7 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "Nový rekord":["New record","Nový rekord"],
 "Nový rekord (kg)":["New record (kg)","Nový rekord (kg)"],
 "Nový rekord (lb)":["New record (lb)","Nový rekord (lb)"],
-"Opak.":["Reps","Opak."]};
+"Opak.":["Reps","Opak."],
+"Pridať jedlo":["Add food","Přidat jídlo"],
+"podľa času":["by time of day","podle času"],
+"Alebo vyber, kam to zapísať":["Or choose where to log it","Nebo vyber, kam to zapsat"]};
