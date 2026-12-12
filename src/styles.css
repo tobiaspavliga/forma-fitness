@@ -733,3 +733,5 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .trik{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(7,153,165,.16);color:var(--ac)}
 .trk b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trk:active{transform:scale(.97)}
+/* tlačidlo vpravo v lište (Uložiť…) je sklenené – text farbou písma, inak bol vo svetlom režime biely na bielom */
+.hd .rt>button.btn{color:var(--tx)}

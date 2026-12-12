@@ -30,7 +30,11 @@ function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)
  const sx=Object.fromEntries(Object.keys(DB.ex).map(w=>[w,exs(w).map(x=>{const c=exCfg(w,x);return[x,c.s||1,c.wu||0,c.ds||0,c.min||0]})]));
  return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr,st:staty(),sx}} // st = hodiny v gyme, počet tréningov, kg – verejné
 // jedna požiadavka na server; odpoveď = aktuálny stav (ľudia, feed, správy)
-async function soc(op,data={}){if(window.ONB)return false;const id=myId();
+async function soc(op,data={}){if(window.ONB)return false;
+ // ukážka (?demo) má vymyslený profil Mareka – na skutočný server ho neposielame, inak by každé otvorenie ukážky
+ // pridalo ďalšieho „marek.fitNN“ medzi skutočných ľudí (ukazka.html a M GYM majú vlastný sociál v prehliadači – UK_ZAP)
+ if(DB.demo&&!UK_ZAP){if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
+ const id=myId();
  try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,me:id,...data})}),j=await r.json();
   if(!r.ok){if(r.status==404&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}

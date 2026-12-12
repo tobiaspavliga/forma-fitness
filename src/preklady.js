@@ -988,4 +988,5 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "cieľ {0} sérií na partiu":["goal {0} sets per muscle group","cíl {0} sérií na partii"],
 "Vypnúť split":["Turn off split","Vypnout split"],
 "Používať tento split":["Use this split","Používat tento split"],
-"lb spolu":["lb total","lb celkem"]};
+"lb spolu":["lb total","lb celkem"],
+"V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom":["In the demo, Gym social is not sent to the server – sign in with your own account","V ukázce se Gym sociál neposílá na server – přihlas se vlastním účtem"]};
