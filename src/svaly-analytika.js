@@ -9,10 +9,11 @@
 const PARTIE=TELO.parts.map(p=>p[0]);
 const cz=n=>String(f1(n)).replace(".",","); // 1.5 → „1,5“
 // série po partiách aj s tým, ktoré cviky ich priniesli: {partia: {s: série, ex: {cvik: série}}}
-function weekDetail(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));const D={};
- const pridaj=(x,n)=>{const z=zasah(x);for(const m in z){const o=(D[m]??={s:0,ex:{}});o.s+=n*z[m];o.ex[x]=(o.ex[x]||0)+n*z[m]}};
+function weekDetail(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));const D={};weekDetail.n=0; // n = všetky pracovné série od pondelka
+ const pridaj=(x,n)=>{weekDetail.n+=n;const z=zasah(x);for(const m in z){const o=(D[m]??={s:0,ex:{}});o.s+=n*z[m];o.ex[x]=(o.ex[x]||0)+n*z[m]}};
  for(let d=new Date(mon);day0(d)<=day0(TD);d.setDate(d.getDate()+1)){const k=isoOf(d),r=DB.wks[k];
-  if(r)for(const x in r)pridaj(x,r[x]);else if(DB.done[k])exs(DB.done[k]).forEach(x=>pridaj(x,SER))}
+  if(r)for(const x in r)pridaj(x,r[x]);else if(DB.done[k])exs(DB.done[k]).forEach(x=>pridaj(x,SER));
+  else if(DB.demo&&dstate(d)=="d")exs(wOf(d)).forEach(x=>pridaj(x,SER))}  // ukážka: vymyslený odcvičený deň
  return D}
 // súhrn pod postavou na karte: koľko partií je odcvičených a koľko v cieli
 function svSum(g){const P=PARTIE.map(m=>wpct(g,m)),od=P.filter(p=>p>0).length,ok=P.filter(p=>p>=100).length,avg=Math.round(P.reduce((a,b)=>a+b,0)/P.length);
@@ -33,7 +34,7 @@ function tipCviky(m,n=3){const moje=new Set(Object.values(DB.ex).flat()),ok=x=>!
 
 VIEWS.bodyfull=()=>{const D=weekDetail(),g=Object.fromEntries(PARTIE.map(m=>[m,D[m]?.s||0])),spl=Object.keys(DB.ex);
  const R=PARTIE.map(m=>({m,s:g[m],p:wpct(g,m),ex:Object.entries(D[m]?.ex||{}).sort((a,b)=>b[1]-a[1])})).sort((a,b)=>a.p-b.p);
- const spolu=Object.values(DB.wks).length?Object.entries(DB.wks).filter(([k])=>k>=isoOf(new Date(TD-((TD.getDay()+6)%7)*864e5))).reduce((a,[,r])=>a+Object.values(r).reduce((x,y)=>x+y,0),0):0;
+ const spolu=Math.round(weekDetail.n);   // weekDetail() už prebehol na začiatku obrazovky
  if(!ST.svs||!DB.ex[ST.svs])ST.svs=spl[0]||"";
  const tipy=R.filter(r=>r.p<100).slice(0,4);
  return{t:"Svaly tento týždeň",h:`<div class="card" style="text-align:center">${body(wk(g),"100%")}

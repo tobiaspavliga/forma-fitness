@@ -12,6 +12,9 @@ const spStart=L=>{const d=new Date(TD);if(L.length==7)d.setDate(TD.getDate()-((T
 /* zladenie s DB.rut: rutinu vedia nastaviť aj AI split, kopírovanie týždňa od kamaráta a účet M GYM –
    ak aktívna rutina nie je medzi splitmi, uloží sa ako split; prvé spustenie premení starú rutinu na split */
 function spInit(){DB.splity??=[];DB.spA??="";const R=DB.rut,kl=L=>L.join("|");
+ // raz: starší týždenný plán (PLANS, kalendár ho bral, keď rutina nebola zapnutá) sa stane aktívnym splitom Po–Ne
+ if(!DB.spV){DB.spV=2;if(!R.on){const P=split(),L=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>P[d]||"Voľno");
+  if(L.some(w=>w!="Voľno")){R.days=L;R.on=true;R.start=spStart(L)}}}
  if(!R.on||!R.days.length){DB.spA="";if(!DB.splity.length&&R.days.length)DB.splity.push({n:"Môj split",start:R.start,days:[...R.days]});return}
  const a=DB.splity.find(s=>s.n==DB.spA);if(a&&kl(a.days)==kl(R.days)){a.start=R.start;return}
  const m=DB.splity.find(s=>kl(s.days)==kl(R.days));if(m){m.start=R.start;DB.spA=m.n;return}

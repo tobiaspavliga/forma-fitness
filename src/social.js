@@ -61,7 +61,7 @@ const col=id=>COL[[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length]; // far
 const usr=id=>{if(id=="me"){const m=SO.me||{};return{...m,id:"me",n:DB.me.name,u:DB.me.user,c:COL[0],img:DB.me.img,note:DB.me.note||"",gym:!!m.gym,fol:DB.me.fol,fl:m.fl||[],nfo:DB.me.fol.length,nfl:m.nfl||0}}
  const u=SO.users.find(u=>u.id==id);return u&&{...u,c:col(u.id)}};
 const pst=id=>SO.feed.find(f=>f.id==id);
-const grad=c=>`linear-gradient(135deg,${c})`;
+const grad=c=>`linear-gradient(135deg,${c||"#0799a5,#0d5f7a"})`; // bez farby zo servera = akcent appky
 const iFol=id=>DB.me.fol.includes(id);                       // ja sledujem jeho
 const fMe=id=>!!usr(id)?.fme;                                // on sleduje mňa
 const mutual=id=>id=="me"||iFol(id)&&fMe(id);                // vzájomné sledovanie

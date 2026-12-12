@@ -25,7 +25,7 @@ function woStats(W){const min=Math.max(1,Math.round(((W.t1||Date.now())-W.t0)/6e
 
 // jeden riadok série v súhrne – rovnaké polia ako v tréningu (data-wk), takže oprava sa zapíše rovno do DB.wo
 const sRow=(e,i,s,j,n)=>`<div class="srow ${s.w?"w":""} ${s.d?"d":""}"><span class="wn">${s.w?"Z":s.d?"D":n}</span>
- <label class="wi"><input inputmode="decimal" data-wk="${i}:${j}:kg" value="${s.kg}" aria-label="Váha"><span>kg</span></label><span class="mu">×</span>
+ <label class="wi"><input inputmode="decimal" data-wk="${i}:${j}:kg" value="${vU(s.kg)}" aria-label="Váha"><span>${jU()}</span></label><span class="mu">×</span>
  <label class="wi"><input inputmode="numeric" data-wk="${i}:${j}:r" value="${s.r}" aria-label="Opakovania"><span>opak.</span></label>
  ${!s.w&&!s.d?rirI(i,j,s):"<span></span>"}
  <button class="ib sm2" data-a="wsDel" data-i="${i}:${j}" aria-label="Odstrániť sériu">✕</button></div>`;
@@ -38,7 +38,7 @@ function sCvik(e,i){
    <button class="ib sm2" data-a="wsDel" data-i="${i}:c" aria-label="Odstrániť">✕</button></div></div>`}
  const D=e.sets.map((s,j)=>[s,j]).filter(([s])=>s.done);if(!D.length)return "";let n=0;
  const ob=D.filter(([s])=>!s.w).reduce((a,[s])=>a+(+s.kg||0)*(+s.r||0),0);
- return `<div class="card"><div class="row"><button class="lnk2" style="text-align:left" data-a="cvOpen" data-i="${esc(e.n)}"><b>${esc(e.n)}</b></button><span class="mu sm">${kgS(ob)} kg</span></div>
+ return `<div class="card"><div class="row"><button class="lnk2" style="text-align:left" data-a="cvOpen" data-i="${esc(e.n)}"><b>${esc(e.n)}</b></button><span class="mu sm">${kgS(jLb()?ob*2.2046:ob)} ${jU()}</span></div>
   ${D.map(([s,j])=>sRow(e,i,s,j,s.w||s.d?0:++n)).join("")}</div>`}
 
 VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu">Tréning už je uložený.</p>`};
@@ -56,7 +56,7 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
  // stručne: čísla, rekordy, postava, cviky na opravu, tipy – bez dlhých vysvetlení
  const tP=PARTIE.filter(m=>X.g[m]>=1); // hlavné partie dneška → na ne sa postava priblíži
  return{t:"Súhrn tréningu",h:`<div class="card wsh"><h2 style="margin:0">${esc(W.n)}</h2>
-  <div class="ftot">${tile(X.min+" min","čas")}${tile(kgS(X.ton),"kg spolu")}${tile(X.ser,X.ser==1?"séria":X.ser>1&&X.ser<5?"série":"sérií")}${tile(X.kcal,"kcal")}</div></div>
+  <div class="ftot">${tile(X.min+" min","čas")}${tile(kgS(jLb()?X.ton*2.2046:X.ton),jU()+" spolu")}${tile(X.ser,X.ser==1?"séria":X.ser>1&&X.ser<5?"série":"sérií")}${tile(X.kcal,"kcal")}</div></div>
  ${X.pr.length||X.nove.length?`<div class="lab">Rekordy 🏆</div><div class="grp">${X.pr.map(([n,t,b])=>`<div class="rw"><b>${esc(n)}</b><span class="pill ok">${wt(t)} · +${wt(t-b)}</span></div>`).join("")}
   ${X.nove.map(([n,t])=>`<div class="rw"><b>${esc(n)}</b><span class="mu sm">prvýkrát · ${wt(t)}</span></div>`).join("")}</div>`:""}
  ${Object.keys(X.g).some(m=>PARTIE.includes(m))?`<div class="card zcard">${bodyZ(m=>X.g[m]?pcol(Math.min(100,Math.round(X.g[m]/6*100))):"",tP.length?tP:PARTIE.filter(m=>X.g[m]),1.35)}</div>`:""}

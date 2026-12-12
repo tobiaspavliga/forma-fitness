@@ -143,6 +143,10 @@ const chips=(a,L,cur)=>`<div class="chips">${["",...L].map(x=>`<button class="bt
    RPE = 10 − RIR (námaha 1–10). Políčko je hneď vedľa opakovaní; keď ho necháš prázdne a odfajkneš
    sériu, zapíše sa 0 (do zlyhania). Z toho appka navrhne váhu nabudúce. Vypína sa v menu ⋯ (DB.rirOn). */
 const RIRS=[0,1,2,3,4];
+/* jednotky v tréningu: ukladá sa vždy v kg, pri nastavení „lbs“ sa ukazuje a píše v librách */
+const jLb=()=>ST.unit=="lbs",jU=()=>jLb()?"lb":"kg",
+ vU=kg=>kg===""||kg==null?"":jLb()?+(kg*2.2046).toFixed(1):kg,           // kg → to, čo vidno v poli
+ vK=v=>v===""||!jLb()?v:String(+(v/2.2046).toFixed(3));                   // napísané → kg
 const rirI=(i,j,s)=>`<label class="wi wrr"><input inputmode="numeric" data-wk="${i}:${j}:rir" value="${s.rir??""}" placeholder="0" aria-label="Opakovania v zálohe"><span>RIR</span></label>`;
 const wHead=(e,i)=>`<div class="wh"><button class="wnm" data-a="cvOpen" data-i="${esc(e.n)}" aria-label="Popis cviku"><b>${esc(e.n)}</b><span class="cvi">ⓘ</span></button><button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>`;
 function wCard(e,i){if(e.k)return kCard(e,i);const W=DB.wo,g=MU(e.n);let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w&&!s.d);
@@ -152,7 +156,7 @@ function wCard(e,i){if(e.k)return kCard(e,i);const W=DB.wo,g=MU(e.n);let k=0;con
  ${e.uni?`<div class="wuni">Unilaterálne · opakovania na každú stranu</div>`:""}${e.tip?`<div class="wuni">↑ ${esc(e.tip)}</div>`:""}
  <div class="wsets"><div class="wplus"><button class="wwarm" data-a="wwarm" data-i="${i}">＋ Zahrievacia séria</button><button class="wwarm wdrop" data-a="wdrop" data-i="${i}">＋ Drop séria</button></div>
  ${e.sets.map((s,j)=>`<div class="wrow ${DB.rirOn?"rr":""} ${s.done?"ok":""} ${s.w?"w":""} ${s.d?"d":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":s.d?"D":++k}</span>
-  <label class="wi"><input inputmode="decimal" data-wk="${i}:${j}:kg" value="${s.kg}" placeholder="${s.ph[0]||0}" aria-label="Váha"><span>kg</span></label><span class="mu">×</span>
+  <label class="wi"><input inputmode="decimal" data-wk="${i}:${j}:kg" value="${vU(s.kg)}" placeholder="${vU(s.ph[0])||0}" aria-label="Váha"><span>${jU()}</span></label><span class="mu">×</span>
   <label class="wi"><input inputmode="numeric" data-wk="${i}:${j}:r" value="${s.r}" placeholder="${s.ph[1]||0}" aria-label="Opakovania"><span>${e.uni?"/str.":"opak."}</span></label>
   ${DB.rirOn?s.w||s.d?"<span></span>":rirI(i,j,s):""}<button class="wc" data-a="wchk" data-i="${i}:${j}" aria-label="Séria hotová">✓</button></div>`).join("")}
  <div class="wpm"><button data-a="wdel" data-i="${i}" aria-label="Odobrať sériu">−</button><button data-a="wadd" data-i="${i}" aria-label="Pridať sériu">＋</button></div></div>
@@ -295,11 +299,11 @@ Object.assign(ACT,{
 root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.dataset.wk&&DB.wo){const[i,j,f]=t.dataset.wk.split(":"),e=DB.wo.ex[i],v=t.value.replace(",",".");
   if(j=="c"){e[f]=v;setT("kc"+i,kcalK({...e,min:e.min||e.ph[0]}))}   // kardio: minúty / km → hneď prepočíta kalórie
-  else e.sets[j][f]=f=="rir"?(v===""?null:+v):v}
+  else e.sets[j][f]=f=="rir"?(v===""?null:+v):f=="kg"?vK(v):v}
  if(t.id=="lq"){PKq=t.value;setT("llst",libHTML(PKq),1)}if(t.id=="sdn")SD.n=t.value});
 root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;
  if(t.dataset.wk&&S[tab].at(-1).v=="wsum")render();   // oprava v súhrne → prepočíta objem, rekordy a kalórie
- if(t.id=="rtIn"){DB.rest=rtParse(t.value);t.value=fmt(DB.rest);if(!RT.run)RT.left=DB.rest;setT("wrest",restBar().replace(/^<div[^>]*>|</div>$/g,""),1)}});   // napísaný čas oddychu
+ if(t.id=="rtIn"){DB.rest=rtParse(t.value);t.value=fmt(DB.rest);if(!RT.run)RT.left=DB.rest;setT("wrest",restBar().replace(/^<div[^>]*>|<\/div>$/g,""),1)}});   // napísaný čas oddychu
 // posun kariet prstom → zapamätáme aktuálny cvik a posunieme bodky
 root.addEventListener("scroll",e=>{const c=e.target;if(!c.classList?.contains("wcar")||!DB.wo||c.children.length<2)return;
  const k=Math.round(c.scrollLeft/(c.children[1].offsetLeft-c.children[0].offsetLeft));if(k==DB.wo.i)return;DB.wo.i=k;

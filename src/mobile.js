@@ -127,11 +127,12 @@ const addSets=(g,x,n)=>{const z=zasah(x);for(const m in z)g[m]=(g[m]||0)+n*z[m];
 const isoOf=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
 function wOf(d){const k=isoOf(d);if(DB.plan[k])return DB.plan[k];
  if(DB.rut.on&&DB.rut.days.length){const n=DB.rut.days.length,i=Math.round((day0(d)-day0(DB.rut.start+"T12:00:00"))/864e5);return DB.rut.days[((i%n)+n)%n]}
- return split()[WD[new Date(d).getDay()]]}
+ return ""}   // bez aktívneho splitu deň nemá plán (týždenný plán PLANS sa pri prvom spustení zmení na split – spInit)
 function weekSets(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));const g={};
  for(let d=new Date(mon);day0(d)<=day0(TD);d.setDate(d.getDate()+1)){const k=isoOf(d),r=DB.wks[k];
   if(r)for(const x in r)addSets(g,x,r[x]);
-  else if(DB.done[k])exs(DB.done[k]).forEach(x=>addSets(g,x,SER))} // starší tréning bez zápisu sérií: SER sérií na cvik
+  else if(DB.done[k])exs(DB.done[k]).forEach(x=>addSets(g,x,SER))
+  else if(DB.demo&&dstate(d)=="d")exs(wOf(d)).forEach(x=>addSets(g,x,SER))}  // ukážka: vymyslený odcvičený deň // starší tréning bez zápisu sérií: SER sérií na cvik
  return g}
 // zapíše odcvičené série cviku x do dnešného dňa (staré dni nad 2 týždne sa zmažú)
 function logSets(x,n){const t=isoOf(TD),old=isoOf(new Date(TD-14*864e5));for(const k in DB.wks)if(k<old)delete DB.wks[k];
@@ -182,11 +183,13 @@ const hist=d=>dstate(new Date(TD.getFullYear(),TD.getMonth(),d,12));
 /* kalendár po mesiacoch: calM = posun od aktuálneho mesiaca (0 = teraz, −1 = minulý…)
    dozadu najďalej po mesiac prvého zápisu (DB.od alebo najstarší odcvičený deň), dopredu 2 mesiace na plánovanie */
 let calM=0;
-const calPrvy=()=>{const k=[DB.od,...Object.keys(DB.done),...Object.keys(DB.wks||{})].filter(Boolean).sort()[0];if(!k)return 0;
+// v ukážke (DB.demo) je história vymyslená cez dstate – berie sa ako 4 mesiace dozadu
+const demoOd=()=>DB.demo?isoOf(new Date(TD-120*864e5)):"";
+const calPrvy=()=>{const k=[demoOd(),DB.od,...Object.keys(DB.done),...Object.keys(DB.wks||{})].filter(Boolean).sort()[0];if(!k)return 0;
  const d=new Date(k+"T12:00:00");return Math.min(0,(d.getFullYear()-TD.getFullYear())*12+d.getMonth()-TD.getMonth())};
 const MES=["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
 // súčty dní v rozsahu [od, do] (len od prvého zápisu po dnešok): odcvičené, vynechané, voľno
-function calSum(a,b){const o={d:0,s:0,r:0},d=new Date(a);const k0=[DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0]||isoOf(TD);
+function calSum(a,b){const o={d:0,s:0,r:0},d=new Date(a);const k0=[demoOd(),DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0]||isoOf(TD);
  for(;d<=b&&day0(d)<=day0(TD);d.setDate(d.getDate()+1)){if(isoOf(d)<k0)continue;const x=dstate(d);if(x=="d"||x=="s"||x=="r")o[x]++}return o}
 function calHTML(full){const m0=calPrvy();calM=Math.max(m0,Math.min(2,calM));const z=new Date(TD.getFullYear(),TD.getMonth()+calM,1,12),y=z.getFullYear(),mo=z.getMonth(),
  n=new Date(y,mo+1,0).getDate(),off=(z.getDay()+6)%7;
@@ -196,7 +199,7 @@ function calHTML(full){const m0=calPrvy();calM=Math.max(m0,Math.min(2,calM));con
  return `<div class="calh"><button class="ar" data-a="calM" data-i="-1" ${calM<=m0?"disabled":""} aria-label="Predošlý mesiac">‹</button><b>${MES[mo]} ${y}</b><button class="ar" data-a="calM" data-i="1" ${calM>=2?"disabled":""} aria-label="Nasledujúci mesiac">›</button></div><div class="cal${full?" big":""}">${c}</div>`}
 // celá obrazovka kalendára: mesiac + koľkokrát som cvičil, vynechal a mal voľno (mesiac aj celkovo)
 const kalView=()=>{calHTML(1);const z=new Date(TD.getFullYear(),TD.getMonth()+calM,1,12),M=calSum(z,new Date(z.getFullYear(),z.getMonth()+1,0,12)),
- V=calSum(new Date((([DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0])||isoOf(TD))+"T12:00:00"),TD),
+ V=calSum(new Date((([demoOd(),DB.od,...Object.keys(DB.done)].filter(Boolean).sort()[0])||isoOf(TD))+"T12:00:00"),TD),
  t=(o,h)=>`<div class="lab">${h}</div><div class="card"><div class="ftot cals"><div><b style="color:var(--done)">${o.d}</b><span>odcvičené</span></div><div><b style="color:var(--skip)">${o.s}</b><span>vynechané</span></div><div><b>${o.r}</b><span>voľno</span></div></div></div>`;
  return{t:"Kalendár",h:`<div class="card">${calHTML(1)}<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span></div></div>
  ${t(M,MES[z.getMonth()]+" "+z.getFullYear())}${t(V,"Celkovo od začiatku")}`}};
@@ -257,10 +260,13 @@ selDay=WD[TD.getDay()];let selDt=new Date(TD);selDt.setHours(12,0,0,0);
 /* posun obsahu: pri prekreslení tej istej obrazovky ostane, pri prechode na inú obrazovku, záložku
    alebo okno (V.w, napr. Splity/Rutiny) začneme hore. lastV = naposledy zobrazená obrazovka. */
 let lastV="";
-function render(anim){const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
- $("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
+/* keď zmazanie starej obrazovky vyvolá blur → change → render (napr. písané pole a ťuk na tlačidlo),
+   vnorené prekreslenie počká, inak by prehliadač hlásil chybu pri innerHTML */
+let RNDR=0;
+function render(anim){if(RNDR)return void setTimeout(()=>render(anim));const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
+ RNDR=1;try{$("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
   ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button><b class="tt">${esc(V.t)}</b><span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;}finally{RNDR=0}
  $(".scr").scrollTop=V.end?1e6:sc;
  navSync(ni);
  V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}

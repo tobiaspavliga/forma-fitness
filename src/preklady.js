@@ -987,4 +987,5 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "{0}/{1} partií precvičených":["{0}/{1} muscle groups trained","{0}/{1} partií procvičených"],
 "cieľ {0} sérií na partiu":["goal {0} sets per muscle group","cíl {0} sérií na partii"],
 "Vypnúť split":["Turn off split","Vypnout split"],
-"Používať tento split":["Use this split","Používat tento split"]};
+"Používať tento split":["Use this split","Používat tento split"],
+"lb spolu":["lb total","lb celkem"]};
