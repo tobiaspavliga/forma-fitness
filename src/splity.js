@@ -28,7 +28,7 @@ function spPouzi(n){const s=DB.splity.find(x=>x.n==n);if(!s)return;s.start=spSta
 const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":"🏋️";
 const spSuhrn=s=>s.days.map(w=>w=="Voľno"?"Voľno":w).join(" · ");
 function treningyHTML(){
- return `<div class="grp" style="margin-top:12px">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n),esc(DB.ex[n].length+" "+(DB.ex[n].length==1?"cvik":DB.ex[n].length&&DB.ex[n].length<5?"cviky":"cvikov")))).join("")||'<div class="rw mu">Zatiaľ žiadny tréning</div>'}</div>
+ return `<div class="grp" style="margin-top:12px">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n))).join("")||'<div class="rw mu">Zatiaľ žiadny tréning</div>'}</div>
   <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
 function splityHTML(){spInit();
  return `<div class="grp" style="margin-top:12px">${DB.splity.map((s,i)=>{const on=s.n==DB.spA;
