@@ -39,8 +39,26 @@ VIEWS.teloDet=()=>{const W=DB.wt,L=W.at(-1),{bmi,t:tb}=tukBMI(),m=ST.bfm||{},z=j
 // cviky na výber: tie, ktoré majú záznam, + silové cviky zo splitov
 const silaCviky=()=>[...new Set([...Object.keys(DB.sess),...Object.values(DB.ex).flat().filter(x=>!isK(x))])];
 const silaChips=()=>`<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 0">${silaCviky().map(x=>`<button class="btn ${x==sx?"":"g"}" style="white-space:nowrap;padding:6px 12px" data-a="sx" data-i="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
-const silaGraf=ss=>ss.length?lines([[ss.map(s=>s[1]),"#0799a5"]],ss.map(s=>s[0])):'<div class="mu sm" style="padding:24px 0;text-align:center">Pri tomto cviku zatiaľ nie je zápis.</div>';
-const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila",`<span class="pill ok">${ss.length>1?"+"+wt(ss.at(-1)[1]-ss[0][1]):"—"}</span>`,"silaDet")}${silaChips()}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div><div class="mu sm">${ss.length?`Najlepšia séria ${wt(best(sx))}. Zapíš ťažšiu sériu v tréningu a graf sa sám posunie.`:"Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš."}</div></div>`};
+// graf sily: čiara s jemnou výplňou, vodiace čiary s kg vľavo, posledný bod zvýraznený s hodnotou
+function silaGraf(ss){if(!ss.length)return '<div class="mu sm" style="padding:24px 0;text-align:center">Pri tomto cviku zatiaľ nie je zápis.</div>';
+ const W=360,H=150,L=34,n=ss.length,v=ss.map(s=>+s[1]),mn=Math.min(...v),mx=Math.max(...v),d=mx-mn||1,
+  px=i=>n<2?(L+W-14)/2:L+i*(W-14-L)/(n-1),py=y=>H-14-(mx==mn?.5:(y-mn)/d)*(H-44),P=v.map((y,i)=>[px(i),py(y)]),
+  kr=y=>ST.unit=="kg"?f1(y):Math.round(y*2.2046),k=n>8?Math.ceil(n/6):1;
+ return `<svg viewBox="0 0 ${W} ${H+20}" width="100%" role="img" aria-label="Vývoj sily"><defs><linearGradient id="sgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ac)" stop-opacity=".28"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></linearGradient></defs>
+ ${[mn,(mn+mx)/2,mx].filter((y,i,a)=>mx>mn||i==0).map(y=>`<line x1="${L}" x2="${W-8}" y1="${py(y)}" y2="${py(y)}" stroke="var(--mu)" stroke-opacity=".18" stroke-dasharray="3 4"/><text x="${L-6}" y="${py(y)+3.5}" text-anchor="end" font-size="10" fill="var(--mu)">${kr(y)}</text>`).join("")}
+ ${n>1?`<path d="M${P.map(p=>p.join(",")).join(" L")} L${P.at(-1)[0]},${H-6} L${P[0][0]},${H-6}Z" fill="url(#sgf)"/><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>p.join(",")).join(" ")}"/>`:""}
+ ${P.map((p,i)=>{const z=i==n-1;return `<circle cx="${p[0]}" cy="${p[1]}" r="${z?5:3}" fill="var(--ac)"${z?` stroke="var(--card)" stroke-width="2"`:""}><title>${ss[i][0]}: ${wt(v[i])}</title></circle>`
+  +((n-1-i)%k==0?`<text x="${p[0]}" y="${H+12}" text-anchor="middle" font-size="10" fill="${z?"var(--ac)":"var(--mu)"}" font-weight="${z?700:400}">${ss[i][0]}</text>`:"")}).join("")}
+ <text x="${Math.min(P.at(-1)[0],W-20)}" y="${P.at(-1)[1]-11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--tx)">${wt(v.at(-1))}</text></svg>`}
+// výber cviku: jedno tlačidlo s názvom → panel so zoznamom (namiesto dlhého radu čipov)
+const silaVyber=()=>`<button class="silv" data-a="sheet" data-v="silaVyber" data-i=""><b>${esc(sx||"Vyber cvik")}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+SHEETS.silaVyber=()=>{const C=silaCviky().sort((a,b)=>(DB.sess[b]?.length||0)-(DB.sess[a]?.length||0));
+ return hdl("Cvik")+`<div class="shc"><div class="grp">${C.map(x=>`<button class="rw" data-a="silaSx" data-i="${esc(x)}"><span class="stx"><b>${esc(x)}</b><span class="mu sm">${best(x)?"rekord "+wt(best(x)):"zatiaľ bez zápisu"}</span></span>${x==sx?`<b style="color:var(--ac)">✓</b>`:""}</button>`).join("")}</div></div>`};
+ACT.silaSx=x=>{sx=x;SH=null;render()};
+// tri čísla: rekord, odhad 1RM, zlepšenie od prvého zápisu
+const silaCisla=ss=>{const z=ss.length>1?ss.at(-1)[1]-ss[0][1]:null;
+ return `<div class="sil3"><div><span class="mu sm">Rekord</span><b>${wt(best(sx))}</b></div><div><span class="mu sm">Odhad 1RM</span><b>${wt(Math.round(silaE1(sx)*2)/2)}</b></div><div><span class="mu sm">Zlepšenie</span><b style="color:${z>0?"var(--ok,#30d158)":"inherit"}">${z==null?"—":kgU(z)}</b></div></div>`};
+const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div><div class="mu sm">${ss.length?`Zapíš ťažšiu sériu v tréningu a graf sa sám posunie.`:"Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš."}</div></div>`};
 // odhad 1RM: najlepšia séria z posledného tréningu (Epley) alebo najťažšia zapísaná váha
 const silaE1=x=>Math.max(0,...(DB.prev[x]||[]).map(s=>e1rm(+s[0],+s[1])),best(x));
 const zaok25=v=>Math.round(v/2.5)*2.5;
@@ -57,7 +75,7 @@ const mss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 VIEWS.silaDet=()=>{if(!silaCviky().includes(sx)&&silaCviky().length)sx=silaCviky()[0];
  if(PR.x!=sx){Object.assign(PR,{x:sx,kg:prNavrh(sx,PR.op),st:"",res:null})}
  const ss=DB.sess[sx]||[],e=silaE1(sx),R=PR.res;
- return{t:"Zvýšenie sily",h:`<p class="mu sm" style="margin:0 4px 4px">Vyber cvik, v ktorom chceš silnieť.</p>${silaChips()}
+ return{t:"Zvýšenie sily",h:`<p class="mu sm" style="margin:0 4px 4px">Vyber cvik, v ktorom chceš silnieť.</p>${silaVyber()}
  <div class="card"><div class="row"><div><div class="mu sm">Najťažšia séria</div><h2 style="margin:0">${ss.length?wt(best(sx)):"–"}</h2></div><div style="text-align:right"><div class="mu sm">Odhad 1RM</div><b>${e?wt(Math.round(e)):"–"}</b></div></div>${silaGraf(ss)}
  ${ss.length>1?`<div class="mu sm">Od ${ss[0][0]} ${kgU(ss.at(-1)[1]-ss[0][1])} · ${ss.length} tréningov</div>`:""}</div>
  <div class="lab">Dnes idem na rekord</div><div class="card"><div class="mu sm" style="margin-bottom:6px">Opakovania pokusu</div>${seg("prOp","",["1","3","5"],String(PR.op))}

@@ -740,3 +740,6 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .nvm{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(94,92,230,.18);color:#8e8cf0}.nvm svg{width:18px;height:18px}
 .nvsp .stx{flex:1}.nvh{color:var(--ac)}
 .nvsg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.nvsg .btn{padding:10px 0}
+/* Sila v Progrese: výber cviku a tri čísla */
+.silv{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:7px 12px;border:0;border-radius:999px;background:var(--gl-sel,rgba(255,255,255,.08));color:var(--tx);font:inherit;font-size:15px;cursor:pointer}
+.sil3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}.sil3>div{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:14px;background:rgba(127,127,127,.1)}.sil3 b{font-size:16px;font-variant-numeric:tabular-nums}

@@ -1150,4 +1150,13 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "{0}:{1} h":["{0}:{1} h","{0}:{1} h"],
 "O 15 minút menej":["15 minutes less","O 15 minut méně"],
 "O 15 minút viac":["15 minutes more","O 15 minut více"],
-"Dĺžka spánku":["Sleep duration","Délka spánku"]};
+"Dĺžka spánku":["Sleep duration","Délka spánku"],
+"Rekord":["Record","Rekord"],
+"Odhad 1RM":["Est. 1RM","Odhad 1RM"],
+"Zlepšenie":["Progress","Zlepšení"],
+"Vyber cvik":["Choose exercise","Vyber cvik"],
+"rekord {0} kg":["record {0} kg","rekord {0} kg"],
+"rekord {0} lb":["record {0} lb","rekord {0} lb"],
+"zatiaľ bez zápisu":["no entries yet","zatím bez zápisu"],
+"Zapíš ťažšiu sériu v tréningu a graf sa sám posunie.":["Log a heavier set in your workout and the chart will move up on its own.","Zapiš těžší sérii v tréninku a graf se sám posune."],
+"Cvik":["Exercise","Cvik"]};
