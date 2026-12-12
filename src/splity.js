@@ -26,9 +26,9 @@ function spPouzi(n){const s=DB.splity.find(x=>x.n==n);if(!s)return;s.start=spSta
 
 // ikona dňa podľa typu
 const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":"🏋️";
-// tréningy ako dlaždice: postava so svalmi tréningu + názov
+// tréningy ako dlaždice: len názov (postava so svalmi je až v úprave tréningu)
 function treningyHTML(){const L=Object.keys(DB.ex);
- return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}">${bodyZ(dayMap(n),dayP(n))}<b>${esc(n)}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
+ return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}"><span class="trik">${ico(CINKA+'<path d="M8.7 12h6.6"/>')}</span><b>${esc(n)}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
   <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
 function splityHTML(){spInit();
  return `<div class="grp" style="margin-top:12px">${DB.splity.map((s,i)=>{const on=s.n==DB.spA;
