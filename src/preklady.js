@@ -1159,4 +1159,16 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "rekord {0} lb":["record {0} lb","rekord {0} lb"],
 "zatiaľ bez zápisu":["no entries yet","zatím bez zápisu"],
 "Zapíš ťažšiu sériu v tréningu a graf sa sám posunie.":["Log a heavier set in your workout and the chart will move up on its own.","Zapiš těžší sérii v tréninku a graf se sám posune."],
-"Cvik":["Exercise","Cvik"]};
+"Cvik":["Exercise","Cvik"],
+"＋ Zapísať nový rekord":["＋ Log new record","＋ Zapsat nový rekord"],
+"Nový rekord · {0}":["New record · {0}","Nový rekord · {0}"],
+"opakovaní":["reps","opakování"],
+"Doterajší rekord {0} kg":["Previous record {0} kg","Dosavadní rekord {0} kg"],
+"Doterajší rekord {0} lb":["Previous record {0} lb","Dosavadní rekord {0} lb"],
+"Uložiť rekord":["Save record","Uložit rekord"],
+"Zadaj váhu":["Enter weight","Zadej váhu"],
+"Nový rekord: {0} kg × {1} 🎉":["New record: {0} kg × {1} 🎉","Nový rekord: {0} kg × {1} 🎉"],
+"Nový rekord: {0} lb × {1} 🎉":["New record: {0} lb × {1} 🎉","Nový rekord: {0} lb × {1} 🎉"],
+"Zapísané: {0} kg × {1}":["Logged: {0} kg × {1}","Zapsáno: {0} kg × {1}"],
+"Zapísané: {0} lb × {1}":["Logged: {0} lb × {1}","Zapsáno: {0} lb × {1}"],
+"Nový rekord":["New record","Nový rekord"]};
