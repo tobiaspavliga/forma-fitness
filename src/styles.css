@@ -726,3 +726,8 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .sppc{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:10px}
 .sppc b{font-size:34px;line-height:1.1;color:var(--ac)}.sppc span{font-size:14px;font-weight:600}.sppc small{margin-top:4px}
 .sptp{margin-top:12px;border-top:1px solid var(--line)}.sptp .row{padding:10px 0;gap:10px}.sptp .row+.row{border-top:1px solid var(--line)}
+/* Tréningy: dlaždice s postavou (12. 12. 2026) */
+.trg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.trk{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 10px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;overflow:hidden}
+.trk .telo2{height:118px;pointer-events:none}.trk b{font-size:17px;padding:0 4px}
+.trk:active{transform:scale(.97)}

@@ -26,14 +26,14 @@ function spPouzi(n){const s=DB.splity.find(x=>x.n==n);if(!s)return;s.start=spSta
 
 // ikona dňa podľa typu
 const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":"🏋️";
-const spSuhrn=s=>s.days.map(w=>w=="Voľno"?"Voľno":w).join(" · ");
-function treningyHTML(){
- return `<div class="grp" style="margin-top:12px">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n))).join("")||'<div class="rw mu">Zatiaľ žiadny tréning</div>'}</div>
+// tréningy ako dlaždice: postava so svalmi tréningu + názov
+function treningyHTML(){const L=Object.keys(DB.ex);
+ return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}">${bodyZ(dayMap(n),dayP(n))}<b>${esc(n)}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
   <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
 function splityHTML(){spInit();
  return `<div class="grp" style="margin-top:12px">${DB.splity.map((s,i)=>{const on=s.n==DB.spA;
   return `<div class="rw spr ${on?"on":""}"><button class="spu" data-a="spUse" data-i="${i}" role="radio" aria-checked="${on}" aria-label="${on?"Vypnúť split":"Používať tento split"}"><i></i></button>
-   <button class="dtn" data-a="spEdit" data-i="${i}"><b>${esc(s.n)}${on?' <span class="pill ok">Aktívny</span>':""}</b><span class="mu sm">${esc(spSuhrn(s))}</span></button><span class="mu">›</span></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}
+   <button class="dtn" data-a="spEdit" data-i="${i}"><b>${esc(s.n)}${on?' <span class="pill ok">Aktívny</span>':""}</b></button><span class="mu">›</span></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}
 </div>
   <button class="btn big" style="width:100%" data-a="spEdit" data-i="">＋ Nový split</button>
   <button class="btn big g aib" style="width:100%;margin-top:8px" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>`}
