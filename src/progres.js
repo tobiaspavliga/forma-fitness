@@ -58,20 +58,14 @@ ACT.silaSx=x=>{sx=x;SH=null;render()};
 // tri čísla: rekord, odhad 1RM, zlepšenie od prvého zápisu
 const silaCisla=ss=>{const z=ss.length>1?ss.at(-1)[1]-ss[0][1]:null;
  return `<div class="sil3"><div><span class="mu sm">Rekord</span><b>${wt(best(sx))}</b></div><div><span class="mu sm">Odhad 1RM</span><b>${wt(Math.round(silaE1(sx)*2)/2)}</b></div><div><span class="mu sm">Zlepšenie</span><b style="color:${z>0?"var(--ok,#30d158)":"inherit"}">${z==null?"—":kgU(z)}</b></div></div>`};
-// zápis nového rekordu ručne (napr. séria mimo appky): váha × opakovania → DB.log a DB.sess (graf sa hneď posunie)
-const PRN={kg:0,op:1},prU=()=>ST.unit=="kg"?"kg":"lb",prK=v=>ST.unit=="kg"?v:v/2.2046,prV=kg=>ST.unit=="kg"?kg:Math.round(kg*2.2046);
-ACT.prNovy=()=>{const b=best(sx);PRN.kg=b?prV(b)+(ST.unit=="kg"?2.5:5):prV(20);PRN.op=1;SH={v:"prNovy",p:"",fresh:true};render()};
-SHEETS.prNovy=()=>hdl("")+`<div class="shc rtc"><b>Nový rekord · ${esc(sx)}</b>
- <div class="rtv prv"><button class="ib" data-a="prKrok" data-i="kg:-1" aria-label="Menej">−</button><label><input id="prKg" inputmode="decimal" value="${String(PRN.kg).replace(".",",")}"><span class="mu sm">${prU()}</span></label><button class="ib" data-a="prKrok" data-i="kg:1" aria-label="Viac">＋</button></div>
- <div class="rtv prv"><button class="ib" data-a="prKrok" data-i="op:-1" aria-label="Menej">−</button><label><input id="prOp" inputmode="numeric" value="${PRN.op}"><span class="mu sm">opakovaní</span></label><button class="ib" data-a="prKrok" data-i="op:1" aria-label="Viac">＋</button></div>
- ${best(sx)?`<span class="mu sm">Doterajší rekord ${wt(best(sx))}</span>`:""}<button class="btn big" data-a="prUloz" data-i="">Uložiť rekord</button></div>`;
-const prCitaj=()=>{const k=$("#prKg"),o=$("#prOp");if(k)PRN.kg=Math.max(0,parseFloat(k.value.replace(",","."))||0);if(o)PRN.op=Math.max(1,Math.min(30,parseInt(o.value)||1))};
-ACT.prKrok=s=>{prCitaj();const[k,d]=s.split(":");if(k=="kg")PRN.kg=Math.max(0,+(PRN.kg+d*(ST.unit=="kg"?2.5:5)).toFixed(2));else PRN.op=Math.max(1,Math.min(30,PRN.op+ +d));render()};
-ACT.prUloz=()=>{prCitaj();const kg=+prK(PRN.kg).toFixed(2);if(!(kg>0)){toast("Zadaj váhu");return}
- const stary=best(sx),d=TD.getDate()+"."+(TD.getMonth()+1)+".",H=(DB.sess[sx]??=[]);
- (DB.log[sx]??=[]).push([kg,PRN.op]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],kg);else H.push([d,kg]);
- SH=null;save();render();toast(kg>stary?`Nový rekord: ${wt(kg)} × ${PRN.op} 🎉`:`Zapísané: ${wt(kg)} × ${PRN.op}`)};
-const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div>${sx?`<button class="btn g big" style="margin-top:8px" data-a="prNovy" data-i="">＋ Zapísať nový rekord</button>`:""}${ss.length?"":`<div class="mu sm">Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš.</div>`}</div>`};
+// zápis nového rekordu ručne (ako Dnešná váha): váha + opakovania → DB.log a DB.sess (graf sa hneď posunie)
+ACT.prZap=()=>{const k=$("#prKg"),o=$("#prOp"),v=parseFloat((k?.value||"").replace(",",".")),op=Math.max(1,Math.min(30,parseInt(o?.value)||1));
+ if(!(v>0)){toast("Zadaj váhu");k?.focus();return}
+ const kg=+(ST.unit=="kg"?v:v/2.2046).toFixed(2),stary=best(sx),d=TD.getDate()+"."+(TD.getMonth()+1)+".",H=(DB.sess[sx]??=[]);
+ (DB.log[sx]??=[]).push([kg,op]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],kg);else H.push([d,kg]);
+ save();render();toast(kg>stary?`Nový rekord: ${wt(kg)} × ${op} 🎉`:`Zapísané: ${wt(kg)} × ${op}`)};
+const prRiadok=()=>sx?`<div class="row" style="gap:6px;margin-top:8px"><input id="prKg" type="number" step=".5" inputmode="decimal" placeholder="Nový rekord (${ST.unit=="kg"?"kg":"lb"})"><input id="prOp" type="number" inputmode="numeric" placeholder="Opak." style="width:74px;flex:none"><button class="btn" data-a="prZap" data-i="">Zapísať</button></div>`:"";
+const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div>${prRiadok()}${ss.length?"":`<div class="mu sm">Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš.</div>`}</div>`};
 // odhad 1RM: najlepšia séria z posledného tréningu (Epley) alebo najťažšia zapísaná váha
 const silaE1=x=>Math.max(0,...(DB.prev[x]||[]).map(s=>e1rm(+s[0],+s[1])),...(DB.log[x]||[]).slice(-60).map(s=>e1rm(+s[0],+s[1])),best(x));   // aj ručne zapísané rekordy
 const zaok25=v=>Math.round(v/2.5)*2.5;
