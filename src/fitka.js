@@ -252,7 +252,7 @@ VIEWS.fitka = () => {
   return { t: "Dostupné fitká", h: `<input id="fitq" class="srch" placeholder="🔍 Názov fitka alebo mesto" value="${esc(FITQ)}">
     <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button></div>
     <div id="fitl">${fitZoznam()}</div>
-    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: © prispievatelia OpenStreetMap (ODbL), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v OpenStreetMap – čo chýba, je „neuvedené“.</p>` : ""}
+    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" && FITKA_OSM.length ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: © prispievatelia OpenStreetMap (ODbL), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v OpenStreetMap – čo chýba, je „neuvedené“.</p>` : ""}
     <p class="mu sm snote">Pozn.: ${esc(Object.values(FIT_NEOVERENE).join(" "))}</p>
     <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k NEXUS. Keď sa majiteľ zaregistruje v portáli NEXUS, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
 };
