@@ -58,7 +58,7 @@ ACT.silaSx=x=>{sx=x;SH=null;render()};
 // tri čísla: rekord, odhad 1RM, zlepšenie od prvého zápisu
 const silaCisla=ss=>{const z=ss.length>1?ss.at(-1)[1]-ss[0][1]:null;
  return `<div class="sil3"><div><span class="mu sm">Rekord</span><b>${wt(best(sx))}</b></div><div><span class="mu sm">Odhad 1RM</span><b>${wt(Math.round(silaE1(sx)*2)/2)}</b></div><div><span class="mu sm">Zlepšenie</span><b style="color:${z>0?"var(--ok,#30d158)":"inherit"}">${z==null?"—":kgU(z)}</b></div></div>`};
-const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div><div class="mu sm">${ss.length?`Zapíš ťažšiu sériu v tréningu a graf sa sám posunie.`:"Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš."}</div></div>`};
+const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div>${ss.length?"":`<div class="mu sm">Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš.</div>`}</div>`};
 // odhad 1RM: najlepšia séria z posledného tréningu (Epley) alebo najťažšia zapísaná váha
 const silaE1=x=>Math.max(0,...(DB.prev[x]||[]).map(s=>e1rm(+s[0],+s[1])),best(x));
 const zaok25=v=>Math.round(v/2.5)*2.5;
