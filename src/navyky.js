@@ -65,10 +65,16 @@ function navGraf(n=14){const D=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.
 const navPriemer=n=>{const V=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+i);return navSkore(d)}).filter(v=>v!=null);return V.length?Math.round(V.reduce((a,b)=>a+b)/V.length):null};
 // zápis spánku: jeden riadok s mesiacom, ťuk → panel s výberom hodín (čipy návykov sa neukazujú – započítajú sa len do grafu)
 function navDnes(){if(!DB.nv.on.spanok)return "";const sp=DB.spanok[isoOf(TD)];
- return `<button class="nvsp" data-a="sheet" data-v="nvSpanok" data-i=""><span class="nvm">${ico('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')}</span><span class="stx"><b>Spánok</b><span class="mu sm">${sp==null?"Koľko si dnes spal?":sp>=DB.nv.sp?"Cieľ splnený":"Cieľ "+f1(DB.nv.sp)+" h"}</span></span><b class="nvh">${sp==null?"Zapísať":f1(sp)+" h"}</b></button>`}
-SHEETS.nvSpanok=()=>{const sp=DB.spanok[isoOf(TD)],H=[];for(let h=4;h<=11;h+=.5)H.push(h);
- return hdl("Koľko si dnes v noci spal?")+`<div class="shc"><div class="nvsg">${H.map(h=>`<button class="btn ${sp==h?"":"g"}" data-a="nvSpS" data-i="${h}">${f1(h)} h</button>`).join("")}</div>
- <p class="mu sm" style="margin:10px 2px 0">Tvoj cieľ je ${f1(DB.nv.sp)} h (zmeníš v Upraviť návyky).</p></div>`};
+ return `<button class="nvsp" data-a="sheet" data-v="nvSpanok" data-i=""><span class="nvm">${ico('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')}</span><span class="stx"><b>Spánok</b><span class="mu sm">${sp==null?"Koľko si dnes spal?":sp>=DB.nv.sp?"Cieľ splnený":"Cieľ "+spF(DB.nv.sp)+" h"}</span></span><b class="nvh">${sp==null?"Zapísať":spF(sp)+" h"}</b></button>`}
+// panel spánku ako oddych v tréningu: − / čas na písanie (7:30, 7,5 alebo 7) / ＋, krok 15 min
+const spF=h=>{const m=Math.round(h*60);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")};   // 7.5 → „7:30“
+const spParse=v=>{v=String(v).trim().replace(",",".");const t=v.split(/[:h ]+/).filter(Boolean);
+ const h=t.length>1?(parseInt(t[0])||0)+(parseInt(t[1])||0)/60:parseFloat(v)||0;return Math.max(0,Math.min(16,Math.round(h*4)/4))};
+SHEETS.nvSpanok=()=>{const sp=DB.spanok[isoOf(TD)]??DB.nv.sp;
+ return hdl("")+`<div class="shc rtc"><b>Koľko si dnes v noci spal?</b><div class="rtv"><button class="ib" data-a="nvSp" data-i="-1" aria-label="O 15 minút menej">−</button>
+ <input id="nvSpIn" inputmode="decimal" value="${spF(sp)}" aria-label="Dĺžka spánku"><button class="ib" data-a="nvSp" data-i="1" aria-label="O 15 minút viac">＋</button></div>
+ <span class="mu sm" style="text-align:center">hodiny : minúty · tvoj cieľ je ${spF(DB.nv.sp)} h (zmeníš v Upraviť návyky)</span>
+ <button class="btn big" data-a="nvSpOk" data-i="">Hotovo</button></div>`};
 // karta navrchu Progresu (graf = ťuk na detail, oko vpravo hore)
 function navKarta(){const pr=navPriemer(7);
  return `<div class="card">${grH("Denné návyky",pr!=null?`priemer 7 dní ${pr} %`:"","navDet")}<div class="gk" data-a="go" data-v="navDet" data-i="">${navGraf()}</div>${navDnes()}</div>`}
@@ -86,8 +92,10 @@ VIEWS.navyky=()=>({t:"Denné návyky",h:`<p class="mu sm" style="margin:0 4px 12
 Object.assign(ACT,{
  nvT:s=>{DB.nv.on[s]=DB.nv.on[s]?0:1;save();render()},
  nvCiel:s=>{DB.nv.sp=Math.max(5,Math.min(11,DB.nv.sp+s*.5));save();render()},
- // spánok: prvé ťuknutie nastaví cieľ, potom po pol hodine
- nvSp:s=>{const k=isoOf(TD),v=DB.spanok[k];DB.spanok[k]=v==null?DB.nv.sp:Math.max(0,Math.min(14,v+s*.5));save();render()},
- nvSpS:s=>{DB.spanok[isoOf(TD)]=+s;SH=null;save();render()}});
+ // spánok: − / ＋ po 15 min (prvé ťuknutie začne od cieľa), panel ostane otvorený; Hotovo zapíše a zavrie
+ nvSp:s=>{const k=isoOf(TD),q=$("#nvSpIn"),v=q?spParse(q.value):DB.spanok[k]??DB.nv.sp;DB.spanok[k]=Math.max(0,Math.min(16,v+s*.25));save();render()},
+ nvSpOk:()=>{const q=$("#nvSpIn");if(q)DB.spanok[isoOf(TD)]=spParse(q.value);SH=null;save();render()}});
+// napísaný čas spánku (po opustení políčka alebo Enter)
+root.addEventListener("change",e=>{if(e.target.id=="nvSpIn"){DB.spanok[isoOf(TD)]=spParse(e.target.value);e.target.value=spF(DB.spanok[isoOf(TD)]);save()}});   // bez prekreslenia – ťuk na Hotovo by inak minul
 // pri každom uložení sa zapíše aj záznam dneška (staré nad 120 dní sa zmažú)
 {const sv=save;save=function(){try{if(!window.ONB){DB.den[isoOf(TD)]=navSnap();const h=isoOf(new Date(TD-120*864e5));for(const k in DB.den)if(k<h)delete DB.den[k]}}catch(e){}return sv.apply(this,arguments)}}

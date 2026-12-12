@@ -1144,4 +1144,10 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "(© prispievatelia OpenStreetMap, ODbL) · stiahnuté {0}. {1}. {2}. Toto fitko zatiaľ nie je pripojené k NEXUS.":["(© OpenStreetMap contributors, ODbL) · downloaded {0}. {1}. {2}. This gym is not connected to NEXUS yet.","(© přispěvatelé OpenStreetMap, ODbL) · staženo {0}. {1}. {2}. Toto fitko zatím není připojené k NEXUS."],
 "(© prispievatelia OpenStreetMap, ODbL)":["(© OpenStreetMap contributors, ODbL)","(© přispěvatelé OpenStreetMap, ODbL)"],
 "stiahnuté {0}. {1}. {2}. Toto fitko zatiaľ nie je pripojené k NEXUS.":["downloaded {0}. {1}. {2}. This gym is not connected to NEXUS yet.","staženo {0}. {1}. {2}. Toto fitko zatím není připojené k NEXUS."],
-"Otváracie hodiny v OpenStreetMap:":["Opening hours in OpenStreetMap:","Otevírací doba v OpenStreetMap:"]};
+"Otváracie hodiny v OpenStreetMap:":["Opening hours in OpenStreetMap:","Otevírací doba v OpenStreetMap:"],
+"hodiny : minúty · tvoj cieľ je {0}:{1} h (zmeníš v Upraviť návyky)":["hours : minutes · your goal is {0}:{1} h (change it in Edit habits)","hodiny : minuty · tvůj cíl je {0}:{1} h (změníš v Upravit návyky)"],
+"Cieľ {0}:{1} h":["Goal {0}:{1} h","Cíl {0}:{1} h"],
+"{0}:{1} h":["{0}:{1} h","{0}:{1} h"],
+"O 15 minút menej":["15 minutes less","O 15 minut méně"],
+"O 15 minút viac":["15 minutes more","O 15 minut více"],
+"Dĺžka spánku":["Sleep duration","Délka spánku"]};
