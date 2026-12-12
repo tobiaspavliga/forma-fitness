@@ -24,31 +24,43 @@ function spPouzi(n){const s=DB.splity.find(x=>x.n==n);if(!s)return;s.start=spSta
 // premenovanie / zmazanie tréningu sa prepíše aj do všetkých splitov
 {const sw0=swapName;swapName=function(a,b){sw0(a,b);(DB.splity||[]).forEach(s=>s.days=s.days.map(x=>x==a?b:x))}}
 
-// riadok dňa v zozname a v náhľade: ikona podľa typu
+// ikona dňa podľa typu
 const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":"🏋️";
 const spSuhrn=s=>s.days.map(w=>w=="Voľno"?"Voľno":w).join(" · ");
 function treningyHTML(){
- return `<div class="grp" style="margin-top:12px">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n),esc(DB.ex[n].length+" "+(DB.ex[n].length==1?"cvik":DB.ex[n].length<5?"cviky":"cvikov")+" · "+DB.ex[n].slice(0,3).join(", ")+(DB.ex[n].length>3?"…":"")))).join("")||'<div class="rw mu">Zatiaľ žiadny tréning</div>'}</div>
+ return `<div class="grp" style="margin-top:12px">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n),esc(DB.ex[n].length+" "+(DB.ex[n].length==1?"cvik":DB.ex[n].length&&DB.ex[n].length<5?"cviky":"cvikov")))).join("")||'<div class="rw mu">Zatiaľ žiadny tréning</div>'}</div>
   <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
 function splityHTML(){spInit();
  return `<div class="grp" style="margin-top:12px">${DB.splity.map((s,i)=>{const on=s.n==DB.spA;
-  return `<div class="rw spr ${on?"on":""}"><button class="spu" data-a="spUse" data-i="${i}" role="radio" aria-checked="${on}" aria-label="${on?"Aktívny split":"Používať tento split"}"><i></i></button>
-   <button class="dtn" data-a="spEdit" data-i="${i}"><b>${esc(s.n)}${on?' <span class="pill ok">Aktívny</span>':""}</b><span class="mu sm">${s.days.length} ${s.days.length<5?"dni":"dní"} · ${esc(spSuhrn(s))}</span></button><span class="mu">›</span></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}
-  ${DB.splity.length?`<div class="rw spr ${DB.spA?"":"on"}"><button class="spu" data-a="spUse" data-i="-1" role="radio" aria-checked="${!DB.spA}" aria-label="Bez splitu"><i></i></button><span class="dtn"><b>Bez splitu</b><span class="mu sm">každý deň si naplánujem sám</span></span></div>`:""}</div>
+  return `<div class="rw spr ${on?"on":""}"><button class="spu" data-a="spUse" data-i="${i}" role="radio" aria-checked="${on}" aria-label="${on?"Vypnúť split":"Používať tento split"}"><i></i></button>
+   <button class="dtn" data-a="spEdit" data-i="${i}"><b>${esc(s.n)}${on?' <span class="pill ok">Aktívny</span>':""}</b><span class="mu sm">${esc(spSuhrn(s))}</span></button><span class="mu">›</span></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}
+</div>
   <button class="btn big" style="width:100%" data-a="spEdit" data-i="">＋ Nový split</button>
   <button class="btn big g aib" style="width:100%;margin-top:8px" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>`}
 VIEWS.splits=()=>({t:"Split",h:seg("spt","",["Tréningy","Split"],SPT)+(SPT=="Split"?splityHTML():treningyHTML())});
 
-// editor splitu: názov, dni (tréning / Kardio / Voľno), poradie, náhľad 2 týždňov
-VIEWS.spEd=()=>{const E=SPE,n=E.days.length,opt=d=>[...Object.keys(DB.ex),...DEN_T].map(o=>`<option value="${esc(o)}" ${o==d?"selected":""}>${denIk(o)} ${esc(o)}</option>`).join(""),
- st=spStart(E.days),prev=[...Array(14)].map((_,k)=>{const d=new Date(TD);d.setDate(TD.getDate()+k);const i=Math.round((day0(d)-day0(st+"T12:00:00"))/864e5),w=n?E.days[((i%n)+n)%n]:"–";
-  return `<div class="${w=="Voľno"?"off":""}"><span>${k?["Ne","Po","Ut","St","Št","Pi","So"][d.getDay()]+" "+d.getDate()+".":"Dnes"}</span><b>${esc(w)}</b></div>`}).join("");
- return{t:E.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="spSave">Uložiť</button>`,h:`<div class="lab">Názov</div><input id="spn" value="${esc(E.n)}" placeholder="napr. Push Pull Legs, Upper Lower" maxlength="34">
- <div class="lab">Dni${n==7?" · Po – Ne":""}</div><div class="grp">${E.days.map((d,i)=>`<div class="rw"><span class="mu" style="width:46px;flex:none">${n==7?["Po","Ut","St","Št","Pi","So","Ne"][i]:"Deň "+(i+1)}</span><select data-spd="${i}" style="flex:1;margin-right:6px">${opt(d)}</select>
-  <span class="row" style="gap:4px;flex:none"><button class="ib sm2" data-a="spMv" data-i="${i}:-1" ${i?"":"disabled"} aria-label="Skôr">↑</button><button class="ib sm2" data-a="spMv" data-i="${i}:1" ${i<n-1?"":"disabled"} aria-label="Neskôr">↓</button><button class="ib sm2" data-a="spDel" data-i="${i}" aria-label="Odstrániť deň">✕</button></span></div>`).join("")}
-  <button class="rw rwc" data-a="spAdd"><b>＋ Pridať deň</b></button></div>
- ${n?`<div class="lab">Takto to pôjde</div><div class="card"><div class="rprev">${prev}</div></div>`:""}
+const SP_DNI=["Pondelok","Utorok","Streda","Štvrtok","Piatok","Sobota","Nedeľa"];
+/* týždeň splitu: pracovné série na partiu za 7 dní (série podľa nastavenia tréningu, ako po „Začať“) */
+function spTyz(days){const g={},n=days.length||1;
+ days.forEach(w=>{if(!DB.ex[w])return;trvanie(w).E.forEach(e=>{if(!e.k)addSets(g,e.n,e.sets.filter(x=>!x.w&&!x.d).length*7/n)})});return g}
+/* postava so svalmi za celý týždeň + koľko % týždenného cieľa split pokryje + návrh cvikov pre slabé partie */
+function spTelo(days){const g=spTyz(days),P=PARTIE.map(m=>({m,s:g[m]||0,p:wpct(g,m)})),
+  pct=Math.round(P.reduce((a,r)=>a+r.p,0)/P.length),od=P.filter(r=>r.p>0).length,
+  tr=[...new Set(days.filter(w=>DB.ex[w]))],kam=m=>[...tr].sort((a,b)=>exs(b).filter(x=>zasah(x)[m]).length-exs(a).filter(x=>zasah(x)[m]).length)[0],
+  slabe=P.filter(r=>r.p<100).sort((a,b)=>a.p-b.p).slice(0,2);
+ return `<div class="card sptc">${bodyZ(wk(g))}
+  <div class="sppc"><b>${pct} %</b><span>týždenného cieľa svalov</span><small class="mu">${od}/${P.length} partií precvičených · cieľ ${GOAL} sérií na partiu</small></div>
+  ${tr.length&&slabe.length?`<div class="sptp">${slabe.map(r=>{const c=tipCviky(r.m,1)[0],t=kam(r.m);return c?`<div class="row"><div style="flex:1;min-width:0"><b>${esc(r.m)}</b> <span class="mu sm">· ${r.p} %</span><div class="sm">${esc(c[0])}</div></div><button class="btn g sm2" data-a="spTip" data-i="${esc(c[0]+"|"+t)}">＋ ${esc(t)}</button></div>`:""}).join("")}</div>`:""}</div>`}
+VIEWS.spEd=()=>{const E=SPE;
+ return{t:E.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="spSave">Uložiť</button>`,h:`<input id="spn" class="spnm" value="${esc(E.n)}" placeholder="Názov splitu" maxlength="34">
+ <div class="grp spdn">${E.days.map((d,i)=>`<button class="rw" data-a="sheet" data-v="spDen" data-i="${i}"><span class="mu">${SP_DNI[i]}</span><b class="${d=="Voľno"?"mu":""}">${denIk(d)} ${esc(d)}</b><span class="mu">›</span></button>`).join("")}</div>
+ ${spTelo(E.days)}
  <button class="btn big" style="width:100%" data-a="spSave">Uložiť split</button>${E.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="spRm">Zmazať split</button>`:""}`}};
+// výber pre deň: uložené tréningy, Kardio alebo Voľno
+SHEETS.spDen=i=>{const cur=SPE?.days[+i],opt=(n,sub)=>`<button class="dpo ${n==cur?"on":""}" data-a="spSet" data-i="${esc(i+"|"+n)}"><b>${denIk(n)} ${esc(n)}</b><span>${sub}</span></button>`;
+ return hdl(SP_DNI[+i])+`<div class="shc"><div class="dpg">${Object.keys(DB.ex).map(n=>opt(n,[...new Set(exs(n).map(MU))].slice(0,3).join(", "))).join("")}${opt("Kardio","beh, bicykel…")}${opt("Voľno","oddych")}</div></div>`};
+// split s iným počtom dní sa v editore rozloží na týždeň Po–Ne
+const sp7=L=>L.length?[...Array(7)].map((_,i)=>L[i%L.length]):[...Object.keys(DB.ex).slice(0,3),"Voľno","Voľno","Voľno","Voľno"].concat(Array(7).fill("Voľno")).slice(0,7);
 
 // deň Kardio na karte v Tréningoch: aktivitu si vyberieš až teraz (knižnica s filtrom Kardio)
 const kdHero=(isT,dl)=>`<div class="hero"><div class="hl"><div class="mu sm up">🏃 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Kardio</h2>
@@ -57,11 +69,12 @@ const kdHero=(isT,dl)=>`<div class="hero"><div class="hl"><div class="mu sm up">
 Object.assign(ACT,{
  splOpen:()=>{SPT="Tréningy";S[tab].push({v:"splits",bt:curT});render("push")},
  spt:s=>{SPT=s;render()},
- spUse:s=>{if(+s<0){DB.spA="";DB.rut.on=false;save();render();return toast("Split vypnutý – dni si plánuješ sám")}
+ spUse:s=>{if(+s<0||DB.splity[+s]?.n==DB.spA){DB.spA="";DB.rut.on=false;save();render();return toast("Split vypnutý – dni si plánuješ sám")}
   const x=DB.splity[+s];if(!x)return;spPouzi(x.n);save();render();toast("Aktívny split: "+x.n)},
- spEdit:s=>{const x=s===""?null:DB.splity[+s];SPE=x?{old:x.n,n:x.n,days:[...x.days]}:{old:"",n:"",days:Object.keys(DB.ex).slice(0,3).concat("Voľno")};S[tab].push({v:"spEd",bt:curT});render("push")},
- spAdd:()=>{SPE.days.push(Object.keys(DB.ex)[0]||"Voľno");render()},
- spMv:s=>{const[i,d]=pair(s);mvIn(SPE.days,i,d);render()},spDel:s=>{SPE.days.splice(+s,1);render()},
+ spEdit:s=>{const x=s===""?null:DB.splity[+s];SPE=x?{old:x.n,n:x.n,days:sp7(x.days)}:{old:"",n:"",days:sp7([])};S[tab].push({v:"spEd",bt:curT});render("push")},
+ spSet:s=>{const[i,n]=s.split("|");SPE.days[+i]=n;SH=null;render()},
+ // návrh cviku pod postavou: pridá cvik do tréningu v splite
+ spTip:s=>{const[c,t]=s.split("|");if(!DB.ex[t])return;if(!DB.ex[t].includes(c))DB.ex[t].push(c);save();render();toast(`${c} → ${t}`)},
  spSave:()=>{const E=SPE,n=E.n.trim();if(!n)return toast("Zadaj názov splitu");if(!E.days.length)return toast("Pridaj aspoň jeden deň");
   if(n!=E.old&&DB.splity.some(s=>s.n==n))return toast("Split s týmto názvom už existuje");
   const s=DB.splity.find(x=>x.n==E.old);if(s){s.n=n;s.days=[...E.days]}else DB.splity.push({n,start:spStart(E.days),days:[...E.days]});
@@ -73,5 +86,4 @@ Object.assign(ACT,{
  kdStart:()=>{if(!DB.wo)DB.wo={n:"Kardio",t0:Date.now(),i:0,ex:[]};S[tab].push({v:"wo",bt:curT});
   if(!DB.wo.ex.length){PK={to:"wo"};PKg="Kardio";PKe="";PKq="";S[tab].push({v:"lib",bt:curT})}render("push")}});
 root.addEventListener("input",e=>{if(e.target.id=="spn"&&SPE)SPE.n=e.target.value});
-root.addEventListener("change",e=>{const t=e.target;if(t.dataset.spd!==undefined&&SPE){SPE.days[+t.dataset.spd]=t.value;render()}});
 spInit();

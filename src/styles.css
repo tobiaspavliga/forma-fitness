@@ -717,3 +717,12 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .spr{gap:10px}.spr .dtn{flex:1;min-width:0}.spr.on{background:rgba(7,153,165,.08)}
 .spu{width:26px;height:26px;border-radius:50%;border:2px solid var(--mu);background:none;padding:0;display:grid;place-items:center;flex:none}
 .spr.on .spu{border-color:var(--ac)}.spr.on .spu i{width:12px;height:12px;border-radius:50%;background:var(--ac)}
+/* editor splitu (12. 12. 2026): názov veľkým písmom, dni Po–Ne, postava za týždeň */
+.spnm{font-size:22px;font-weight:700;background:none;border:0;padding:6px 2px;margin:8px 0 4px;width:100%}
+.spnm:focus{outline:none;border-bottom:1.5px solid var(--ac)}
+.spdn .rw{gap:10px}.spdn .rw>span:first-child{width:84px;flex:none;font-size:14px}
+.spdn .rw>b{flex:1;text-align:right;font-weight:600}
+.sptc{padding:14px}.sptc .telo2{margin:0 auto}
+.sppc{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:10px}
+.sppc b{font-size:34px;line-height:1.1;color:var(--ac)}.sppc span{font-size:14px;font-weight:600}.sppc small{margin-top:4px}
+.sptp{margin-top:12px;border-top:1px solid var(--line)}.sptp .row{padding:10px 0;gap:10px}.sptp .row+.row{border-top:1px solid var(--line)}
