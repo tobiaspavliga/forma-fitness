@@ -13,7 +13,9 @@ const UCENIE = require("./ai-ucenie"); // opravy od používateľov → poučeni
 
 // názvy našich potravín – AI ich použije, keď jedlo zodpovedá niektorému z nich
 const src = f => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
-const POTR = new Function(src("potraviny.js") + ";" + src("kofein.js") + ";return POTR")();
+// POTR_VSETKY = aj rozšírená databáza BLS (recepty komunity); AI fotka dostane len základný zoznam (kratší prompt)
+const POTR_VSETKY = new Function(src("potraviny.js") + ";" + src("kofein.js") + ";" + src("potraviny-bls.js") + ";return POTR")();
+const POTR = POTR_VSETKY.filter(p => p.z != "bls");
 
 /* Pokyny pre AI. Presnosť zvyšujú tri veci:
    1) AI najprv popíše, čo vidí (tvar, farba, textúra, rozmery) a až potom jedlo pomenuje – menej domýšľania,
@@ -238,4 +240,4 @@ async function postupReceptu(r) {
   return postupDemo(r);
 }
 
-module.exports = { analyzujJedlo, postupReceptu, provider, POTR, gemini, claude }; // gemini/claude používa aj AI asistent portálu (server/portal-firma.js)
+module.exports = { analyzujJedlo, postupReceptu, provider, POTR: POTR_VSETKY, gemini, claude }; // gemini/claude používa aj AI asistent portálu (server/portal-firma.js)

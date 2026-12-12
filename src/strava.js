@@ -106,7 +106,8 @@ Object.assign(VIEWS,{
   <button class="btn g kodb" data-a="kodOpen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Načítať čiarový kód</button>
   <div class="chips">${["",...["S kofeínom","Moje jedlá","Recepty"],...PKAT.map(k=>k[0])].map(c=>`<button class="btn ${FK==c?"":"g"}" data-a="fk" data-i="${c}">${c?(PKAT.find(k=>k[0]==c)?.[1]||(c=="S kofeínom"?"☕":c=="Recepty"?"📖":"⭐"))+" "+c:"Všetko"}</button>`).join("")}</div>
   <div id="lst">${foodList(OFF.q)}</div><div class="lab">🛒 Produkty a značky</div><div class="grp" id="offl">${offHTML()}</div>
-  <p class="mu sm" style="text-align:center">Potraviny: orientačné hodnoty, obrázky Wikipédia / Wikimedia Commons. Produkty: Open Food Facts (ODbL, fotky CC BY-SA), hodnoty podľa etikety.</p>`}},
+  <p class="mu sm" style="text-align:center">Potraviny: orientačné hodnoty, obrázky Wikipédia / Wikimedia Commons. Produkty: Open Food Facts (ODbL, fotky CC BY-SA), hodnoty podľa etikety.</p>
+  <p class="mu sm" style="text-align:center">Rozšírená databáza potravín: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy preložené do slovenčiny.</p>`}},
  /* detail jedla: hodnoty na 100 g (alebo na porciu) + koľko si zjedol */
  fdet:id=>{if(id[0]=="o"&&!OFF.p[id.slice(1)])return offLoading(id); // produkt: najprv načítať živiny
   const f=getF(id),v=f.por?1:f.g;

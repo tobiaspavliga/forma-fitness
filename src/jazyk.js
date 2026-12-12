@@ -3,6 +3,8 @@
    (preklady.js: slovenský text → [anglicky, česky], čísla ako {0}, {1}…).
    Sleduje zmeny stránky (MutationObserver), takže preloží aj panely, toasty a okná. */
 const JZ_I={EN:0,CS:1};
+// názvy potravín z BLS (potraviny-bls.js): po anglicky názov z BLS, po česky ostane slovenský názov
+if(typeof POTR_EN!="undefined")for(const[k,v]of Object.entries(POTR_EN))PREKLAD[k]??=[v,k];
 const JZ_PRED=["○ ","✓ ","✕ ","＋ ","+ ","⇄ ","‹ ","✨ "];       // značky pred textom – ostanú
 /* predpony pred názvom (cvik, jedlo…), ktorý sa sám prekladať nemusí */
 const JZ_PP={"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
