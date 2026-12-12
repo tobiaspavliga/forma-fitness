@@ -73,7 +73,6 @@ const spParse=v=>{v=String(v).trim().replace(",",".");const t=v.split(/[:h ]+/).
 SHEETS.nvSpanok=()=>{const sp=DB.spanok[isoOf(TD)]??DB.nv.sp;
  return hdl("")+`<div class="shc rtc"><b>Koľko si dnes v noci spal?</b><div class="rtv"><button class="ib" data-a="nvSp" data-i="-1" aria-label="O 15 minút menej">−</button>
  <input id="nvSpIn" inputmode="decimal" value="${spF(sp)}" aria-label="Dĺžka spánku"><button class="ib" data-a="nvSp" data-i="1" aria-label="O 15 minút viac">＋</button></div>
- <span class="mu sm" style="text-align:center">hodiny : minúty · tvoj cieľ je ${spF(DB.nv.sp)} h (zmeníš v Upraviť návyky)</span>
  <button class="btn big" data-a="nvSpOk" data-i="">Hotovo</button></div>`};
 // karta navrchu Progresu (graf = ťuk na detail, oko vpravo hore)
 function navKarta(){const pr=navPriemer(7);
