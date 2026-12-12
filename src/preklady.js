@@ -1133,4 +1133,15 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "Cieľ {0} h":["Goal {0} h","Cíl {0} h"],
 "Koľko si dnes v noci spal?":["How long did you sleep last night?","Kolik jsi dnes v noci spal?"],
 "Tvoj cieľ je {0} h (zmeníš v Upraviť návyky).":["Your goal is {0} h (change it in Edit habits).","Tvůj cíl je {0} h (změníš v Upravit návyky)."],
-"Rozšírená databáza potravín: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy preložené do slovenčiny.":["Extended food database: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), names translated to Slovak.","Rozšířená databáze potravin: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy přeložené do slovenštiny."]};
+"Rozšírená databáza potravín: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy preložené do slovenčiny.":["Extended food database: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), names translated to Slovak.","Rozšířená databáze potravin: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy přeložené do slovenštiny."],
+"Fitko · Slovensko":["Gym · Slovakia","Fitko · Slovensko"],
+"Fitko · Česko":["Gym · Czechia","Fitko · Česko"],
+"adresa neuvedená":["address not specified","adresa neuvedena"],
+"neuvedené":["not specified","neuvedeno"],
+"Cenník neuvedený – v OpenStreetMap nie je.":["Price list not specified – it is not in OpenStreetMap.","Ceník neuveden – v OpenStreetMap není."],
+"Cenník neuvedený – v OpenStreetMap nie je. Aktuálne ceny nájdeš na webe fitka.":["Price list not specified – it is not in OpenStreetMap. Current prices are on the gym's website.","Ceník neuveden – v OpenStreetMap není. Aktuální ceny najdeš na webu fitka."],
+"Ostatné fitká na Slovensku a v Česku: © prispievatelia OpenStreetMap (ODbL), stiahnuté {0}. {1}. {2}. Pri nich je len to, čo je zapísané v OpenStreetMap – čo chýba, je „neuvedené“.":["Other gyms in Slovakia and Czechia: © OpenStreetMap contributors (ODbL), downloaded {0}. {1}. {2}. They show only what is recorded in OpenStreetMap – anything missing is \"not specified\".","Ostatní fitka na Slovensku a v Česku: © přispěvatelé OpenStreetMap (ODbL), staženo {0}. {1}. {2}. U nich je jen to, co je zapsané v OpenStreetMap – co chybí, je „neuvedeno“."],
+"(© prispievatelia OpenStreetMap, ODbL) · stiahnuté {0}. {1}. {2}. Toto fitko zatiaľ nie je pripojené k NEXUS.":["(© OpenStreetMap contributors, ODbL) · downloaded {0}. {1}. {2}. This gym is not connected to NEXUS yet.","(© přispěvatelé OpenStreetMap, ODbL) · staženo {0}. {1}. {2}. Toto fitko zatím není připojené k NEXUS."],
+"(© prispievatelia OpenStreetMap, ODbL)":["(© OpenStreetMap contributors, ODbL)","(© přispěvatelé OpenStreetMap, ODbL)"],
+"stiahnuté {0}. {1}. {2}. Toto fitko zatiaľ nie je pripojené k NEXUS.":["downloaded {0}. {1}. {2}. This gym is not connected to NEXUS yet.","staženo {0}. {1}. {2}. Toto fitko zatím není připojené k NEXUS."],
+"Otváracie hodiny v OpenStreetMap:":["Opening hours in OpenStreetMap:","Otevírací doba v OpenStreetMap:"]};
