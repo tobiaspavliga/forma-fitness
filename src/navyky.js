@@ -5,6 +5,8 @@
    lebo nový deň vynuluje jedlo, vodu aj aktivitu – native.js). */
 DB.den=DB.den||{};DB.spanok=DB.spanok||{};
 DB.nv=Object.assign({sp:8,on:{spanok:1,plan:1,kcal:1,bielk:1,voda:1,kardio:0,supl:0}},DB.nv||{});
+// nové návyky (12. 12. 2026) – doplnia sa aj starším používateľom
+for(const[k,v]of Object.entries({makra:1,vlak:1,cukor:1,sol:0,kofein:1,jedla:1,vaha:0}))DB.nv.on[k]??=v;
 // návyky: [kľúč, názov, popis splnenia]
 const NAV_K=[["spanok","Regenerácia spánkom",()=>`aspoň ${f1(DB.nv.sp)} h spánku`],
  ["plan","Dodržaný tréningový plán","odcvičený tréningový deň alebo oddych v deň voľna"],
@@ -12,15 +14,25 @@ const NAV_K=[["spanok","Regenerácia spánkom",()=>`aspoň ${f1(DB.nv.sp)} h sp�
  ["bielk","Príjem bielkovín","aspoň 90 % denného cieľa bielkovín"],
  ["voda","Pitný režim",()=>`aspoň ${DB.waterGoal||2500} ml vody`],
  ["kardio","Kardio aktivita","aspoň jedna kardio aktivita za deň"],
- ["supl","Suplementácia","všetky suplementy na deň užité"]];
+ ["supl","Suplementácia","všetky suplementy na deň užité"],
+ ["makra","Vyvážené makrá","sacharidy aj tuky v rozmedzí ±15 % od cieľa"],
+ ["vlak","Vláknina",()=>`aspoň 90 % cieľa vlákniny (${DB.g2.fi||30} g)`],
+ ["cukor","Cukry s mierou",()=>`najviac ${DB.g2.su||50} g cukrov`],
+ ["sol","Soľ s mierou",()=>`najviac ${DB.g2.sa||6} g soli`],
+ ["kofein","Kofeín v limite",()=>`najviac ${DB.g2.caf||400} mg kofeínu`],
+ ["jedla","Pravidelné jedlo","zapísané raňajky, obed aj večera"],
+ ["vaha","Kontrola váhy","zapísaná váha v ten deň"]];
 const navTxt=x=>typeof x=="function"?x():x;
 // záznam dňa – čísla, z ktorých sa návyky vyhodnotia
 function navSnap(){const s=Object.values(DB.fm).flat(),f=k=>Math.round(s.reduce((a,x)=>a+(fe(x)[k]||0),0));
  return{k:f("k"),kg:DB.goal.kcal+burn(),p:f("p"),pg:DB.goal.p,v:DB.water||0,vg:DB.waterGoal||2500,
-  kar:DB.act.filter(a=>!/^Silový tréning/.test(a.n)).length,su:DB.supps.length,sd:DB.supps.filter(x=>x.done).length}}
+  kar:DB.act.filter(a=>!/^Silový tréning/.test(a.n)).length,su:DB.supps.length,sd:DB.supps.filter(x=>x.done).length,
+  c:f("c"),cg:DB.goal.c,t:f("f"),tg:DB.goal.f,fi:f("fi"),fig:DB.g2.fi||30,cu:f("su"),cug:DB.g2.su||50,so:f1(s.reduce((a,x)=>a+(fe(x).sa||0),0)),sog:DB.g2.sa||6,
+  ca:f("caf"),cag:DB.g2.caf||400,j:["Raňajky","Obed","Večera"].filter(m=>DB.fm[m]?.length).length}}
 // ukážkové údaje: minulé dni bez záznamu dostanú ustálené pseudonáhodné hodnoty (len na zobrazenie, neukladajú sa)
 function navDemo(k){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%9973;const r=n=>(h=(h*7919+n)%9973)/9973;
- return{k:2600*(.8+r(1)*.35),kg:2600,p:170*(.75+r(2)*.35),pg:170,v:3000*(.6+r(3)*.5),vg:3000,kar:r(4)>.6?1:0,su:2,sd:r(5)>.3?2:1,sp:6+Math.round(r(6)*6)/2}}
+ return{k:2600*(.8+r(1)*.35),kg:2600,p:170*(.75+r(2)*.35),pg:170,v:3000*(.6+r(3)*.5),vg:3000,kar:r(4)>.6?1:0,su:2,sd:r(5)>.3?2:1,sp:6+Math.round(r(6)*6)/2,
+ c:300*(.8+r(7)*.4),cg:300,t:80*(.8+r(8)*.4),tg:80,fi:30*(.6+r(9)*.6),fig:30,cu:50*(.6+r(10)*.7),cug:50,so:6*(.6+r(11)*.7),sog:6,ca:r(12)*450,cag:400,j:r(13)>.25?3:2}}
 // vyhodnotenie dňa → {k: kľúč návyku → true/false/null (null = ešte sa nedá posúdiť)}
 function navDen(d){const k=isoOf(d),dn=k==isoOf(TD),z=dn?navSnap():DB.den[k]||(DB.demo&&d<TD?navDemo(k):null);
  const st=dstate(d),sp=DB.spanok[k]??z?.sp;if(!z&&!DB.done[k]&&sp==null)return null;const o={};
@@ -28,25 +40,35 @@ function navDen(d){const k=isoOf(d),dn=k==isoOf(TD),z=dn?navSnap():DB.den[k]||(D
  o.plan=st=="d"||st=="r"?true:st=="s"?false:null;
  o.kcal=z?(z.k>0&&Math.abs(z.k-z.kg)<=z.kg*.1):false;o.bielk=z?z.p>=z.pg*.9:false;o.voda=z?z.v>=z.vg:false;
  o.kardio=z?z.kar>0:false;o.supl=z?(z.su>0&&z.sd>=z.su):false;
- if(dn){for(const x of ["kcal","bielk","voda","kardio","supl"])if(!o[x])o[x]=null} // dnešok: nesplnené zatiaľ nepočítame ako zlyhanie
+ // nové návyky: staršie denné záznamy tieto čísla nemajú → null (nezapočíta sa)
+ const m=(a,b)=>z&&z[a]!=null&&z[b]?Math.abs(z[a]-z[b])<=z[b]*.15:null;
+ o.makra=m("c","cg")==null?null:m("c","cg")&&m("t","tg");
+ o.vlak=z?.fi==null?null:z.fi>=z.fig*.9;o.cukor=z?.cu==null?null:z.k>0&&z.cu<=z.cug;o.sol=z?.so==null?null:z.k>0&&z.so<=z.sog;
+ o.kofein=z?.ca==null?null:z.ca<=z.cag;o.jedla=z?.j==null?null:z.j>=3;
+ o.vaha=DB.wt.some(w=>w[0]==d.getDate()+"."+(d.getMonth()+1)+".")||(DB.demo&&!dn&&d<TD?(k.charCodeAt(9)%3>0):false);
+ if(dn){for(const x of ["kcal","bielk","voda","kardio","supl","makra","vlak","jedla","vaha"])if(!o[x])o[x]=null} // dnešok: nesplnené zatiaľ nepočítame ako zlyhanie
  return o}
 // skóre dňa v % zo zapnutých návykov (null = žiadne údaje)
 function navSkore(d){const o=navDen(d);if(!o)return null;const K=NAV_K.map(n=>n[0]).filter(x=>DB.nv.on[x]);
  const p=K.filter(x=>o[x]!==null);if(isoOf(d)==isoOf(TD)){if(!K.length)return null;return Math.round(K.filter(x=>o[x]).length/K.length*100)}
  return p.length?Math.round(p.filter(x=>o[x]).length/p.length*100):null}
-// graf posledných n dní: stĺpec = skóre dňa, farba podľa výšky; dnešok je zvýraznený (pri 30 dňoch popis každý 5. deň)
+// graf posledných n dní: čiara skóre dňa (0–100 %), body vo farbe podľa skóre, dnešok zvýraznený; deň bez údajov = medzera v čiare
 const navCol=v=>v>=80?"#30d158":v>=50?"#ff9f0a":"#ff453a";
-function navGraf(n=14){const D=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+1+i);return d}),V=D.map(navSkore),w=400/n,g=n>20?2:3;
- return `<svg viewBox="0 0 400 150" width="100%" role="img" aria-label="Skóre návykov za ${n} dní">${[25,50,75,100].map(y=>`<line x1="0" x2="400" y1="${120-y*1.1}" y2="${120-y*1.1}" stroke="var(--mu)" stroke-opacity=".15"/>`).join("")}
- ${V.map((v,i)=>{const x=i*w+g,dn=i==n-1,bw=w-2*g;return (v==null?`<rect x="${x}" y="116" width="${bw}" height="4" rx="2" fill="var(--mu)" opacity=".3"/>`
-  :`<rect x="${x}" y="${120-Math.max(v,3)*1.1}" width="${bw}" height="${Math.max(v,3)*1.1}" rx="${n>20?2:4}" fill="${navCol(v)}" opacity="${dn?1:.75}"><title>${D[i].getDate()}. ${D[i].getMonth()+1}.: ${v} %</title></rect>`)
-  +(n<=20||dn||(n-1-i)%5==0?`<text x="${x+bw/2}" y="140" text-anchor="middle" font-size="10" fill="${dn?"var(--ac)":"var(--mu)"}" font-weight="${dn?700:400}">${D[i].getDate()}</text>`:"")}).join("")}</svg>`}
+function navGraf(n=14){const D=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+1+i);return d}),V=D.map(navSkore),W=360,H=150;
+ const px=i=>14+i*(W-28)/(n-1),py=v=>H-12-v/100*(H-32);let seg=[],cur=[];
+ V.forEach((v,i)=>{if(v==null){if(cur.length)seg.push(cur);cur=[]}else cur.push(px(i)+","+py(v))});if(cur.length)seg.push(cur);
+ return `<svg viewBox="0 0 ${W} ${H+20}" width="100%" role="img" aria-label="Skóre návykov za ${n} dní">${[50,80].map(y=>`<line x1="8" x2="${W-8}" y1="${py(y)}" y2="${py(y)}" stroke="var(--mu)" stroke-opacity=".18" stroke-dasharray="3 4"/>`).join("")}
+ ${seg.map(p=>`<polyline fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${p.join(" ")}"/>`).join("")}
+ ${V.map((v,i)=>{const dn=i==n-1;return (v==null?"":`<circle cx="${px(i)}" cy="${py(v)}" r="${dn?5:n>20?2.6:3.4}" fill="${navCol(v)}"${dn?` stroke="var(--card)" stroke-width="2"`:""}><title>${D[i].getDate()}. ${D[i].getMonth()+1}.: ${v} %</title></circle>`)
+  +(n<=20||dn||(n-1-i)%5==0?`<text x="${px(i)}" y="${H+12}" text-anchor="middle" font-size="10" fill="${dn?"var(--ac)":"var(--mu)"}" font-weight="${dn?700:400}">${D[i].getDate()}</text>`:"")}).join("")}</svg>`}
 // priemer skóre za posledných n dní (bez dneška)
 const navPriemer=n=>{const V=[...Array(n)].map((_,i)=>{const d=new Date(TD);d.setDate(TD.getDate()-n+i);return navSkore(d)}).filter(v=>v!=null);return V.length?Math.round(V.reduce((a,b)=>a+b)/V.length):null};
-// čipy dnešných návykov + zápis spánku
-function navDnes(){const o=navDen(TD)||{},sp=DB.spanok[isoOf(TD)],K=NAV_K.filter(n=>DB.nv.on[n[0]]);
- return `<div class="nvch">${K.map(n=>`<span class="nvc ${o[n[0]]?"ok":o[n[0]]===false?"no":""}">${o[n[0]]?"✓":o[n[0]]===false?"✕":"○"} ${n[1]}</span>`).join("")}</div>
- ${DB.nv.on.spanok?`<div class="row sm" style="margin-top:10px"><span>Spánok dnes v noci</span><span class="stp"><button data-a="nvSp" data-i="-1" aria-label="Menej">−</button><b>${sp==null?"–":f1(sp)+" h"}</b><button data-a="nvSp" data-i="1" aria-label="Viac">＋</button></span></div>`:""}`}
+// zápis spánku: jeden riadok s mesiacom, ťuk → panel s výberom hodín (čipy návykov sa neukazujú – započítajú sa len do grafu)
+function navDnes(){if(!DB.nv.on.spanok)return "";const sp=DB.spanok[isoOf(TD)];
+ return `<button class="nvsp" data-a="sheet" data-v="nvSpanok" data-i=""><span class="nvm">${ico('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')}</span><span class="stx"><b>Spánok</b><span class="mu sm">${sp==null?"Koľko si dnes spal?":sp>=DB.nv.sp?"Cieľ splnený":"Cieľ "+f1(DB.nv.sp)+" h"}</span></span><b class="nvh">${sp==null?"Zapísať":f1(sp)+" h"}</b></button>`}
+SHEETS.nvSpanok=()=>{const sp=DB.spanok[isoOf(TD)],H=[];for(let h=4;h<=11;h+=.5)H.push(h);
+ return hdl("Koľko si dnes v noci spal?")+`<div class="shc"><div class="nvsg">${H.map(h=>`<button class="btn ${sp==h?"":"g"}" data-a="nvSpS" data-i="${h}">${f1(h)} h</button>`).join("")}</div>
+ <p class="mu sm" style="margin:10px 2px 0">Tvoj cieľ je ${f1(DB.nv.sp)} h (zmeníš v Upraviť návyky).</p></div>`};
 // karta navrchu Progresu (graf = ťuk na detail, oko vpravo hore)
 function navKarta(){const pr=navPriemer(7);
  return `<div class="card">${grH("Denné návyky",pr!=null?`priemer 7 dní ${pr} %`:"","navDet")}<div class="gk" data-a="go" data-v="navDet" data-i="">${navGraf()}</div>${navDnes()}</div>`}
@@ -65,6 +87,7 @@ Object.assign(ACT,{
  nvT:s=>{DB.nv.on[s]=DB.nv.on[s]?0:1;save();render()},
  nvCiel:s=>{DB.nv.sp=Math.max(5,Math.min(11,DB.nv.sp+s*.5));save();render()},
  // spánok: prvé ťuknutie nastaví cieľ, potom po pol hodine
- nvSp:s=>{const k=isoOf(TD),v=DB.spanok[k];DB.spanok[k]=v==null?DB.nv.sp:Math.max(0,Math.min(14,v+s*.5));save();render()}});
+ nvSp:s=>{const k=isoOf(TD),v=DB.spanok[k];DB.spanok[k]=v==null?DB.nv.sp:Math.max(0,Math.min(14,v+s*.5));save();render()},
+ nvSpS:s=>{DB.spanok[isoOf(TD)]=+s;SH=null;save();render()}});
 // pri každom uložení sa zapíše aj záznam dneška (staré nad 120 dní sa zmažú)
 {const sv=save;save=function(){try{if(!window.ONB){DB.den[isoOf(TD)]=navSnap();const h=isoOf(new Date(TD-120*864e5));for(const k in DB.den)if(k<h)delete DB.den[k]}}catch(e){}return sv.apply(this,arguments)}}

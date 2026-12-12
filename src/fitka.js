@@ -204,15 +204,23 @@ const DNI7 = ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"];
 const dnesI = () => (new Date().getDay() + 6) % 7;                         // 0 = pondelok
 const hodDnes = f => { const h = f.hod[dnesI()]; return h === null ? "hodiny neuvedené" : h === "" ? "dnes zatvorené" : "dnes " + h };
 
+/* zoznam fitiek: hľadanie podľa názvu, mesta alebo adresy – znesie aj preklep (hFilter v mobile.js) */
+let FITQ = "";                                                            // napísaný text (prežije prekreslenie)
+const fitRiadok = f => `<button class="rw" data-a="go" data-v="fitko" data-i="${f.id}"><div style="text-align:left;flex:1;min-width:0"><b>${esc(f.n)}</b>${DB.me.fitId == f.id ? ` <span class="pill ok">Moje fitko</span>` : ""}
+      <div class="mu sm">${esc(f.typ)}</div>${f.ms ? `<span class="pill ms">MultiSport</span>` : ""}<div class="mu sm">📍 ${esc(f.a)} · 🕒 ${hodDnes(f)}</div></div>
+      <span class="mu sm" style="white-space:nowrap;margin-left:8px">${f.mes ? f.mes + " €/mes." : "›"}</span></button>`;
+function fitZoznam() {
+  const V = FITKA.filter(f => !ST.fms || f.ms), q = FITQ.trim();          // ST.fms = filter „Len s MultiSport“
+  const L = q ? hFilter(V, q, f => f.n + " " + f.a + " " + (MESTA[f.m] || f.m || "")) : [...V].sort((a, b) => (b.id == DB.me.fitId) - (a.id == DB.me.fitId) || a.n.localeCompare(b.n, "sk"));
+  return `<div class="mu sm" style="margin:2px 2px 8px">${L.length} ${L.length == 1 ? "fitko" : L.length > 1 && L.length < 5 ? "fitká" : "fitiek"}</div>
+    ${L.length ? `<div class="grp">${L.slice(0, 80).map(fitRiadok).join("")}</div>${L.length > 80 ? `<p class="mu sm snote">…a ďalších ${L.length - 80}. Spresni hľadanie.</p>` : ""}` : `<div class="card mu sm">Žiadne fitko s takým názvom nepoznáme.</div>`}`;
+}
 VIEWS.fitka = () => {
-  const m = ST.fm || "SNV", L = FITKA.filter(f => f.m == m && (!ST.fms || f.ms)); // ST.fms = filter „Len s MultiSport“
-  return { t: "Fitká v okolí", h: `<div class="seg w">${Object.keys(MESTA).map(k => `<button class="${k == m ? "on" : ""}" data-a="fitMesto" data-i="${k}">${MESTA[k]}</button>`).join("")}</div>
-    <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button><span class="mu sm" style="align-self:center">${L.length} fitiek</span></div>
-    <div class="grp">${L.map(f => `<button class="rw" data-a="go" data-v="fitko" data-i="${f.id}"><div style="text-align:left;flex:1;min-width:0"><b>${esc(f.n)}</b>${DB.me.fitId == f.id ? ` <span class="pill ok">Moje fitko</span>` : ""}
-      <div class="mu sm">${esc(f.typ)}</div>${f.ms ? `<span class="pill ms">MultiSport</span>` : ""}<div class="mu sm">📍 ${esc(f.a.split(",")[0])} · 🕒 ${hodDnes(f)}</div></div>
-      <span class="mu sm" style="white-space:nowrap;margin-left:8px">${f.mes ? f.mes + " €/mes." : "›"}</span></button>`).join("")}</div>
+  return { t: "Dostupné fitká", h: `<input id="fitq" class="srch" placeholder="🔍 Názov fitka alebo mesto" value="${esc(FITQ)}">
+    <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button></div>
+    <div id="fitl">${fitZoznam()}</div>
     <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>
-    <p class="mu sm snote">Pozn.: ${esc(FIT_NEOVERENE[m])}</p>
+    <p class="mu sm snote">Pozn.: ${esc(Object.values(FIT_NEOVERENE).join(" "))}</p>
     <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k NEXUS. Keď sa majiteľ zaregistruje v portáli NEXUS, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
 };
 VIEWS.fitko = id => {
@@ -232,8 +240,8 @@ VIEWS.fitko = id => {
     <div class="lab">Kontakt</div><div class="grp">${f.tel ? `<a class="rw" style="text-decoration:none;color:inherit" href="tel:${f.tel}"><span>Telefón</span><span class="mu">${f.tel.replace(/^\+421(\d{3})(\d{3})(\d{3})$/, "0$1 $2 $3")}</span></a>` : ""}${f.mail ? `<a class="rw" style="text-decoration:none;color:inherit" href="mailto:${f.mail}"><span>E-mail</span><span class="mu">${esc(f.mail)}</span></a>` : ""}${f.web ? `<button class="rw" data-a="ext" data-i="${esc(f.web)}"><span>Web</span><span class="mu sm">${esc(f.web.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span></button>` : ""}<button class="rw" data-a="ext" data-i="${esc(mapa)}"><span>Mapa</span><span class="mu">›</span></button></div>
     <p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>` }
 };
-ACT.fitMesto = m => { ST.fm = m; render() };
 ACT.fitMS = () => { ST.fms = !ST.fms; render() };
+root.addEventListener("input", e => { if (e.target.id == "fitq") { FITQ = e.target.value; setT("fitl", fitZoznam(), 1) } });
 /* moje fitko: appka sa spýta servera, či je fitko v NEXUS. Ak áno, na Domove sa ukáže permanentka, obsadenosť
    a Služby fitka (tréneri, masáže, skupinové lekcie – čo fitko ponúka, s cenou, voľnými termínmi a rezerváciou).
    Ak nie, zostane karta „Nepripojené“ a služby sa neukážu (nič vymyslené). */

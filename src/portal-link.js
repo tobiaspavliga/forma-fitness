@@ -11,7 +11,7 @@
 DB.oznamy??=[]; // posledné stiahnuté oznamy – v DB, aby boli v telefóne aj bez internetu
 const PLAN_ID=[];                  // id permanentiek z portálu v rovnakom poradí ako PRICES
 const GYM=window.NEXUS_GYM||"";    // kód fitka (prázdne = fitko, ktoré je v portáli prepojené s appkou)
-// moje fitko = id fitka z „Fitká v okolí“ (DB.me.fitId); server podľa neho nájde fitko v portáli NEXUS
+// moje fitko = id fitka z „Dostupné fitká“ (DB.me.fitId); server podľa neho nájde fitko v portáli NEXUS
 const gymQ=q=>{if(GYM)q.set("gym",GYM);if(DB.me.fitId)q.set("fit",DB.me.fitId);return q};
 const papi=(u,b)=>fetch(API+u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gym:GYM,fit:DB.me.fitId||"",...b})}:undefined).then(r=>r.json());
 

@@ -735,3 +735,8 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .trk:active{transform:scale(.97)}
 /* tlačidlo vpravo v lište (Uložiť…) je sklenené – text farbou písma, inak bol vo svetlom režime biely na bielom */
 .hd .rt>button.btn{color:var(--tx)}
+/* Denné návyky – riadok spánku a panel s hodinami */
+.nvsp{border:0;display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--line);color:var(--tx);text-align:left}
+.nvm{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(94,92,230,.18);color:#8e8cf0}.nvm svg{width:18px;height:18px}
+.nvsp .stx{flex:1}.nvh{color:var(--ac)}
+.nvsg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.nvsg .btn{padding:10px 0}
