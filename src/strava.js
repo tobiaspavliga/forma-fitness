@@ -27,6 +27,26 @@ SHEETS.jedloDo=()=>{const t=mealNow();
  return hdl("Pridať jedlo")+`<div class="shc"><button class="btn big" style="width:100%" data-a="jedloDo" data-i="${t}">＋ ${t}<span class="jdt">podľa času</span></button>
  <div class="lab">Alebo vyber, kam to zapísať</div><div class="jdg">${MEALS.map(m=>`<button class="btn ${m==t?"":"g"}" data-a="jedloDo" data-i="${m}">${m}</button>`).join("")}</div></div>`};
 ACT.jedloDo=m=>{SH=null;S[tab].push({v:"add",p:m,bt:curT});render("push")};
+/* ⋯ pri zjedenom jedle: kopírovať alebo presunúť do iného jedla dňa – dnes alebo na ďalších 6 dní
+   (budúce dni čakajú v DB.fmPlan[dátum][jedlo], v ten deň ich native.js pridá do DB.fm) */
+const JA={m:"",j:0,d:0,m2:""};
+const jaDen=i=>{const d=new Date(TD);d.setDate(TD.getDate()+i);return d};
+const jaNazov=i=>i==0?"Dnes":i==1?"Zajtra":["Ne","Po","Ut","St","Št","Pi","So"][jaDen(i).getDay()]+" "+jaDen(i).getDate()+"."+(jaDen(i).getMonth()+1)+".";
+const fmPlanTxt=()=>{const n=Object.values(DB.fmPlan||{}).flatMap(o=>Object.values(o).flat()).length;
+ return n?`<p class="mu sm" style="margin:0 4px 8px">Naplánované na ďalšie dni: ${n} ${n==1?"jedlo":n<5?"jedlá":"jedál"}</p>`:""};
+ACT.jaOpen=(j,t)=>{Object.assign(JA,{m:t.dataset.v,j:+j,d:0,m2:t.dataset.v});SH={v:"jedloAkcia",p:"",fresh:true};render()};
+ACT.jaD=i=>{JA.d=+i;render()};ACT.jaM=m=>{JA.m2=m;render()};
+SHEETS.jedloAkcia=()=>{const x=DB.fm[JA.m]?.[JA.j];if(x==null)return hdl("Jedlo");const f=fe(x);
+ return hdl(esc(f.n))+`<div class="shc"><div class="mu sm" style="text-align:center;margin:-4px 0 10px">${JA.m} · ${Math.round(f.k)} kcal</div>
+ <div class="lab">Deň</div><div class="jdg jd7">${[0,1,2,3,4,5,6].map(i=>`<button class="btn ${JA.d==i?"":"g"}" data-a="jaD" data-i="${i}">${jaNazov(i)}</button>`).join("")}</div>
+ <div class="lab">Jedlo</div><div class="jdg">${MEALS.map(m=>`<button class="btn ${JA.m2==m?"":"g"}" data-a="jaM" data-i="${m}">${m}</button>`).join("")}</div>
+ <div class="jdg" style="margin-top:14px"><button class="btn g big" data-a="jaGo" data-i="k">Kopírovať</button><button class="btn big" data-a="jaGo" data-i="p">Presunúť</button></div></div>`};
+ACT.jaGo=co=>{const L=DB.fm[JA.m],x=L?.[JA.j];if(x==null){SH=null;render();return}
+ if(co=="p"&&JA.d==0&&JA.m2==JA.m){toast("Jedlo už je tu");return}
+ const kopia=typeof x=="object"?JSON.parse(JSON.stringify(x)):x;
+ if(JA.d==0)(DB.fm[JA.m2]??=[]).push(kopia);else{const k=isoOf(jaDen(JA.d));((DB.fmPlan??={})[k]??={})[JA.m2]??=[];DB.fmPlan[k][JA.m2].push(kopia)}
+ if(co=="p")L.splice(JA.j,1);
+ SH=null;save();render();toast(`${co=="p"?"Presunuté":"Skopírované"}: ${jaNazov(JA.d)} · ${JA.m2}`)};
 const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
  return h<9.5?"Raňajky":h<11.5?"Desiata":h<14.5?"Obed":h<17?"Olovrant":h<20.5?"Večera":"Druhá večera"};
 

@@ -1177,4 +1177,14 @@ const PREKLAD={"(Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovk
 "Opak.":["Reps","Opak."],
 "Pridať jedlo":["Add food","Přidat jídlo"],
 "podľa času":["by time of day","podle času"],
-"Alebo vyber, kam to zapísať":["Or choose where to log it","Nebo vyber, kam to zapsat"]};
+"Alebo vyber, kam to zapísať":["Or choose where to log it","Nebo vyber, kam to zapsat"],
+"Deň":["Day","Den"],
+"Jedlo":["Meal","Jídlo"],
+"Kopírovať":["Copy","Kopírovat"],
+"Presunúť":["Move","Přesunout"],
+"Zajtra":["Tomorrow","Zítra"],
+"Kopírovať alebo presunúť":["Copy or move","Kopírovat nebo přesunout"],
+"Jedlo už je tu":["The food is already here","Jídlo už tu je"],
+"Naplánované na ďalšie dni: {0} jedlo":["Planned for upcoming days: {0} food","Naplánováno na další dny: {0} jídlo"],
+"Naplánované na ďalšie dni: {0} jedlá":["Planned for upcoming days: {0} foods","Naplánováno na další dny: {0} jídla"],
+"Naplánované na ďalšie dni: {0} jedál":["Planned for upcoming days: {0} foods","Naplánováno na další dny: {0} jídel"]};

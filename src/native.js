@@ -120,6 +120,8 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
  if(d.day!=ISO){ // nový deň → denné počítadlá od nuly, história zostáva
   DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
   DB.water=0;DB.act=[];DB.log={};DB.me.gym=false;DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
+ // jedlá skopírované/presunuté na ďalšie dni (DB.fmPlan[dátum][jedlo]) – v ten deň sa pridajú do DB.fm, staršie dni sa zmažú
+ for(const k in DB.fmPlan||{})if(k<=isoOf(TD)){if(k==isoOf(TD))for(const m in DB.fmPlan[k])(DB.fm[m]??=[]).push(...DB.fmPlan[k][m]);delete DB.fmPlan[k]}
  document.documentElement.dataset.theme=ST.theme=="Svetlý"?"light":"dark"}
 load();
 // po každom prekreslení obrazovky uložíme stav (render je globálna funkcia z mobile.js)
