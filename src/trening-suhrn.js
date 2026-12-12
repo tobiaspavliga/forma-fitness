@@ -64,7 +64,7 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
  ${vyn.length?`<div class="lab">Vynechal si</div><div class="card sm">${vyn.map(esc).join(", ")}</div>`:""}
  ${slabe.length?`<div class="lab">Odporúčané pridať</div>`:""}
  ${slabe.map(r=>`<div class="card"><div class="row"><b>${r.m}</b><span class="mu sm">${r.p} % týždňa</span></div>
-  ${tipCviky(r.m,2).map(l=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><button class="lnk2" style="text-align:left;flex:1" data-a="cvOpen" data-i="${esc(l[0])}"><b>${esc(l[0])}</b></button>${r.k?`<button class="btn g sm2" data-a="wsAdd" data-i="${esc(r.k+"|"+l[0])}" aria-label="Pridať do splitu ${esc(r.k)}">＋ ${esc(r.k)}</button>`:""}</div>`).join("")}</div>`).join("")}
+  ${tipCviky(r.m,2).map(l=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><button class="lnk2" style="text-align:left;flex:1" data-a="cvOpen" data-i="${esc(l[0])}"><b>${esc(l[0])}</b></button>${r.k?`<button class="btn g sm2" data-a="wsAdd" data-i="${esc(r.k+"|"+l[0])}" aria-label="Pridať do tréningu ${esc(r.k)}">＋ ${esc(r.k)}</button>`:""}</div>`).join("")}</div>`).join("")}
  <button class="btn big" style="width:100%;margin-top:6px" data-a="wsave">Uložiť a ukončiť tréning</button>
  <button class="btn g big" style="width:100%;margin-top:8px" data-a="back">‹ Späť do tréningu</button>`}};
 

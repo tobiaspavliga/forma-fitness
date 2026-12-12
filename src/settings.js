@@ -95,7 +95,7 @@ Object.assign(VIEWS,{
 
  notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>Pripomienky: ${k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne. Voda: 10:00 – 20:00 každé 2 hodiny · tréning: 17:00 v deň tréningu · suplementy: podľa času užívania. Splnené pripomienky sa vynechajú.")}),
 
- appset:()=>({t:"Vzhľad a jazyk",h:`<div class="lab">Vzhľad</div>${seg("set","theme",["Tmavý","Svetlý"],ST.theme)}<div class="lab">Jazyk</div>${seg("set","lang",["SK","EN"],ST.lang)}<div class="lab">Jednotky</div>${seg("set","unit",["kg","lbs"],ST.unit)}
+ appset:()=>({t:"Vzhľad a jazyk",h:`<div class="lab">Vzhľad</div>${seg("set","theme",["Tmavý","Svetlý"],ST.theme)}<div class="lab">Jazyk</div>${seg("set","lang",["SK","EN","CS"],ST.lang)}<div class="lab">Jednotky</div>${seg("set","unit",["kg","lbs"],ST.unit)}
   <div class="lab">Dáta v telefóne</div><button class="card sbig dng" data-a="reset">Vymazať dáta v telefóne</button>`})}); // reset: ACT.reset v native.js
 
 /* --- kontrola karty: Luhnov algoritmus (kontrolná číslica) --- */

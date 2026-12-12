@@ -708,3 +708,12 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 /* Progres: oko pri grafe, ťuk na graf = zväčšené okno (src/progres.js) */
 .grr{display:flex;align-items:center;gap:8px}.gk{cursor:pointer;-webkit-tap-highlight-color:transparent}.gk:active{opacity:.75}
 .bfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.bfi{display:flex;flex-direction:column;gap:4px}.bfi input{width:100%}
+.rw.rwc{justify-content:center;color:var(--ac)}.rw.rwc b{color:var(--ac)}
+.dzk,.dtb .telo{will-change:transform,clip-path}
+/* editor tréningu: postava + súhrn (src/workout.js sdNahlad) */
+.sdv{margin-top:12px}.sdst{display:flex;justify-content:space-around;margin-top:10px;text-align:center}
+.sdst span{display:flex;flex-direction:column;font-size:12px;color:var(--mu)}.sdst b{font-size:22px;color:var(--tx)}
+/* Split: zoznam splitov s výberom aktívneho (src/splity.js) */
+.spr{gap:10px}.spr .dtn{flex:1;min-width:0}.spr.on{background:rgba(7,153,165,.08)}
+.spu{width:26px;height:26px;border-radius:50%;border:2px solid var(--mu);background:none;padding:0;display:grid;place-items:center;flex:none}
+.spr.on .spu{border-color:var(--ac)}.spr.on .spu i{width:12px;height:12px;border-radius:50%;background:var(--ac)}

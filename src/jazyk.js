@@ -1,0 +1,61 @@
+/* jazyk.js – celá appka v angličtine alebo češtine (Nastavenia → Vzhľad a jazyk).
+   Texty sa píšu po slovensky; po vykreslení ich tento súbor vymení podľa slovníka PREKLAD
+   (preklady.js: slovenský text → [anglicky, česky], čísla ako {0}, {1}…).
+   Sleduje zmeny stránky (MutationObserver), takže preloží aj panely, toasty a okná. */
+const JZ_I={EN:0,CS:1};
+const JZ_PRED=["○ ","✓ ","✕ ","＋ ","+ ","⇄ ","‹ ","✨ "];       // značky pred textom – ostanú
+/* predpony pred názvom (cvik, jedlo…), ktorý sa sám prekladať nemusí */
+const JZ_PP={"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
+  "Dnes užité: ":["Taken today: ","Dnes užito: "],"Pridať do: ":["Add to: ","Přidat do: "],"Pridať: ":["Add: ","Přidat: "],
+  "Pridať ":["Add ","Přidat "],"Odstrániť ":["Remove ","Odstranit "],"jedlo: ":["meal: ","jídlo: "]};
+const jzI=()=>JZ_I[ST.lang];                         // index do PREKLAD, pre SK undefined
+/* jeden text: presne → so zámenou čísel → po častiach " · " → bez známej predpony / emoji */
+function jzT(s,h){
+  const i=jzI();if(i==null)return s;
+  const t=s.trim();if(!t||!/[a-zA-ZÀ-ž]/.test(t))return s;
+  const r=jzN(t,i,h||0);
+  return r==null?s:s.replace(t,r);
+}
+function jzN(t,i,h){
+  let p=PREKLAD[t];if(p)return p[i];
+  const n=[];const k=t.replace(/\d+(?:[.,]\d+)?/g,m=>"{"+(n.push(m)-1)+"}");   // čísla → {0}…
+  if(n.length&&(p=PREKLAD[k]))return p[i].replace(/\{(\d+)\}/g,(m,j)=>n[j]??m);
+  if(h>3)return null;
+  if(t.includes(", ")&&!t.includes(". ")){const c=t.split(", ").map(x=>jzN(x,i,h+1));if(c.some(x=>x!=null))return c.map((x,j)=>x??t.split(", ")[j]).join(", ");}
+  if(t.includes(" · ")){const c=t.split(" · ").map(x=>jzN(x,i,h+1)??x);return c.join(" · ");}
+  for(const q of JZ_PRED)if(t.startsWith(q)&&t.length>q.length){const r=jzN(t.slice(q.length).trim(),i,h+1);if(r!=null)return q+r;}
+  for(const q in JZ_PP)if(t.startsWith(q)&&t.length>q.length){const z=t.slice(q.length);return JZ_PP[q][i]+(jzN(z,i,h+1)??z);}
+  const e=t.match(/^(\p{Extended_Pictographic}️?\s*)(.+)$/u);           // emoji na začiatku
+  if(e){const r=jzN(e[2],i,h+1);if(r!=null)return e[1]+r;}
+  return null;
+}
+const JZ_A=["placeholder","aria-label","title"];
+function jzEl(el){
+  if(el.nodeType==3){const p=el.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;
+    if(p.nodeName=="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.text);   // hodnota ostane slovenská
+    const v=jzT(el.data);if(v!==el.data)el.data=v;return;}
+  if(el.nodeType!=1||el.isContentEditable)return;
+  for(const a of JZ_A){const v=el.getAttribute(a);if(v){const w=jzT(v);if(w!==v)el.setAttribute(a,w);}}
+  if(el.nodeName=="INPUT"&&/^(button|submit)$/.test(el.type)){const w=jzT(el.value);if(w!==el.value)el.value=w;}
+  for(const c of el.childNodes)jzEl(c);
+}
+let JZ_OB=null;
+function jzStart(){
+  document.documentElement.lang={EN:"en",CS:"cs"}[ST.lang]||"sk";
+  if(jzI()==null){JZ_OB?.disconnect();JZ_OB=null;return;}
+  jzEl(document.body);
+  if(JZ_OB)return;
+  JZ_OB=new MutationObserver(L=>{for(const m of L){
+    if(m.type=="characterData")jzEl(m.target);
+    else if(m.type=="attributes")jzEl(m.target);
+    else m.addedNodes.forEach(jzEl);}});
+  JZ_OB.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:JZ_A});
+}
+/* systémové okná tiež preložiť */
+["alert","confirm","prompt"].forEach(f=>{const o=window[f].bind(window);window[f]=(m,...x)=>o(typeof m=="string"?jzT(m):m,...x);});
+/* prepnutie jazyka v Nastaveniach: SK vráti pôvodné texty prekreslením celej stránky */
+{const o=ACT.set;ACT.set=(i,t)=>{const pred=ST.lang;o(i,t);
+  if(ST.lang==pred)return;save();
+  if(pred!=="SK")location.reload();          // späť / medzi jazykmi: načítať znova s pôvodnými textami
+  else jzStart();}}
+if(document.body)jzStart();else addEventListener("DOMContentLoaded",jzStart);

@@ -126,7 +126,7 @@ user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="car
  const btns=me||u.fitko?"":`<div class="pfb"><button class="btn ${iFol(id)?"g":""}" data-a="fol" data-i="${id}">${iFol(id)?"Sledované ✓":fMe(id)?"Sledovať späť":"Sledovať"}</button>${mu?`<button class="btn g" data-a="go" data-v="chat" data-i="${id}">Správa</button>`:""}</div>`;
  const priv=me||u.fitko?"":mu?`${u.split?`<div class="lab">Tento týždeň</div><div class="spl">${SPLIT_D.map(d=>{const w=u.split[d]||"Voľno";return `<div class="${w=="Voľno"?"off":""} ${d==WD[TD.getDay()]?"now":""}"><span>${d}</span><b>${w=="Voľno"?"—":esc(w)}</b></div>`}).join("")}</div>`:""}
    ${u.split&&u.sx?`<button class="btn g" style="width:100%;margin-top:10px" data-a="kopTyz" data-i="${id}">⧉ Skopírovať celý týždeň</button>`:""}
-   ${u.sx&&Object.keys(u.sx).length?`<div class="lab">Splity</div><div class="grp">${Object.entries(u.sx).map(([n,L])=>`<div class="rw"><div style="min-width:0"><b>${esc(n)}</b><div class="mu sm">${esc(L.map(e=>(e[1]>1?e[1]+"× ":"")+e[0]).join(", "))}</div></div><button class="btn g sm" data-a="kopSpl" data-i="${id}|${esc(n)}">Skopírovať</button></div>`).join("")}</div>`:""}
+   ${u.sx&&Object.keys(u.sx).length?`<div class="lab">Tréningy</div><div class="grp">${Object.entries(u.sx).map(([n,L])=>`<div class="rw"><div style="min-width:0"><b>${esc(n)}</b><div class="mu sm">${esc(L.map(e=>(e[1]>1?e[1]+"× ":"")+e[0]).join(", "))}</div></div><button class="btn g sm" data-a="kopSpl" data-i="${id}|${esc(n)}">Skopírovať</button></div>`).join("")}</div>`:""}
    ${u.tr.length?`<div class="lab">Posledné tréningy</div><div class="grp">${u.tr.map(t=>`<div class="rw"><b>${esc(t[1])}</b><span class="mu sm">${esc(t[0])}</span></div>`).join("")}</div>`:""}`
   :`<div class="card lock">🔒 <div><b>Súkromné</b><div class="mu sm">${iFol(id)?`Čaká sa, kým ťa @${esc(u.u)} začne sledovať späť.`:`Sleduj @${esc(u.u)}. Keď ťa začne sledovať späť,`} uvidíš split, tréningy, koho sleduje a budete si môcť písať.</div></div></div>`;
  return{t:u.fitko?u.n:"@"+u.u,h:`<div class="pf">${pic}<div class="pfs"><div><b>${Ps.length}</b><span>príspevky</span></div><button data-a="${lk}" data-v="fl" data-i="${id}:in"><b>${u.nfl}</b><span>sledovatelia</span></button><button data-a="${lk}" data-v="fl" data-i="${id}:out"><b>${u.nfo}</b><span>sleduje</span></button></div></div>
@@ -190,11 +190,11 @@ Object.assign(ACT,{
  pdel:async s=>{if(!confirm("Zmazať príspevok?"))return;if(await soc("pdel",{id:s})){topIs("post",s)?popN(1):render();toast("Príspevok zmazaný")}},
  fol:async s=>{const was=iFol(s);if(await soc("fol",{id:s})&&!was)toast("Sleduješ @"+usr(s).u+(fMe(s)?" – vidíš jeho split a tréningy":""))},
  // kopírovanie splitu kamaráta k sebe (Tréningy → Split); rovnaký názov s inými cvikmi dostane jeho prezývku
- kopSpl:s=>{const i=s.indexOf("|"),u=usr(s.slice(0,i)),m=kopSplit(u,s.slice(i+1));if(m){save();toast(`Split „${m}“ je v tvojich splitoch`)}},
- kopTyz:s=>{const u=usr(s);if(!u?.split)return;if(!confirm(`Nastaviť si týždeň ako @${u.u}? Jeho splity sa skopírujú a tvoj plán dní sa nahradí jeho týždňom.`))return;
+ kopSpl:s=>{const i=s.indexOf("|"),u=usr(s.slice(0,i)),m=kopSplit(u,s.slice(i+1));if(m){save();toast(`Tréning „${m}“ je v tvojich tréningoch`)}},
+ kopTyz:s=>{const u=usr(s);if(!u?.split)return;if(!confirm(`Nastaviť si týždeň ako @${u.u}? Jeho tréningy sa skopírujú a jeho týždeň bude tvoj aktívny split.`))return;
   const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));
   const dni=SPLIT_D.map(d=>{const w=u.split[d]||"Voľno";return w=="Voľno"?w:kopSplit(u,w)||w});
-  Object.assign(DB.rut,{on:true,start:isoOf(mon),days:dni});save();render();toast("Týždeň skopírovaný – pozri Tréningy")},
+  Object.assign(DB.rut,{on:true,start:isoOf(mon),days:dni});spPridaj("Týždeň @"+u.u);save();render();toast("Týždeň skopírovaný – pozri Tréningy")},
  lockd:()=>toast("Zoznam uvidíš, keď sa budete sledovať navzájom"),
  msg:s=>{const t=val("msg");if(t){$("#msg").value="";soc("msg",{id:s,t})}},
  // zdieľanie: výber kamarátov bez prekreslenia (aby nezmizol text v hľadaní)

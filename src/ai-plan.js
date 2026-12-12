@@ -46,7 +46,7 @@ VIEWS.aisplit=()=>{const R=AIS.res,ch=(a,L,cur,f=x=>x)=>`<div class="chips">${L.
 
 // úprava vygenerovaného splitu v bežnom editore (⇄ výmena, ≡ poradie, série) – SD.ai = index splitu vo výsledku
 const sdSave0=ACT.sdSave,splitV0=VIEWS.split;
-VIEWS.split=()=>{const v=splitV0();if(SD.ai!=null)v.t="Upraviť AI split";return v};
+VIEWS.split=()=>{const v=splitV0();if(SD.ai!=null)v.t="Upraviť AI tréning";return v};
 Object.assign(ACT,{
  aiDni:x=>{AIS.dni=+x;render()},aiMin:x=>{AIS.min=+x;render()},
  aiFr:x=>{const i=AIFR.indexOf(x);AIS.frek=i<3?i+1:0;render()},
@@ -58,20 +58,20 @@ Object.assign(ACT,{
   SD={ai:+i,old:"",n:s.nazov,ex:s.cviky.map(c=>c.n),cfg:Object.fromEntries(s.cviky.map(c=>[c.n,{s:c.s,wu:c.zahr,op:c.opak,rir:c.rir,pz:c.pozn}]))};
   S[tab].push({v:"split",bt:curT});render("push")},
  sdSave:()=>{if(SD.ai==null)return sdSave0();
-  const n=SD.n.trim(),R=AIS.res,old=R.splity[SD.ai];if(!n)return toast("Zadaj názov splitu");if(!SD.ex.length)return toast("Pridaj aspoň jeden cvik");
+  const n=SD.n.trim(),R=AIS.res,old=R.splity[SD.ai];if(!n)return toast("Zadaj názov tréningu");if(!SD.ex.length)return toast("Pridaj aspoň jeden cvik");
   if(R.splity.some((s,i)=>i!=SD.ai&&s.nazov==n))return toast("Taký názov už má iný deň");
   R.rutina=R.rutina.map(w=>w==old.nazov?n:w); // premenovanie aj v týždni
   R.splity[SD.ai]={nazov:n,cviky:SD.ex.map(x=>{const c=SD.cfg[x]||{};return{n:x,s:c.s||1,opak:c.op||"8–12",rir:c.rir||"1–2",zahr:c.wu||0,pozn:c.pz||""}})};
   popN(1);toast("Zmeny uložené – nezabudni uložiť celý split")},
  // uloženie: splity do DB.ex/DB.exc (rovnaký názov s inými cvikmi dostane „AI“) a týždeň do rutiny od pondelka
  aiSave:()=>{const R=AIS.res;if(!R)return;const mena={};
-  if(Object.keys(DB.ex).length&&!confirm("Uložiť nové splity a nahradiť tvoj plán dní týmto týždňom? Staré splity ostanú."))return;
+  if(Object.keys(DB.ex).length&&!confirm("Uložiť nové tréningy a nastaviť tento týždeň ako aktívny split? Staré tréningy ostanú."))return;
   R.splity.forEach(s=>{let n=s.nazov;const L=s.cviky.map(c=>c.n);
    if(DB.ex[n]&&DB.ex[n].join()!=L.join()){let k=1;n=s.nazov.slice(0,26)+" AI";while(DB.ex[n]&&DB.ex[n].join()!=L.join())n=s.nazov.slice(0,24)+" AI"+(++k)}
    mena[s.nazov]=n;DB.ex[n]=L;DB.exc[n]=Object.fromEntries(s.cviky.map(c=>[c.n,{s:c.s,wu:c.zahr,op:c.opak,rir:c.rir}]))});
   const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));
   Object.assign(DB.rut,{on:true,start:isoOf(mon),days:R.rutina.map(w=>mena[w]||"Voľno")});
-  for(const k in DB.plan)if(k>=isoOf(TD))delete DB.plan[k]; // nový týždeň prepíše ručne naplánované budúce dni
+  spPridaj(R.nazov||"AI split");for(const k in DB.plan)if(k>=isoOf(TD))delete DB.plan[k]; // nový týždeň prepíše ručne naplánované budúce dni
   AIS.res=null;AIS.st="";save();tab="train";S.train=[{v:"train"}];render("pop");toast("Split uložený – týždeň je v Tréningoch")}
 });
 

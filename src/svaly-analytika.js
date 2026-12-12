@@ -44,15 +44,15 @@ VIEWS.bodyfull=()=>{const D=weekDetail(),g=Object.fromEntries(PARTIE.map(m=>[m,D
   <div class="bar" style="margin:6px 0 4px"><b style="width:${r.p}%;background:${pcol(Math.max(r.p,15))}"></b></div>
   <div class="mu sm">${r.ex.length?r.ex.map(([x,n])=>`${esc(x)} ${cz(n)}`).join(" · "):"Tento týždeň zatiaľ nič"}</div></div>`).join("")}</div>
  ${tipy.length?`<div class="lab">Tipy – čo pridať</div>
- <div class="card">${spl.length?`<div class="row" style="gap:8px"><span class="sm">Pridávať do splitu</span><select id="svs" style="flex:1">${spl.map(s=>`<option ${s==ST.svs?"selected":""}>${esc(s)}</option>`).join("")}</select></div>`:`<div class="mu sm">Najprv si vytvor split (Tréningy → Split).</div>`}</div>
+ <div class="card">${spl.length?`<div class="row" style="gap:8px"><span class="sm">Pridávať do tréningu</span><select id="svs" style="flex:1">${spl.map(s=>`<option ${s==ST.svs?"selected":""}>${esc(s)}</option>`).join("")}</select></div>`:`<div class="mu sm">Najprv si vytvor tréning (Tréningy → Split → Tréningy).</div>`}</div>
  ${tipy.map(r=>`<div class="card"><b>${r.m}</b> <span class="mu sm">· ${r.p} % · ${r.s?`chýba ${cz(GOAL-r.s)} sérií do cieľa`:"tento týždeň necvičené"}</span>
   <div class="mu sm" style="margin:4px 0 6px">${r.s?(k=>`Pridaj ${k} ${k==1?"sériu":"série"} niektorého z týchto cvikov do najbližšieho tréningu:`)(Math.min(4,Math.ceil(GOAL-r.s))):"Zaraď aspoň jeden z týchto cvikov (3 série) do niektorého tréningu:"}</div>
-  ${tipCviky(r.m).map(l=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><button class="lnk2" style="text-align:left;flex:1" data-a="cvOpen" data-i="${esc(l[0])}"><b>${esc(l[0])}</b><div class="mu sm">${esc(l[2]||"")}</div></button>${spl.length?`<button class="btn g sm2" data-a="svAdd" data-i="${esc(l[0])}" aria-label="Pridať do splitu">＋ ${esc(ST.svs)}</button>`:""}</div>`).join("")}</div>`).join("")}`:`<div class="card"><b>Všetky partie sú v cieli 💪</b><div class="mu sm">Tento týždeň máš každú partiu aspoň na ${GOAL} sériách.</div></div>`}`}};
+  ${tipCviky(r.m).map(l=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><button class="lnk2" style="text-align:left;flex:1" data-a="cvOpen" data-i="${esc(l[0])}"><b>${esc(l[0])}</b><div class="mu sm">${esc(l[2]||"")}</div></button>${spl.length?`<button class="btn g sm2" data-a="svAdd" data-i="${esc(l[0])}" aria-label="Pridať do tréningu">＋ ${esc(ST.svs)}</button>`:""}</div>`).join("")}</div>`).join("")}`:`<div class="card"><b>Všetky partie sú v cieli 💪</b><div class="mu sm">Tento týždeň máš každú partiu aspoň na ${GOAL} sériách.</div></div>`}`}};
 
 Object.assign(ACT,{
 
  // pridá cvik do vybraného splitu (DB.ex – meníme len obsah poľa)
- svAdd:c=>{const s=ST.svs,L=DB.ex[s];if(!L)return toast("Vyber split");if(L.includes(c))return toast(`${c} už v splite ${s} je`);
-  L.push(c);render();toast(`Pridané do splitu ${s}: ${c}`)}});
+ svAdd:c=>{const s=ST.svs,L=DB.ex[s];if(!L)return toast("Vyber tréning");if(L.includes(c))return toast(`${c} už v tréningu ${s} je`);
+  L.push(c);render();toast(`Pridané do tréningu ${s}: ${c}`)}});
 // výber splitu sa zapamätá hneď pri zmene
 document.addEventListener("change",e=>{if(e.target.id=="svs"){ST.svs=e.target.value;render()}});

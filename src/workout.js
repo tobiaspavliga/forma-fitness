@@ -1,8 +1,9 @@
 /* ============================================================
-   TRÉNINGY – splity, rutiny, knižnica cvikov a obrazovka tréningu
-   • Split  = pomenovaný tréning so zoznamom cvikov v poradí (DB.ex[názov]).
-   • Rutina = poradie dní, ktoré sa opakuje dookola (DB.rut) → samo vyplní kalendár (wOf v mobile.js).
-   • Tréning = práve prebiehajúci tréning (DB.wo): série kg × opakovania, zahrievacie série,
+   TRÉNINGY – editor tréningov, knižnica cvikov a obrazovka tréningu
+   • Tréning = pomenovaný zoznam cvikov v poradí (DB.ex[názov]), napr. Push, Pull, Legs.
+   • Split   = poradie dní (tréning / kardio / voľno), ktoré sa opakuje dookola → src/splity.js;
+     aktívny split je v DB.rut a samo vyplní kalendár (wOf v mobile.js).
+   • Prebiehajúci tréning (DB.wo): série kg × opakovania, zahrievacie série,
      unilaterálne cviky, odfajknutie série a odpočet oddychu dole.
    Načítava sa po mobile.js a social.js (dopĺňa VIEWS, ACT a SHEETS).
    ============================================================ */
@@ -21,18 +22,15 @@ Object.assign(DB,{
  rut:{on:false,start:isoOf(TD),days:["Push","Pull","Voľno","Legs","Upper","Lower","Voľno"]}
 });
 let SD={old:"",n:"",ex:[],cfg:{}};   // rozpracovaný split (uloží sa až tlačidlom Uložiť); cfg = zahrievacie/drop série cvikov
-let RD={on:false,start:"",days:[]};  // rozpracovaná rutina
 const SDO=new Set();                  // cviky v editore splitu s rozbaleným nastavením sérií
-let SPT="Splity";                      // okno v obrazovke Split: "Splity" alebo "Rutiny"
 let PK={to:"split"},PKg="",PKe="",PKq="";   // výber cviku: kam pridávame, filter partie, vybavenia a hľadaný text
 const RT={left:0,run:false};         // odpočet oddychu
 
 /* ---------- pomocné funkcie ---------- */
-const WOPTS=()=>[...Object.keys(DB.ex),"Voľno"];
 const mvIn=(L,i,d)=>{const j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]]}; // posun položky v zozname
 // premenovanie / zmazanie splitu – opraví aj týždenné plány, rutinu a naplánované dni
 function swapName(a,b){PLANS.forEach(p=>{for(const d in p[1])if(p[1][d]==a)p[1][d]=b});
- DB.rut.days=DB.rut.days.map(x=>x==a?b:x);RD.days=RD.days.map(x=>x==a?b:x);for(const k in DB.plan)if(DB.plan[k]==a)DB.plan[k]=b}
+ DB.rut.days=DB.rut.days.map(x=>x==a?b:x);for(const k in DB.plan)if(DB.plan[k]==a)DB.plan[k]=b}
 const r25k=x=>Math.round(x/2.5)*2.5; // zaokrúhlenie na kotúče 2,5 kg
 /* nový cvik do tréningu: začína JEDNOU pracovnou sériou (ďalšie pridáš ＋), pred ňou zahrievacie
    a za ňou drop série podľa nastavenia v splite (c = DB.exc[split][cvik]).
@@ -75,7 +73,10 @@ function exSum(e){if(e.k)return `${e.ph[0]} min`;const P=e.sets.filter(s=>!s.w&&
      (clip-path v %), potom sa zmenší na svoje miesto a výrez sa otvorí → vyzerá to ako plynulé oddialenie kamery,
    - návrat: kópia celej postavy z okna (v <body>) sa naopak zväčší do priblíženia na karte a oreže na výrez.
    Okno sa zároveň roztiahne z obdĺžnika karty (pri návrate zmrští späť). Pri „obmedziť pohyb“ bez animácie. */
-const DZ_O={duration:560,easing:"cubic-bezier(.3,.7,.2,1)",fill:"both"};
+const DZ_O={duration:720,easing:"cubic-bezier(.32,.72,0,1)",fill:"both"}; // dlhší a mäkší dobeh (krivka ako animácie v iOS)
+// obsah okna okrem postavy (názov, dĺžka, cviky) – pri otvorení sa plynulo objaví, nech nevyskočí naraz
+const dzObsah=pg=>[...pg.querySelectorAll(".dth,.dtr,.sdl,.hd")];
+const dzFade=(L,spat)=>L.forEach(e=>e.animate(spat?[{opacity:1},{opacity:0,offset:.45},{opacity:0}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}],{...DZ_O,easing:"ease-out"}).onfinish=a=>a.target.cancel());
 const dzKarta=()=>{const h=$(".hero.hz");if(!h)return null;
  return{C:h.getBoundingClientRect(),T:[...h.querySelectorAll(".hzf .tz")].map(e=>e.getBoundingClientRect()),W:[...h.querySelectorAll(".hzf .tzc")].map(e=>e.getBoundingClientRect()),f:h.querySelector(".hzf")}};
 // transform a výrez, ktoré položia celú polovicu postavy (obdĺžnik B) na priblížený obrázok T orezaný na výrez W
@@ -91,7 +92,7 @@ function dzOkno(pg,C,spat){const P=pg.getBoundingClientRect(),m=P.width/pg.offse
 function denZoom(k){const K=dzKarta();S[tab].push({v:"denTr",p:k,bt:curT,z:1});
  if(!K||K.T.length<2||dzBezPohybu())return render("push");
  render("zoom");const pg=$(".pg"),H=[...document.querySelectorAll(".dtb .telo2>.telo")];if(H.length<2)return;
- dzOkno(pg,K.C).onfinish=e=>e.target.cancel();
+ dzOkno(pg,K.C).onfinish=e=>e.target.cancel();dzFade(dzObsah(pg));
  H.forEach((h,i)=>{h.style.transformOrigin="0 0";h.animate([dzStav(h.getBoundingClientRect(),K.T[i],K.W[i]),dzPlno],DZ_O).onfinish=e=>e.target.cancel()})}
 function denZoomSpat(){const H=[...document.querySelectorAll(".dtb .telo2>.telo")],R=H.map(h=>h.getBoundingClientRect()),stare=$(".pg"),sc=$(".scr")?.scrollTop||0;
  const kop=H.map((h,i)=>{const c=h.cloneNode(true);c.classList.add("dzk");Object.assign(c.style,{left:R[i].left+"px",top:R[i].top+"px",width:R[i].width+"px"});return c});
@@ -99,7 +100,7 @@ function denZoomSpat(){const H=[...document.querySelectorAll(".dtb .telo2>.telo"
  if(!K||K.T.length<2||H.length<2)return;
  // staré okno (kópia) sa zmrští do karty a stratí, kópie postavy sa priblížia do výrezu karty; skutočná postava karty počká
  if(okno){okno.style.cssText="position:absolute;inset:0;z-index:5";$(".phone").appendChild(okno);okno.querySelector(".scr").scrollTop=sc;
-  okno.querySelectorAll(".dtb .telo2>.telo").forEach(h=>h.style.visibility="hidden");dzOkno(okno,K.C,1).onfinish=()=>okno.remove()}
+  okno.querySelectorAll(".dtb .telo2>.telo").forEach(h=>h.style.visibility="hidden");dzFade(dzObsah(okno),1);dzOkno(okno,K.C,1).onfinish=()=>okno.remove()}
  K.f.style.opacity=0;kop.forEach((c,i)=>{document.body.appendChild(c);
   c.animate([dzPlno,dzStav(R[i],K.T[i],K.W[i])],DZ_O).onfinish=()=>{c.remove();if(i)K.f.style.opacity=""}})}
 Object.assign(ACT,{denZoom:k=>denZoom(k),
@@ -180,22 +181,18 @@ SHEETS.rest=()=>hdl("")+`<div class="shc rtc"><b>Oddych medzi sériami</b><div c
 const rtParse=v=>{const t=String(v).trim().split(":").map(x=>parseInt(x)||0);return Math.max(0,Math.min(3600,t.length>1?t[0]*60+t[1]:t[0]))};
 
 Object.assign(VIEWS,{
- /* Split: dve okná – Splity (pomenované tréningy) a Rutiny (poradie dní) */
- splits:()=>({t:"Split",w:SPT,r:SPT=="Rutiny"?`<button class="btn" data-a="rdSave">Uložiť</button>`:"",h:seg("spt","",["Splity","Rutiny"],SPT)+(SPT=="Rutiny"?rutHTML():`<p class="mu" style="margin:12px 0">Split je pomenovaný tréning s cvikmi v poradí, v akom ich cvičíš.</p>
-  <div class="grp">${Object.keys(DB.ex).map(n=>row("splEdit","",n,esc(n),esc(DB.ex[n].slice(0,3).join(", ")+(DB.ex[n].length>3?"…":"")))).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}</div>
-  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový split</button>
-  <button class="btn big g aib" style="width:100%;margin-top:8px" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>`)}),
  /* úprava splitu: názov, cviky, poradie */
- split:()=>({t:SD.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="sdSave">Uložiť</button>`,h:`<div class="lab">Názov</div><input id="sdn" value="${esc(SD.n)}" placeholder="napr. Push, Nohy, Chrbát + biceps" maxlength="30">
-  <div class="lab">Cviky · poradie</div><div class="mu sm" style="margin:-2px 4px 8px">Ťukni na cvik a uvidíš, ako sa robí. Poradie zmeníš potiahnutím za ≡, cvik vymeníš cez ⇄. Šípkou rozbalíš pracovné, zahrievacie a drop série cviku.</div>
+ split:()=>({t:SD.old?"Upraviť tréning":"Nový tréning",r:`<button class="btn" data-a="sdSave">Uložiť</button>`,h:`<div class="lab">Názov</div><input id="sdn" value="${esc(SD.n)}" placeholder="napr. Push, Nohy, Chrbát + biceps" maxlength="30">
+  ${sdNahlad()}
+  <div class="lab">Cviky · poradie</div>
   <div class="grp sdl">${SD.ex.map((x,i)=>{const c=SD.cfg[x]||{},k=isK(x),o=SDO.has(x);
    // zbalený riadok ukazuje súhrn nastavenia, napr. „Nohy · 3 série · 1 zahr. · 1 drop“
    const sum=k?`Kardio · ${c.min||20} min`:[MU(x),(n=>n+(n==1?" séria":n<5?" série":" sérií"))(c.s||1),c.wu?c.wu+" zahr.":"",c.ds?c.ds+" drop":""].filter(Boolean).join(" · ");
    return `<div class="rw sdr ${o?"open":""}" data-i="${i}"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span><span class="mu sdn">${i+1}</span><button class="dtn" data-a="cvOpen" data-i="${esc(x)}" aria-label="Popis cviku ${esc(x)}"><b>${esc(x)} <span class="cvi">ⓘ</span></b><span class="mu sm">${esc(sum)}</span></button>
    <span class="row" style="gap:4px;flex:none"><button class="ib sm2" data-a="sdSwap" data-i="${i}" aria-label="Vymeniť cvik">⇄</button><button class="ib sm2" data-a="sdDel" data-i="${i}" aria-label="Odstrániť">✕</button><button class="ib sm2 sdo" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}" aria-label="Nastavenie sérií"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
    ${o?`<div class="sdc">${k?stp(i,"min",c.min||20,"Čas","min"):stp(i,"s",c.s||1,"Pracovné série")+stp(i,"wu",c.wu||0,"Zahrievacie")+stp(i,"ds",c.ds||0,"Drop série")}</div>`:""}</div>`}).join("")||'<div class="rw mu">Zatiaľ žiadne cviky</div>'}
-   ${row("libOpen","split","","＋ Pridať cvik","Viac ako 370 cvikov aj s variáciami (kladka, stroj, činky…) a kardio")}</div>
-  <button class="btn big" style="width:100%" data-a="sdSave">Uložiť split</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať split</button>`:""}`}),
+   <button class="rw rwc" data-a="libOpen" data-v="split" data-i=""><b>＋ Pridať cvik</b></button></div>
+  <button class="btn big" style="width:100%" data-a="sdSave">Uložiť tréning</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať tréning</button>`:""}`}),
  /* výber cviku z knižnice */
  lib:()=>({t:"Pridať cvik",r:`<button class="btn" data-a="back">Hotovo</button>`,h:`<input id="lq" value="${esc(PKq)}" placeholder="Hľadať cvik… (napr. cable, row, curl)" style="margin-bottom:10px">
   ${chips("pkG",[...LIBG,"Kardio"],PKg)}${PKg=="Kardio"?"":chips("pkE",Object.values(EQ),PKe)}<div id="llst">${libHTML(PKq)}</div>`}),
@@ -208,17 +205,13 @@ Object.assign(VIEWS,{
 });
 // stepper v editore splitu: − hodnota +  (k = wu / ds / min)
 const stp=(i,k,v,t,u="")=>`<span class="stp"><span class="mu">${t}</span><button data-a="sdCfg" data-i="${i}:${k}:-1" aria-label="Menej">−</button><b>${v}${u?" "+u:""}</b><button data-a="sdCfg" data-i="${i}:${k}:1" aria-label="Viac">＋</button></span>`;
-/* obsah okna Rutiny: zapnutie, začiatok, poradie dní a náhľad na 14 dní */
-function rutHTML(){const n=RD.days.length,prev=[...Array(14)].map((_,k)=>{const d=new Date(TD);d.setDate(TD.getDate()+k);const i=Math.round((day0(d)-day0(RD.start+"T12:00:00"))/864e5),w=n?RD.days[((i%n)+n)%n]:"–";
-   return `<div class="${w=="Voľno"?"off":""}"><span>${k?["Ne","Po","Ut","St","Št","Pi","So"][d.getDay()]+" "+d.getDate()+".":"Dnes"}</span><b>${esc(w)}</b></div>`}).join("");
-  return `<div class="card" style="margin-top:12px"><div class="row"><div><b>Zapnúť rutinu</b><div class="mu sm">Dni pôjdu za sebou dookola a samé sa zapíšu do kalendára – nemusíš nič vyberať.</div></div><button class="sw ${RD.on?"on":""}" role="switch" aria-checked="${RD.on}" data-a="rdOn" aria-label="Zapnúť rutinu"></button></div>
-   <div class="row" style="margin-top:12px"><span>Začiatok (deň 1)</span><input type="date" id="rds" value="${RD.start}" style="width:auto"></div></div>
-  <div class="lab">Poradie dní</div><div class="grp">${RD.days.map((d,i)=>`<div class="rw"><span class="mu" style="width:46px;flex:none">Deň ${i+1}</span><select data-rd="${i}" style="flex:1;margin-right:6px">${WOPTS().map(o=>`<option ${o==d?"selected":""}>${esc(o)}</option>`).join("")}</select>
-   <span class="row" style="gap:4px;flex:none"><button class="ib sm2" data-a="rdMv" data-i="${i}:-1" ${i?"":"disabled"} aria-label="Skôr">↑</button><button class="ib sm2" data-a="rdMv" data-i="${i}:1" ${i<n-1?"":"disabled"} aria-label="Neskôr">↓</button><button class="ib sm2" data-a="rdDel" data-i="${i}" aria-label="Odstrániť deň">✕</button></span></div>`).join("")}
-   <button class="rw" data-a="rdAdd"><b style="color:var(--ac)">＋ Pridať deň</b></button></div>
-  <div class="lab">Takto to pôjde</div><div class="card"><div class="rprev">${prev}</div></div>
-  <button class="btn big" style="width:100%" data-a="rdSave">Uložiť rutinu</button>`}
-
+/* náhľad rozpracovaného tréningu v editore: postava so svalmi podľa cvikov + koľko cvikov, sérií a minút.
+   Počíta sa rovnakými funkciami ako karta dňa (dayMap, dayP, trvanie) – cez dočasný kľúč v DB.ex, ktorý sa hneď zmaže. */
+function sdNahlad(){const K="\u0000sd";DB.ex[K]=SD.ex;DB.exc[K]=SD.cfg;
+ try{const T=trvanie(K),P=T.E.reduce((a,e)=>a+(e.k?0:e.sets.filter(x=>!x.w&&!x.d).length),0),wu=T.E.reduce((a,e)=>a+(e.k?0:e.sets.filter(x=>x.w).length),0),n=SD.ex.length;
+  return `<div class="card sdv">${bodyZ(n?dayMap(K):()=>"",dayP(K))}
+  <div class="sdst"><span><b>${n}</b>${n==1?"cvik":n>1&&n<5?"cviky":"cvikov"}</span><span><b>${P}</b>${P==1?"séria":P>1&&P<5?"série":"sérií"}${wu?` <small class="mu">+ ${wu} zahr.</small>`:""}</span><span><b>${n?T.min:0}</b>min</span></div></div>`}
+ finally{delete DB.ex[K];delete DB.exc[K]}}
 /* menu cviku (⋯) – panel zdola */
 SHEETS.wmenu=i=>{const e=DB.wo?.ex[i];if(!e)return "";
  return hdl(esc(e.n))+`<div class="shc"><div class="grp">${e.k?"":`<button class="rw" data-a="wuni" data-i="${i}"><b>Unilaterálne</b><span class="sw ${e.uni?"on":""}"></span></button>
@@ -241,12 +234,12 @@ Object.assign(ACT,{
   c[k]=Math.max(M[0],Math.min(M[1],(c[k]??(k=="min"?20:k=="s"?1:0))+d*M[2]));render()},
  sdOpen:x=>{SDO.has(x)?SDO.delete(x):SDO.add(x);render()},
  sdSwap:i=>{PK={to:"sdswap",i:+i};PKg=MU(SD.ex[i]);PKe="";PKq="";S[tab].push({v:"lib",bt:curT});render("push")},
- sdSave:()=>{const n=SD.n.trim();if(!n)return toast("Zadaj názov splitu");if(n=="Voľno")return toast("Názov „Voľno“ patrí dňu voľna");
-  if(n!=SD.old&&DB.ex[n])return toast("Split s týmto názvom už existuje");if(!SD.ex.length)return toast("Pridaj aspoň jeden cvik");
+ sdSave:()=>{const n=SD.n.trim();if(!n)return toast("Zadaj názov tréningu");if(n=="Voľno"||n=="Kardio")return toast(`Názov „${n}“ patrí typu dňa – vyber iný`);
+  if(n!=SD.old&&DB.ex[n])return toast("Tréning s týmto názvom už existuje");if(!SD.ex.length)return toast("Pridaj aspoň jeden cvik");
   if(SD.old&&SD.old!=n){delete DB.ex[SD.old];if(DB.extra[SD.old]){DB.extra[n]=DB.extra[SD.old];delete DB.extra[SD.old]}swapName(SD.old,n)}
   DB.ex[n]=[...SD.ex];DB.exc[n]=Object.fromEntries(SD.ex.filter(x=>SD.cfg[x]).map(x=>[x,SD.cfg[x]]));
-  if(SD.old&&SD.old!=n)delete DB.exc[SD.old];popN(1);toast("Split uložený: "+n)},
- sdRm:()=>{if(!confirm(`Zmazať split „${SD.old}“? Dni s týmto splitom budú voľné.`))return;delete DB.ex[SD.old];swapName(SD.old,"Voľno");popN(1);toast("Split zmazaný")},
+  if(SD.old&&SD.old!=n)delete DB.exc[SD.old];popN(1);toast("Tréning uložený: "+n)},
+ sdRm:()=>{if(!confirm(`Zmazať tréning „${SD.old}“? Dni s týmto tréningom budú voľné.`))return;delete DB.ex[SD.old];swapName(SD.old,"Voľno");popN(1);toast("Tréning zmazaný")},
  /* výber cviku */
  libOpen:(s,t)=>{PK={to:t.dataset.v,w:s};PKg="";PKe="";PKq="";S[tab].push({v:"lib",bt:curT});render("push")},
  pkG:s=>{PKg=s;render()},pkE:s=>{PKe=s;render()},
@@ -254,22 +247,13 @@ Object.assign(ACT,{
   if(PK.to=="split")tog(SD.ex);
   else if(PK.to=="day")tog(DB.extra[PK.w]??=[]);
   else if(PK.to=="swap"){const e=DB.wo.ex[PK.i];DB.wo.ex[PK.i]={...newEx(x),uni:!!e.uni};popN(1);return toast("Cvik vymenený: "+x)}
-  else if(PK.to=="sdswap"){const o=SD.ex[PK.i];if(o!=x&&SD.ex.includes(x))return toast(x+" už v splite je");SD.ex[PK.i]=x;
+  else if(PK.to=="sdswap"){const o=SD.ex[PK.i];if(o!=x&&SD.ex.includes(x))return toast(x+" už v tréningu je");SD.ex[PK.i]=x;
    if(SD.cfg[o]&&!isK(o)==!isK(x))SD.cfg[x]=SD.cfg[o];delete SD.cfg[o];popN(1);return toast("Cvik vymenený: "+x)}
   else if(PK.to=="denswap"){const L=denL(PK.w),o=L[PK.i],C=DB.exc[PK.w];if(o!=x&&L.includes(x))return toast(x+" už v tréningu je");L[PK.i]=x;
    if(C?.[o]){if(!isK(o)==!isK(x))C[x]=C[o];delete C[o]}popN(1);return toast("Cvik vymenený: "+x)}   // nastavenie sérií prejde na nový cvik
   else if(PK.to=="wo"){const L=DB.wo.ex,i=L.findIndex(e=>e.n==x);if(i<0){L.push(newEx(x));DB.wo.i=L.length-1}else if(!L[i].sets.some(s=>s.done))L.splice(i,1)}
   setT("llst",libHTML(val("lq")),1)},
  pkCustom:()=>{const n=val("lq");if(!n)return;if(!DB.lib.some(l=>l[0]==n))DB.lib.push([n,PKg&&PKg!="Predlaktia"?PKg:"Core"]);ACT.pkAdd(n)},
- /* rutiny */
- splOpen:()=>{SPT="Splity";RD={on:DB.rut.on,start:DB.rut.start,days:[...DB.rut.days]};S[tab].push({v:"splits",bt:curT});render("push")},
- spt:s=>{SPT=s;render()},
- rdOn:()=>{RD.on=!RD.on;render()},rdAdd:()=>{RD.days.push(Object.keys(DB.ex)[0]||"Voľno");render()},
- rdMv:s=>{const[i,d]=pair(s);mvIn(RD.days,i,d);render()},rdDel:s=>{RD.days.splice(s,1);render()},
- rdSave:()=>{if(RD.on&&!RD.days.length)return toast("Pridaj aspoň jeden deň");
-  Object.assign(DB.rut,{on:RD.on,start:RD.start||isoOf(TD),days:[...RD.days]});
-  if(RD.on)for(const k in DB.plan)if(k>=isoOf(TD))delete DB.plan[k]; // rutina prepíše ručne naplánované budúce dni
-  render();toast(RD.on?"Rutina zapnutá – kalendár sa vyplnil sám":"Rutina uložená (vypnutá)")},
  /* tréning */
  free:()=>{if(!DB.wo)DB.wo={n:"Tréning",t0:Date.now(),i:0,ex:[]};S[tab].push({v:"wo",bt:curT});render("push")}, // aj v deň voľna – cviky si pridáš počas tréningu
  wstart:w=>{if(!DB.wo)DB.wo={n:w,t0:Date.now(),i:0,ex:exs(w).map(x=>newEx(x,exCfg(w,x)))};S[tab].push({v:"wo",bt:curT});render("push")},
@@ -314,10 +298,8 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
   else e.sets[j][f]=f=="rir"?(v===""?null:+v):v}
  if(t.id=="lq"){PKq=t.value;setT("llst",libHTML(PKq),1)}if(t.id=="sdn")SD.n=t.value});
 root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;
- if(t.dataset.rd!==undefined){RD.days[+t.dataset.rd]=t.value;render()}
  if(t.dataset.wk&&S[tab].at(-1).v=="wsum")render();   // oprava v súhrne → prepočíta objem, rekordy a kalórie
- if(t.id=="rtIn"){DB.rest=rtParse(t.value);t.value=fmt(DB.rest);if(!RT.run)RT.left=DB.rest;setT("wrest",restBar().replace(/^<div[^>]*>|</div>$/g,""),1)}   // napísaný čas oddychu
- if(t.id=="rds"&&t.value){RD.start=t.value;render()}});
+ if(t.id=="rtIn"){DB.rest=rtParse(t.value);t.value=fmt(DB.rest);if(!RT.run)RT.left=DB.rest;setT("wrest",restBar().replace(/^<div[^>]*>|</div>$/g,""),1)}});   // napísaný čas oddychu
 // posun kariet prstom → zapamätáme aktuálny cvik a posunieme bodky
 root.addEventListener("scroll",e=>{const c=e.target;if(!c.classList?.contains("wcar")||!DB.wo||c.children.length<2)return;
  const k=Math.round(c.scrollLeft/(c.children[1].offsetLeft-c.children[0].offsetLeft));if(k==DB.wo.i)return;DB.wo.i=k;
@@ -346,16 +328,16 @@ setInterval(()=>{if(!DB.wo)return;setT("wclock",fmt((Date.now()-DB.wo.t0)/1000))
 
 /* ============================================================
    ZMENA PLÁNU DŇA – panel zdola z tlačidla „Zmeniť dnešný plán“ na Tréningoch.
-   Ponúkne moje splity (DB.ex) a deň voľna; výber sa zapíše do DB.plan[dátum]
+   Ponúkne moje tréningy (DB.ex), kardio a deň voľna; výber sa zapíše do DB.plan[dátum]
    (prednosť pred rutinou aj týždenným plánom, pozri wOf v mobile.js).
    ============================================================ */
 // tréning dňa bez ručnej zmeny (rutina alebo týždenný plán)
 const dpDef=d=>{const k=isoOf(d),o=DB.plan[k];delete DB.plan[k];const w=wOf(d);if(o)DB.plan[k]=o;return w};
 SHEETS.dplan=k=>{const d=new Date(k+"T12:00:00"),cur=wOf(d),p0=dpDef(d),isT=k==isoOf(TD);
- const opt=(n,sub)=>`<button class="dpo ${n==cur?"on":""}" data-a="dpset" data-i="${esc(k+"|"+n)}"><b>${n=="Voľno"?"🌙 Voľno":esc(n)}</b><span>${n==p0?"podľa plánu":sub}</span></button>`;
+ const opt=(n,sub)=>`<button class="dpo ${n==cur?"on":""}" data-a="dpset" data-i="${esc(k+"|"+n)}"><b>${n=="Voľno"?"🌙 Voľno":n=="Kardio"?"🏃 Kardio":esc(n)}</b><span>${n==p0?"podľa plánu":sub}</span></button>`;
  return hdl(isT?"Čo dnes cvičíš?":FN[WD[d.getDay()]]+" "+d.getDate()+"."+(d.getMonth()+1)+".")+`<div class="shc"><div class="dpg">
-  ${Object.keys(DB.ex).map(n=>opt(n,[...new Set(exs(n).map(MU))].slice(0,3).join(", "))).join("")}${opt("Voľno","oddych")}</div>
-  <button class="lnk2" style="display:block;margin:14px auto" data-a="dpspl">Upraviť splity</button></div>`};
+  ${Object.keys(DB.ex).map(n=>opt(n,[...new Set(exs(n).map(MU))].slice(0,3).join(", "))).join("")}${opt("Kardio","beh, bicykel…")}${opt("Voľno","oddych")}</div>
+  <button class="lnk2" style="display:block;margin:14px auto" data-a="dpspl">Upraviť tréningy a split</button></div>`};
 Object.assign(ACT,{
  dpset:s=>{const[k,n]=s.split("|"),d=new Date(k+"T12:00:00");if(n==dpDef(d))delete DB.plan[k];else DB.plan[k]=n;SH=null;render();toast(n=="Voľno"?"Deň voľna":"Plán: "+n)},
  dpspl:()=>{SH=null;ACT.splOpen()}});
