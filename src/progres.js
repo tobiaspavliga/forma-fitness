@@ -1,7 +1,7 @@
 /* ===== PROGRES – grafy a ich zväčšené okná =====
-   Poradie: Denné návyky (navyky.js) → Telo a hmotnosť → Sila → Frekvencia → odznaky.
+   Poradie: Denné návyky (navyky.js) → Telo a hmotnosť → Telesný tuk → Sila → Frekvencia → odznaky.
    Každý graf má vpravo hore oko a dá sa otvoriť aj ťuknutím na samotný graf (obal .gk s data-a="go").
-   Okná: navDet (navyky.js), teloDet (váha, telesný tuk, výpočet tuku), silaDet „Zvýšenie sily“ (graf cviku + AI rozcvička pred rekordom), frekDet.
+   Okná: navDet (navyky.js), teloDet (váha, telesný tuk, výpočet tuku), tukDet (graf tuku + návod na meranie doma: US Navy a kaliper), silaDet „Zvýšenie sily“ (graf cviku + AI rozcvička pred rekordom), frekDet.
    Načíta sa po navyky.js. */
 const OKO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // hlavička karty s grafom: názov, doplnok vpravo a oko
@@ -95,6 +95,47 @@ VIEWS.silaDet=()=>{if(!silaCviky().includes(sx)&&silaCviky().length)sx=silaCviky
   ${R.vysvetlenie?`<p class="sm" style="margin:10px 4px">${esc(R.vysvetlenie)}</p>`:""}${R.tipy?.length?`<ul class="aiul sm">${R.tipy.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
   <p class="mu sm snote">Zdroje: ${(R.zdroje||[]).map(esc).join(" · ")}</p>`:""}`}};
 
+/* ---------- Telesný tuk: graf v štýle Sily + okno tukDet s návodom, ako si tuk odmerať doma ---------- */
+// všeobecný čiarový graf s výplňou (ako silaGraf): ss = [[dátum, hodnota]], fmt = popis hodnoty, c = farba, id = id prechodu
+function plGraf(ss,{c="var(--ac)",fmt=f1,id="plg"}={}){const W=360,H=150,L=34,n=ss.length,v=ss.map(s=>+s[1]),mn=Math.min(...v),mx=Math.max(...v),d=mx-mn||1,
+  px=i=>n<2?(L+W-14)/2:L+i*(W-14-L)/(n-1),py=y=>H-14-(mx==mn?.5:(y-mn)/d)*(H-44),P=v.map((y,i)=>[px(i),py(y)]),k=n>8?Math.ceil(n/6):1;
+ return `<svg viewBox="0 0 ${W} ${H+20}" width="100%" role="img" aria-label="Graf"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+ ${[mn,(mn+mx)/2,mx].filter((y,i)=>mx>mn||i==0).map(y=>`<line x1="${L}" x2="${W-8}" y1="${py(y)}" y2="${py(y)}" stroke="var(--mu)" stroke-opacity=".18" stroke-dasharray="3 4"/><text x="${L-6}" y="${py(y)+3.5}" text-anchor="end" font-size="10" fill="var(--mu)">${f1(y)}</text>`).join("")}
+ ${n>1?`<path d="M${P.map(p=>p.join(",")).join(" L")} L${P.at(-1)[0]},${H-6} L${P[0][0]},${H-6}Z" fill="url(#${id})"/><polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>p.join(",")).join(" ")}"/>`:""}
+ ${P.map((p,i)=>{const z=i==n-1;return `<circle cx="${p[0]}" cy="${p[1]}" r="${z?5:3}" fill="${c}"${z?` stroke="var(--card)" stroke-width="2"`:""}><title>${ss[i][0]}: ${fmt(v[i])}</title></circle>`
+  +((n-1-i)%k==0?`<text x="${p[0]}" y="${H+12}" text-anchor="middle" font-size="10" fill="${z?c:"var(--mu)"}" font-weight="${z?700:400}">${ss[i][0]}</text>`:"")}).join("")}
+ <text x="${Math.min(P.at(-1)[0],W-20)}" y="${P.at(-1)[1]-11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--tx)">${fmt(v.at(-1))}</text></svg>`}
+// zápisy s tukom; v ukážke (DB.demo) bez zápisu vymyslený pokles tuku, aby bolo graf vidieť
+const TUKC="#bf5af2",tukZ=()=>{const T=DB.wt.filter(x=>x[3]);return T.length||!DB.demo?T:DB.wt.map((x,i)=>[x[0],x[1],x[2],+(17.4-i*.3).toFixed(1)])};
+// tri čísla: aktuálny tuk, tuk v kg, zmena od prvého merania (pokles = zelená)
+const tukCisla=T=>{const L=T.at(-1),F=T[0],kg=L[1]*L[3]/100,dz=T.length>1?L[3]-F[3]:null,dk=T.length>1?kg-F[1]*F[3]/100:null;
+ return `<div class="sil3"><div><span class="mu sm">Teraz</span><b>${f1(L[3])} %</b></div><div><span class="mu sm">Tuk v kg</span><b>${wt(kg)}</b></div><div><span class="mu sm">Zmena</span><b style="color:${dz<0?"var(--ok,#30d158)":"inherit"}">${dz==null?"—":(dz>0?"+":"")+f1(dz)+" %"}</b>${dk!=null?`<span class="mu sm">${kgU(dk)}</span>`:""}</div></div>`};
+const tukGraf=T=>T.length?plGraf(T.map(x=>[x[0],x[3]]),{c:TUKC,fmt:v=>f1(v)+" %",id:"tgf"}):`<div class="mu sm" style="padding:24px 0;text-align:center">Zatiaľ nemáš zapísaný telesný tuk.<br>Ťukni sem – ukážem ti, ako si ho odmeriaš doma.</div>`;
+const tukKarta=()=>{const T=tukZ();return `<div class="card">${grH("Telesný tuk",T.length>1?"od "+T[0][0]:"","tukDet")}${T.length?tukCisla(T):""}<div class="gk" data-a="go" data-v="tukDet" data-i="">${tukGraf(T)}</div></div>`};
+// kaliper: Jackson & Pollock 3 kožné riasy (muži 1978: hrudník, brucho, stehno · ženy 1980: triceps, nad bedrovou kosťou, stehno) → hustota → tuk (Siri 1961)
+function tukJP3(s){const{a,z}=ja2(),S=s.reduce((x,y)=>x+y,0);if(s.some(x=>!(x>0)))return null;
+ const bd=z?1.0994921-.0009929*S+.0000023*S*S-.0001392*a:1.10938-.0008267*S+.0000016*S*S-.0002574*a,v=495/bd-450;return v>2&&v<60?Math.round(v*10)/10:null}
+VIEWS.tukDet=()=>{const T=tukZ(),m=ST.bfm||{},k=ST.bfk||{},z=ja2().z,nv=tukNavy(m),jp=tukJP3([k.a,k.b,k.c]),
+ cm=(id,l,v,u="cm")=>`<label class="bfi"><span class="mu sm">${l}</span><input id="${id}" type="number" inputmode="decimal" step=".5" value="${v||""}" placeholder="${u}"></label>`,
+ R=(n,v)=>n!=null?`<div class="row" style="margin-top:10px"><span>Telesný tuk <b style="font-size:20px">${f1(n)} %</b></span><button class="btn" data-a="bfUse" data-i="${n}">Zapísať</button></div>`:v,
+ KM=z?[["Triceps","zvislá riasa vzadu na ramene, v polovici medzi plecom a lakťom"],["Nad bedrovou kosťou","šikmá riasa tesne nad prednou hranou bedrovej kosti"],["Stehno","zvislá riasa vpredu, v polovici medzi slabinou a kolenom"]]
+  :[["Hrudník","šikmá riasa v polovici medzi podpazuším a bradavkou"],["Brucho","zvislá riasa 2 cm vpravo od pupka"],["Stehno","zvislá riasa vpredu, v polovici medzi slabinou a kolenom"]];
+ return{t:"Telesný tuk",h:`<div class="card">${T.length?tukCisla(T):""}${tukGraf(T)}${T.length>1?`<div class="mu sm">Od ${T[0][0]} · ${T.length} meraní</div>`:""}</div>
+ <div class="lab">Zapísať dnes</div><div class="card"><div class="row" style="gap:6px"><input id="nbf" type="number" step=".1" placeholder="Telesný tuk (%)"><button class="btn" data-a="bfadd">Zapísať</button></div></div>
+ <div class="lab">Ako si odmerať tuk doma</div>
+ <div class="card tkm"><b>1. Krajčírsky meter – metóda US Navy (najjednoduchšia)</b><div class="mu sm">Stačí krajčírsky meter za pár eur. Takto meria tuk americká armáda.</div>
+ <ol class="sm"><li>Meraj ráno nalačno, po záchode, pred tréningom.</li><li>Stoj vzpriamene, brucho nevťahuj, normálne vydýchni.</li><li><b>Pás:</b> ${z?"v najužšom mieste (zvyčajne nad pupkom)":"vodorovne vo výške pupka"}.</li><li><b>Krk:</b> tesne pod ohryzkom, meter mierne šikmo dole dopredu.</li>${z?"<li><b>Boky:</b> v najširšom mieste zadku.</li>":""}<li>Meter nech prilieha, ale nezarezáva sa. Každý obvod zmeraj 2× a zapíš priemer.</li></ol>
+ <div class="bfg">${cm("bpas","Pás",m.pas)}${cm("bkrk","Krk",m.krk)}${z?cm("bbok","Boky",m.boky):""}</div>
+ <button class="btn g big" style="margin-top:10px" data-a="bfCalc">Vypočítať</button>${R(nv,m.pas?'<p class="bad sm">Skontroluj obvody – pás musí byť väčší ako krk.</p>':"")}
+ <p class="mu sm" style="margin:6px 0 0">Výška ${ja2().h} cm sa berie z profilu. Presnosť asi ±3–4 % oproti DEXA (Hodgdon & Beckett 1984).</p></div>
+ <div class="card tkm"><b>2. Kaliper – kožné riasy (presnejšie)</b><div class="mu sm">Kaliper (lacný plastový stačí) meria hrúbku tuku pod kožou. Metóda Jacksona a Pollocka – 3 miesta na pravej strane tela:</div>
+ <ol class="sm">${KM.map(x=>`<li><b>${x[0]}:</b> ${x[1]}.</li>`).join("")}<li>Riasu chyť palcom a ukazovákom asi 1 cm nad miestom merania a odtiahni od svalu.</li><li>Kaliper prilož na miesto, počkaj 1–2 sekundy a odčítaj mm. Každé miesto 2× a zapíš priemer.</li></ol>
+ <div class="bfg">${cm("bka",KM[0][0],k.a,"mm")}${cm("bkb",KM[1][0],k.b,"mm")}${cm("bkc",KM[2][0],k.c,"mm")}</div>
+ <button class="btn g big" style="margin-top:10px" data-a="bfKal">Vypočítať</button>${R(jp,"")}
+ <p class="mu sm" style="margin:6px 0 0">Vek ${ja2().a} r. z profilu. S trochou cviku presnosť asi ±3 %, keď meria stále ten istý človek.</p></div>
+ <div class="card"><b>Na čo si dať pozor</b><div class="sm" style="margin-top:6px;line-height:1.5">Meraj vždy rovnako – rovnakou metódou, v rovnakom čase, raz za 2–4 týždne. Dôležitý je <b>trend</b>, nie jedno číslo. Domáce váhy s meraním tuku (bioimpedancia) sa mýlia aj o 5 % a ovplyvní ich, koľko si pil – ber ich len orientačne.</div></div>
+ <p class="mu sm snote">Zdroje: Hodgdon & Beckett 1984 (Naval Health Research Center) · Jackson & Pollock 1978, Br J Nutr · Jackson, Pollock & Ward 1980, Med Sci Sports Exerc · Siri 1961.</p>`}};
+
 /* ---------- Frekvencia ---------- */
 // tréningy za posledných n týždňov (ukážka má pevných 8)
 function freqN(n){if(DB.demo)return DB.freq.slice(-n);const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)%7));mon.setHours(0,0,0,0);
@@ -108,7 +149,7 @@ VIEWS.frekDet=()=>{const F=freqN(16),n=F.length,sum=F.reduce((a,b)=>a+b,0),mx=Ma
 
 /* ---------- obrazovka Progres ---------- */
 VIEWS.prog=()=>{if(!DB.sess[sx]&&Object.keys(DB.sess).length)sx=Object.keys(DB.sess)[0]; // vybraný cvik ešte nemá záznam → prvý, ktorý má
- return{t:tx("prog"),h:navKarta()+teloKarta()+silaKarta()+frekKarta()+odzHTML()}};
+ return{t:tx("prog"),h:navKarta()+teloKarta()+tukKarta()+silaKarta()+frekKarta()+odzHTML()}};
 
 Object.assign(ACT,{
  // telesný tuk v % do dnešného riadku DB.wt (keď dnes váha nie je, pridá riadok s poslednou váhou)
@@ -116,6 +157,7 @@ Object.assign(ACT,{
  bfUse:s=>{const v=Math.round(+s*10)/10;if(!(v>=3&&v<=60))return toast("Zadaj telesný tuk v % (3–60)");
   const d=TD.getDate()+"."+(TD.getMonth()+1)+".",l=DB.wt.at(-1);if(l[0]==d)l[3]=v;else DB.wt.push([d,l[1],l[2],v]);save();render();toast("Telesný tuk zapísaný: "+f1(v)+" %")},
  bfCalc:()=>{ST.bfm={pas:num("bpas"),krk:num("bkrk"),boky:$("#bbok")?num("bbok"):0};save();render()},
+ bfKal:()=>{ST.bfk={a:num("bka"),b:num("bkb"),c:num("bkc")};save();render();if(tukJP3([ST.bfk.a,ST.bfk.b,ST.bfk.c])==null)toast("Zadaj všetky 3 riasy v mm")},
  prOp:s=>{PR.op=+s;PR.kg=prNavrh(sx,PR.op)||PR.kg;PR.res=null;PR.st="";render()},
  prKg:s=>{PR.kg=Math.max(0,zaok25((PR.kg||20)+s*2.5));PR.res=null;PR.st="";render()},
  prGo:()=>prGo()});

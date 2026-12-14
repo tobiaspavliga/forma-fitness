@@ -255,3 +255,34 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.id=="etg"&&SCAN?.et){SCAN.et.g=Math.max(0,parseFloat(t.value.replace(",","."))||0);setT("ettot",etTot(),1)}
  if(t.id=="rn"&&SCAN?.rec)SCAN.rec.n=t.value;if(t.id=="etn"&&SCAN?.et)SCAN.et.n=t.value;
  if(t.dataset.sn&&SCAN){const p=POTR.find(p=>p.n==t.value);if(p){sSet(SCAN.items[+t.dataset.sn],p);render()}}});
+
+/* ---------- kalendár Stravy: krúžok dňa podľa kalórií – rovnaké farby ako kruh Kalórie (pc3: zelená 75–110 % cieľa, oranžová trochu mimo, červená ďaleko) ----------
+   DB.kcalD[iso] = [zjedené kcal, cieľ kcal vrátane aktivity] – zapíše sa pri každom zobrazení Stravy (dni pred prvým zápisom sú bez farby) */
+const kcalZapis=()=>{const e=Math.round(sum("k")),k=isoOf(TD);DB.kcalD??={};if(e||DB.kcalD[k])DB.kcalD[k]=[e,DB.goal.kcal+burn()]};
+let stM=0;
+// v ukážke (DB.demo) vymyslené dni za posledné 4 mesiace, aby bolo vidieť farby
+const kcalDen=d=>{const x=DB.kcalD?.[isoOf(d)];if(x)return x;const a=day0(d),b=day0(TD);
+ if(!DB.demo||a>=b||a<b-120*864e5)return null;const g=DB.goal.kcal,r=((d.getDate()*37+d.getMonth()*11)%100)/100;
+ return[Math.round(g*(r<.6?.9+r*.3:r<.85?.6+r*.5:1.22+r*.2)),g]};
+const stPrvy=()=>{const k=[...Object.keys(DB.kcalD||{}),DB.demo?isoOf(new Date(TD-120*864e5)):""].filter(Boolean).sort()[0],d=k?new Date(k+"T12:00:00"):TD;
+ return Math.min(0,(d.getFullYear()-TD.getFullYear())*12+d.getMonth()-TD.getMonth())};
+const kcalPc=k=>k&&k[0]&&k[1]?Math.round(k[0]/k[1]*100):0;
+function stKalHTML(full){const m0=stPrvy();stM=Math.max(m0,Math.min(0,stM));const z=new Date(TD.getFullYear(),TD.getMonth()+stM,1,12),y=z.getFullYear(),mo=z.getMonth(),
+ n=new Date(y,mo+1,0).getDate(),off=(z.getDay()+6)%7;
+ let c=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>`<span class="h">${d}</span>`).join("")+"<span></span>".repeat(off);
+ for(let d=1;d<=n;d++){const x=new Date(y,mo,d,12),now=x.toDateString()==TD.toDateString(),k=kcalDen(x),p=kcalPc(k),
+  cls=(now?"kn":"")+(!p&&day0(x)>day0(TD)?" kx":""),st=p?` style="background:${pc3(p)};color:#fff"`:"";
+  c+=full?`<button class="${cls}"${st} data-a="stDen" data-i="${isoOf(x)}" aria-label="${d}. ${mo+1}.${p?` – ${k[0]} z ${k[1]} kcal`:""}">${d}</button>`:`<span class="${cls}"${st}>${d}</span>`}
+ return `<div class="calh"><button class="ar" data-a="stM" data-i="-1" ${stM<=m0?"disabled":""} aria-label="Predošlý mesiac">‹</button><b>${MES[mo]} ${y}</b><button class="ar" data-a="stM" data-i="1" ${stM>=0?"disabled":""} aria-label="Nasledujúci mesiac">›</button></div><div class="cal${full?" big":""}">${c}</div>`}
+const stLeg=()=>`<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px;flex-wrap:wrap"><span><i class="dot" style="background:#22c55e"></i>V cieli</span><span><i class="dot" style="background:#f59e0b"></i>Trochu mimo</span><span><i class="dot" style="background:#ef4444"></i>Ďaleko od cieľa</span></div>`;
+const stKalKarta=()=>`<div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="stKal" data-i="">${stKalHTML()}${stLeg()}</div>`;
+// celá obrazovka: mesiac + koľko dní bolo v cieli, mimo a ďaleko, priemer kalórií
+VIEWS.stKal=()=>{kcalZapis();const h=stKalHTML(1),z=new Date(TD.getFullYear(),TD.getMonth()+stM,1,12),o={z:0,o:0,c:0,s:0,n:0};
+ for(const d=new Date(z);d.getMonth()==z.getMonth()&&day0(d)<=day0(TD);d.setDate(d.getDate()+1)){const k=kcalDen(d),p=kcalPc(k);if(!p)continue;
+  const c=pc3(p);o[c=="#22c55e"?"z":c=="#f59e0b"?"o":"c"]++;o.s+=k[0];o.n++}
+ return{t:"Kalendár stravy",h:`<div class="card">${h}${stLeg()}</div>
+ <div class="lab">${MES[z.getMonth()]} ${z.getFullYear()}</div><div class="card"><div class="ftot cals"><div><b style="color:#22c55e">${o.z}</b><span>v cieli</span></div><div><b style="color:#f59e0b">${o.o}</b><span>trochu mimo</span></div><div><b style="color:#ef4444">${o.c}</b><span>ďaleko</span></div></div>
+ <div class="row sm" style="margin-top:10px"><span class="mu">Priemer za deň</span><b>${o.n?Math.round(o.s/o.n)+" kcal":"–"}</b></div></div>
+ <p class="mu sm snote">Farba dňa podľa toho, koľko percent z cieľa kalórií (aj s aktivitou) si zjedol: zelená 75–110 %, oranžová 40–75 % alebo 110–120 %, červená menej ako 40 % alebo viac ako 120 %. Rovnako ako kruh Kalórie. Ťukni na deň a uvidíš presné čísla.</p>`}};
+Object.assign(ACT,{stM:s=>{stM+=+s;render()},
+ stDen:s=>{const k=kcalDen(new Date(s+"T12:00:00"));toast(k&&k[0]?`${new Date(s+"T12:00:00").toLocaleDateString("sk-SK")}: ${k[0]} z ${k[1]} kcal (${kcalPc(k)} %)`:"V tento deň nie je zapísané jedlo")}});
