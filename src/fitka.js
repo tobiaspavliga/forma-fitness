@@ -219,15 +219,17 @@ function ohParse(s) {
   }
   return { H };
 }
+// zdroj zoznamu: OpenStreetMap (scripts/fitka-osm.js) alebo Overture Maps (FITKA_OSM_ZDROJ)
+const OSM_Z = typeof FITKA_OSM_ZDROJ != "undefined" ? FITKA_OSM_ZDROJ : { n: "OpenStreetMap", lic: "© prispievatelia OpenStreetMap, ODbL" };
 if (typeof FITKA_OSM != "undefined") {
   const nz = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const MJ = { SNV: "Spišská Nová Ves", Poprad: "Poprad" }, uz = new Set(FITKA.map(f => nz(f.n.replace(/\(.*\)/, "")) + "|" + nz(MJ[f.m] || f.m)));
   for (const [id, n, K, mesto, a, lat, lon, oh, tel, web, mail] of FITKA_OSM) {
     const k = nz(n) + "|" + nz(mesto); if (uz.has(k)) continue; uz.add(k);   // overené alebo rovnaké fitko 2× v OSM
-    const { H, raw } = ohParse(oh), osm = "https://www.openstreetmap.org/" + { n: "node", w: "way", r: "relation" }[id[0]] + "/" + id.slice(1);
+    const { H, raw } = ohParse(oh), osm = OSM_Z.url || "https://www.openstreetmap.org/" + { n: "node", w: "way", r: "relation" }[id[0]] + "/" + id.slice(1);
     FITKA.push({ id: "o" + id, osm: 1, m: mesto, kr: K, n, typ: "Fitko · " + (K == "SK" ? "Slovensko" : "Česko"), a: a || mesto || "adresa neuvedená",
       ll: lat + "," + lon, tel, web, mail, hod: H, hp: raw ? "Otváracie hodiny v OpenStreetMap: " + raw : "", c: [],
-      cp: "Cenník neuvedený – v OpenStreetMap nie je." + (web ? " Aktuálne ceny nájdeš na webe fitka." : ""), v: ["neuvedené"], z: [osm] });
+      cp: `Cenník neuvedený – v ${OSM_Z.n} nie je.` + (web ? " Aktuálne ceny nájdeš na webe fitka." : ""), v: ["neuvedené"], z: [osm] });
   }
 }
 const FIT_NEOVERENE = { SNV: "Do zoznamu nie sú zaradené plavárne, tanečné, jogové a bojové kluby bez posilňovne.",
@@ -252,7 +254,7 @@ VIEWS.fitka = () => {
   return { t: "Dostupné fitká", h: `<input id="fitq" class="srch" placeholder="🔍 Názov fitka alebo mesto" value="${esc(FITQ)}">
     <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button></div>
     <div id="fitl">${fitZoznam()}</div>
-    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" && FITKA_OSM.length ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: © prispievatelia OpenStreetMap (ODbL), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v OpenStreetMap – čo chýba, je „neuvedené“.</p>` : ""}
+    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" && FITKA_OSM.length ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: ${OSM_Z.n} (${OSM_Z.lic}), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v ${OSM_Z.n} – čo chýba, je „neuvedené“. Údaje nie sú overené, fitko mohlo skončiť alebo sa presťahovať.</p>` : ""}
     <p class="mu sm snote">Pozn.: ${esc(Object.values(FIT_NEOVERENE).join(" "))}</p>
     <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k NEXUS. Keď sa majiteľ zaregistruje v portáli NEXUS, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
 };
@@ -271,7 +273,7 @@ VIEWS.fitko = id => {
     <div class="lab">Otváracie hodiny</div><div class="grp">${hod}</div>${f.hp ? `<p class="mu sm snote">${esc(f.hp)}</p>` : ""}
     <div class="lab">Vybavenie a služby</div><div class="grp">${f.v.map(x => `<div class="rw"><span style="flex:1;min-width:0">${esc(x)}</span></div>`).join("")}</div>
     <div class="lab">Kontakt</div><div class="grp">${f.tel ? `<a class="rw" style="text-decoration:none;color:inherit" href="tel:${f.tel}"><span>Telefón</span><span class="mu">${f.tel.replace(/^\+421(\d{3})(\d{3})(\d{3})$/, "0$1 $2 $3")}</span></a>` : ""}${f.mail ? `<a class="rw" style="text-decoration:none;color:inherit" href="mailto:${f.mail}"><span>E-mail</span><span class="mu">${esc(f.mail)}</span></a>` : ""}${f.web ? `<button class="rw" data-a="ext" data-i="${esc(f.web)}"><span>Web</span><span class="mu sm">${esc(f.web.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span></button>` : ""}<button class="rw" data-a="ext" data-i="${esc(mapa)}"><span>Mapa</span><span class="mu">›</span></button></div>
-    ${f.osm ? `<p class="mu sm snote">Zdroj: <button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(f.z[0])}">OpenStreetMap</button> (© prispievatelia OpenStreetMap, ODbL) · stiahnuté ${FITKA_OSM_DATUM}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>` : `<p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>`}` }
+    ${f.osm ? `<p class="mu sm snote">Zdroj: <button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(f.z[0])}">${OSM_Z.n}</button> (${OSM_Z.lic}) · stiahnuté ${FITKA_OSM_DATUM}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>` : `<p class="mu sm snote">Zdroj: ${[...f.z, MS_ZDROJ].map(u => `<button class="lnk2" style="text-decoration:underline" data-a="ext" data-i="${esc(u)}">${esc(u.includes("google.com/maps") ? "Google Mapy" : u == MS_ZDROJ ? "mapa MultiSport" : u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</button>`).join(", ")} · overené ${FIT_OVERENE}. Toto fitko zatiaľ nie je pripojené k NEXUS.</p>`}` }
 };
 ACT.fitMS = () => { ST.fms = !ST.fms; render() };
 root.addEventListener("input", e => { if (e.target.id == "fitq") { FITQ = e.target.value; setT("fitl", fitZoznam(), 1) } });

@@ -75,7 +75,12 @@ Object.assign(VIEWS,{
   sec("Telo",`${gi("Vek","me.age",DB.me.age,"r.")}${gi("Výška","me.h",DB.me.h,"cm")}<div class="rw"><span>Aktuálna váha · BMI</span><span class="mu">${wt(W)} · ${bmi}</span></div>`,"Váhu zapisuješ v záložke Progres.")+
   sec("Denné makrá",`${gi("Kalórie","goal.kcal",DB.goal.kcal,"kcal")}${gi("Bielkoviny","goal.p",DB.goal.p,"g")}${gi("Sacharidy","goal.c",DB.goal.c,"g")}${gi("Tuky","goal.f",DB.goal.f,"g")}${gi("Vláknina","g2.fi",DB.g2.fi,"g")}${gi("Cukor","g2.su",DB.g2.su,"g")}${gi("Soľ","g2.sa",DB.g2.sa,"g")}`)+
   sec("Pitný režim",`${gi("Denný cieľ","water.goal",DB.waterGoal,"ml")}${gi("Veľkosť pohára (＋)","water.glass",DB.glass,"ml")}`)+
-  sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")}}});
+  sec("Kofeín",gi("Denný limit","g2.caf",DB.g2.caf,"mg"),"Odporúčanie EFSA: dospelí do 400 mg denne, mladiství do ~3 mg na kg hmotnosti.")+
+  // čo sa ukáže v Strave v karte makier: prepínač pri každej živine, pri mineráloch a vitamínoch aj cieľ
+  sec("Čo ukazovať v Strave",ZIV.map(z=>{const on=DB.g2.zob.includes(z[0]),vl=typeof z[3]!="function";
+   return `<div class="rw srw"><span style="flex:1;min-width:0">${z[1]}</span>${vl&&on?`<input data-k="g2.${z[0]}" type="number" step="any" value="${zivCiel(z)}" style="width:72px;text-align:right" aria-label="${z[1]} – cieľ"><span class="mu sm" style="width:26px">${z[2]}</span>`:""}<button class="sw ${on?"on":""}" role="switch" aria-checked="${on}" data-a="zobT" data-i="${z[0]}" aria-label="${z[1]}"></button></div>`}).join(""),
+   "Vybrané živiny uvidíš v Strave pod kalóriami. Ciele minerálov a vitamínov = referenčné hodnoty príjmu EÚ (nariadenie 1169/2011), limity: nasýtené tuky 20 g (EÚ), sodík 2 000 mg (WHO), cholesterol 300 mg. Minerály a vitamíny sú z databázy USDA – započítajú sa len jedlá, pri ktorých ich poznáme.")}}});
+ACT.zobT=k=>{const Z=DB.g2.zob,i=Z.indexOf(k);if(i<0)Z.push(k);else Z.splice(i,1);Z.sort((a,b)=>ZIV.findIndex(z=>z[0]==a)-ZIV.findIndex(z=>z[0]==b));save();render()};
 
 // profilovka: ťuk na fotku = nová z galérie/fotoaparátu (ACT.pfoto)
 const pfotoKarta=()=>`<div class="card" id="pfk" style="text-align:center"><button class="avbtn" data-a="pfoto" aria-label="Zmeniť profilovú fotku">${av(usr("me"),96)}<span class="avcam">${CAM}</span></button>

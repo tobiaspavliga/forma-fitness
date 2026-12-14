@@ -60,6 +60,34 @@ function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(
  <div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,p)}%;background:${col}"></b></div><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="kofAdd" aria-label="Pridať kávu, energeťák alebo predtréningovku">＋</button></div>
  <div class="mu sm" style="margin-top:8px">${zdroje.length?zdroje.join(" · "):"Zatiaľ nič – zapíš kávu, energeťák alebo predtréningovku."}${p>100?' <b style="color:var(--bad)">Prekročil si denný limit.</b>':""}</div></div>`} // denný limit sa nastavuje v Nastavenia → Ciele a parametre
 
+/* kofeín bez údaja: odhad podľa názvu (mg na 100 g/ml) – energetické nápoje 32 (bežne v EÚ), kola 10, kávové nápoje 40;
+   presná hodnota z databázy má vždy prednosť. Platí aj pre staršie záznamy (počíta sa pri súčte). */
+const CAF_ODH=[[/monster|red ?bull|rockstar|relentless|burn\b|hell energy|semtex|big shock|tiger energy|\br20\b|kong strike|effect energy|28 black|reign|celsius|prime energy|energ(y|etick)|energy drink/i,32],[/coca[- ]?cola|\bcola\b|pepsi|kofola|dr\.? pepper/i,10],[/ľadová káva|ice coffee|iced coffee|cold brew|latte macchiato|cappuccino|\bkáva\b|coffee drink/i,40]];
+const cafOdhad=n=>{n=n||"";if(/bez kofeínu|decaf|caffeine[- ]free|koffeinfrei/i.test(n))return 0;for(const[r,v]of CAF_ODH)if(r.test(n))return v;return 0};
+const cafX=x=>x.caf>0?x.caf:x.g?cafOdhad(x.n)*x.g/100:0;
+
+/* ---------- živiny v karte makier (Strava) – čo sa ukáže, vyberieš v Nastavenia → Ciele a parametre ----------
+   [kľúč, názov, jednotka, cieľ, typ]: c = cieľ (3 farby pc3), min = aspoň (vitamíny, minerály), max = limit (kofeín, soľ…).
+   Minerály a vitamíny: src/mikro.js (USDA), ciele = referenčné hodnoty príjmu EÚ (nariadenie 1169/2011, príloha XIII). */
+const ZIV=[["p","Bielkoviny","g",()=>DB.goal.p,"c"],["s","Sacharidy","g",()=>DB.goal.c,"c"],["f","Tuky","g",()=>DB.goal.f,"c"],["fi","Vláknina","g",()=>DB.g2.fi,"c"],
+ ["su","Cukor","g",()=>DB.g2.su,"c"],["sa","Soľ","g",()=>DB.g2.sa,"c"],["caf","Kofeín","mg",()=>DB.g2.caf||400,"max"],
+ ["nas","Nasýtené tuky","g",20,"max"],["chol","Cholesterol","mg",300,"max"],["sod","Sodík","mg",2000,"max"],
+ ["vap","Vápnik","mg",800,"min"],["fe","Železo","mg",14,"min"],["mg","Horčík","mg",375,"min"],["kal","Draslík","mg",2000,"min"],["zn","Zinok","mg",10,"min"],["fos","Fosfor","mg",700,"min"],
+ ["va","Vitamín A","µg",800,"min"],["vc","Vitamín C","mg",80,"min"],["vd","Vitamín D","µg",5,"min"],["ve","Vitamín E","mg",12,"min"],["vk","Vitamín K","µg",75,"min"],
+ ["b1","Vitamín B1 (tiamín)","mg",1.1,"min"],["b2","Vitamín B2 (riboflavín)","mg",1.4,"min"],["b3","Vitamín B3 (niacín)","mg",16,"min"],["b6","Vitamín B6","mg",1.4,"min"],["b12","Vitamín B12","µg",2.5,"min"],["fol","Folát","µg",200,"min"]];
+DB.g2.zob??=["p","s","f","fi","su","sa","caf"];                                  // predvolene makrá + kofeín pod soľou
+const zivCiel=z=>typeof z[3]=="function"?z[3]():DB.g2[z[0]]??z[3];
+const zivMi=x=>x.g&&typeof MIKRO!="undefined"?MIKRO[x.n]:null;                    // minerály a vitamíny jedla (na 100 g) alebo nič
+function zivSuma(k){if(k=="sod")return sum("sa")*400;                           // sodík = soľ / 2,5 (v mg)
+ const i=typeof MIKRO_K!="undefined"?MIKRO_K.indexOf(k):-1;if(i<0)return sum(k);
+ return Object.values(DB.fm).flat().map(fe).reduce((a,x)=>{const m=zivMi(x);return a+(m?m[i]*x.g/100:0)},0)}
+const zivFarba=(q,t)=>t=="c"?pc3(q):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
+function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length)return "";
+ const J=Object.values(DB.fm).flat().map(fe),mi=Z.some(z=>!["p","s","f","fi","su","sa","caf","sod"].includes(z[0]));
+ return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4]);
+  return `<div style="margin-bottom:12px"><div class="row sm"><span>${z[1]}</span><span class="mu">${z[2]=="g"?f1(v):v<10?f1(v):Math.round(v)} / ${g} ${z[2]} · <b style="color:${c}">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}
+  ${mi&&J.length?`<p class="mu sm" style="margin:0">Minerály a vitamíny poznáme pri ${J.filter(zivMi).length} z ${J.length} dnešných jedál (USDA).</p>`:""}</div>`}
+
 /* ---------- zoznam jedál (hľadanie + kategórie) ---------- */
 function foodList(q=""){q=nrm(q.trim());
  const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...KOMP.map(p=>({...komF(p.kod),id:"k"+p.kod})),...POTR.map((p,i)=>({...p,id:"p"+i}))]
