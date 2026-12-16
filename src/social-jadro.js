@@ -103,7 +103,8 @@ function akcia(d, b) {
   else if (b.op == "fol") {                                   // sledovať / prestať sledovať
     const id = s(b.id, 64);
     if (id == me || !je(d, id) && !M.fol.includes(id) || blok(d, id, me)) throw chyba("Neznámy používateľ", 404);
-    M.fol = M.fol.includes(id) ? M.fol.filter(x => x != id) : [...M.fol, id]; M.folT = Date.now();
+    const chce = typeof b.on == "boolean" ? b.on : !M.fol.includes(id);    // on = čo chcem; opakovaná požiadavka tak sledovanie nezruší
+    M.fol = [...M.fol.filter(x => x != id), ...(chce ? [id] : [])]; M.folT = Date.now();
     if (M.fol.includes(id)) M.blok = (M.blok || []).filter(x => x != id);
   } else if (b.op == "blok") {                                // zablokovať / odblokovať (zruší sledovanie oboma smermi)
     const id = s(b.id, 64); if (!je(d, id) || id == me || d.users[id].fitko) throw chyba("Neznámy používateľ", 404);

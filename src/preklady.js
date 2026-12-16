@@ -1931,4 +1931,6 @@ const PREKLAD={
 "Rastová zóna":["Growth zone","Růstová zóna"],
 "Maximálny rast":["Maximum growth","Maximální růst"],
 "Týždenné série podľa svalov":["Weekly sets by muscle","Týdenní série podle svalů"],
-"Keď je sval v cviku hlavný, ráta sa mu celá séria. Keď len pomáha, ráta sa polovica alebo štvrtina.":["When a muscle is the main one in an exercise, it gets a full set. When it only helps, it gets a half or a quarter.","Když je sval v cviku hlavní, počítá se mu celá série. Když jen pomáhá, počítá se polovina nebo čtvrtina."]};
+"Keď je sval v cviku hlavný, ráta sa mu celá séria. Keď len pomáha, ráta sa polovica alebo štvrtina.":["When a muscle is the main one in an exercise, it gets a full set. When it only helps, it gets a half or a quarter.","Když je sval v cviku hlavní, počítá se mu celá série. Když jen pomáhá, počítá se polovina nebo čtvrtina."],
+"Profil sa ešte neobnovil":["The profile hasn't refreshed yet","Profil se ještě neobnovil"],
+"Čerstvé údaje a príspevky uvidíš, keď kamarát otvorí NEXUS.":["You'll see fresh data and posts once your friend opens NEXUS.","Čerstvé údaje a příspěvky uvidíš, až kamarád otevře NEXUS."]};

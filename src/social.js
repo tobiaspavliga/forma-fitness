@@ -31,8 +31,10 @@ function kamSpoj(x,id){const k=kamOf(id),pred=JSON.stringify(k);let chyba=k.t>(x
  for(const i of new Set([...Object.keys(k.dm),...Object.keys(x.dm)])){if(k.blok.includes(i)){delete x.dm[i];continue} // zablokovaný: chat sa neukáže
   const S0=x.dm[i]||[];if((k.dm[i]||[]).some(m=>m.m&&!S0.some(y=>y.m&&y.ts==m.ts&&y.t==m.t)))chyba=true;k.dm[i]=x.dm[i]=spojDm(S0,k.dm[i])}
  const chcem=new Set([...k.fol,...Object.keys(k.dm)]);   // vizitky ľudí, aby ostali v zozname, aj keď ich server práve nepozná
- for(const u of x.users)if(chcem.has(u.id))k.u[u.id]={id:u.id,n:u.n,u:u.u,fme:u.fme,img:u.img?.length<600?u.img:""};
- for(const i in k.u)if(!chcem.has(i))delete k.u[i];else if(!x.users.some(u=>u.id==i))x.users.push({...k.u[i],nfo:0,nfl:0,np:0,fol:[],fl:[],note:"",st:null,priv:true,otv:false});
+ for(const u of x.users)if(chcem.has(u.id))k.u[u.id]={id:u.id,n:u.n,u:u.u,fme:u.fme,img:u.img?.length<600?u.img:"",nfo:u.nfo,nfl:u.nfl,st:u.st,priv:u.priv,...(u.otv?{otv:true,split:u.split,tr:u.tr,sx:u.sx}:{})}; // posledný známy stav profilu
+ for(const i in k.u)if(!chcem.has(i))delete k.u[i];else if(!x.users.some(u=>u.id==i)){const v=k.u[i]; // server ho po reštarte nepozná (nz) → ukáže sa, čo o ňom vieme naposledy
+  x.users.push({st:null,priv:true,...v,img:v.img||OM.get(i)?.img||"",nz:true,otv:!!v.otv&&k.fol.includes(i)&&!!v.fme,np:0,fol:[],fl:[],note:""});
+  if(v.fme&&!x.me.fl?.includes(i)){x.me.fl=[...(x.me.fl||[]),i];x.me.nfl=(x.me.nfl||0)+1}}
  if(JSON.stringify(k)!=pred)save();return chyba}
 // čo sa posiela serveru na obnovu: sledovaní, zablokovaní a len moje vlastné správy
 const kamZaloha=id=>{const k=kamOf(id);return{t:k.t,fol:k.fol,blok:k.blok,dm:Object.fromEntries(Object.entries(k.dm).map(([i,L])=>[i,L.filter(m=>m.m).map(({t,ts,p,s,o})=>({t,ts,p,s,o}))]).filter(([,L])=>L.length))}};
@@ -79,7 +81,7 @@ async function soc(op,data={}){if(window.ONB)return false;
  try{await Promise.race([omNacitaj,new Promise(r=>setTimeout(r,1500))]);
   const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json",...await socHl()},body:JSON.stringify({op,me:id,kl:AU.user?undefined:ST.skl||=kluc32(),mam:[...OM].filter(([k])=>!k.startsWith("o:")).map(([k,v])=>k+"~"+v.t),...(topIs("user")?{kto:S[tab].at(-1).p}:{}),...(op=="profil"?{kam:kamZaloha(id)}:{}),...data})}),j=await r.json();
   if(id!=myId())return false; // medzitým sa prihlásil niekto iný
-  if(!r.ok){if(r.status==404&&j.error=="Profil neexistuje"&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
+  if(!r.ok){if(op=="stav")socB=0;if(r.status==404&&j.error=="Profil neexistuje"&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}
   if(op=="stav")socB=0;const x=loc(j,id);omDopln(x);if(kamSpoj(x,id)&&Date.now()-obnT>2e4){obnT=Date.now();setTimeout(()=>soc("obnov",{kam:kamZaloha(id)}))}
   Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,cit:x.cit||{},vk:x.vk,err:false});const sig=JSON.stringify([x.me,x.users.map(bezFotky),x.feed.map(bezFotky),x.dm,x.cit,DB.me.fol]),ine=sig!=socSig;socSig=sig;sprNove(x.dm);if(DB.me.user!=x.me.u){DB.me.user=x.me.u;save()}DB.me.fol=x.me.fol; // prezývku mohol server zmeniť (obsadená) → hneď uložiť v telefóne
@@ -229,7 +231,7 @@ Object.assign(ACT,{
  reply:s=>{const i=$("#cm");i.value="@"+s+" ";i.focus()},
  emo:s=>{const i=$("#cm");i.value+=s;i.focus()},
  pdel:async s=>{if(!confirm("Zmazať príspevok?"))return;if(await soc("pdel",{id:s})){topIs("post",s)?popN(1):render();toast("Príspevok zmazaný")}},
- fol:async s=>{const was=iFol(s);if(await soc("fol",{id:s})&&!was)toast("Sleduješ @"+usr(s).u+(usr(s).otv?" – vidíš jeho split a tréningy":""))},
+ fol:async s=>{const was=iFol(s);if(await soc("fol",{id:s,on:!was})&&!was)toast("Sleduješ @"+usr(s).u+(usr(s).otv?" – vidíš jeho split a tréningy":""))},
  // kopírovanie splitu kamaráta k sebe (Tréningy → Split); rovnaký názov s inými cvikmi dostane jeho prezývku
  kopSpl:s=>{const i=s.indexOf("|"),u=usr(s.slice(0,i)),m=kopSplit(u,s.slice(i+1));if(m){save();toast(`Tréning „${m}“ je v tvojich tréningoch`)}},
  kopTyz:s=>{const u=usr(s);if(!u?.split)return;if(!confirm(`Nastaviť si týždeň ako @${u.u}? Jeho tréningy sa skopírujú a jeho týždeň bude tvoj aktívny split.`))return;
