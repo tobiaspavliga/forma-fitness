@@ -1925,4 +1925,10 @@ const PREKLAD={
 "Po zapísaní série sa spustí odpočet oddychu.":["After you log a set, the rest countdown starts.","Po zapsání série se spustí odpočet pauzy."],
 "Oddych":["Rest","Pauza"],
 "Dĺžka (s)":["Length (s)","Délka (s)"],
-"Dĺžka oddychu v sekundách":["Rest length in seconds","Délka pauzy v sekundách"]};
+"Dĺžka oddychu v sekundách":["Rest length in seconds","Délka pauzy v sekundách"],
+"Týždenné série":["Weekly sets","Týdenní série"],
+"Malý rast":["Low growth","Malý růst"],
+"Rastová zóna":["Growth zone","Růstová zóna"],
+"Maximálny rast":["Maximum growth","Maximální růst"],
+"Týždenné série podľa svalov":["Weekly sets by muscle","Týdenní série podle svalů"],
+"Keď je sval v cviku hlavný, ráta sa mu celá séria. Keď len pomáha, ráta sa polovica alebo štvrtina.":["When a muscle is the main one in an exercise, it gets a full set. When it only helps, it gets a half or a quarter.","Když je sval v cviku hlavní, počítá se mu celá série. Když jen pomáhá, počítá se polovina nebo čtvrtina."]};

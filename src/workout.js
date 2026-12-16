@@ -166,11 +166,25 @@ const wPol=(e,i,j,s,q="")=>{const p=q?ph2(s):s.ph||[],st=e.uni?strana(q?1:0):"",
  return `<label class="wi">${st}<input inputmode="decimal" data-wk="${i}:${j}:kg${q}" value="${vU(s["kg"+q]??"")}" placeholder="${vU(p[0])||0}" aria-label="Váha${naz}"><span>${jU()}</span></label><span class="mu">×</span>
   <label class="wi"><input inputmode="numeric" data-wk="${i}:${j}:r${q}" value="${s["r"+q]??""}" placeholder="${p[1]||0}" aria-label="Opakovania${naz}"><span>opak.</span></label>`};
 const wHead=(e,i)=>`<div class="wh"><button class="wnm" data-a="cvOpen" data-i="${esc(e.n)}" aria-label="Popis cviku"><b>${esc(e.n)}</b><span class="cvi">ⓘ</span></button><button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>`;
+/* týždenné série svalov, ktoré cvik naozaj precvičí: hlavný sval a pomocné s aspoň polovicou série (bench → hrudník, triceps, ramená).
+   Série = uložené od pondelka (weekSets) + odfajknuté teraz; zahrievacie a drop sa nerátajú. Pomocný sval dostane za sériu ½ (SYN v mobile.js),
+   preto vyjdú aj polovice: číslo ukazuje len celé série, rozrobená je napoly vyplnený dielik. Ťuk → z ktorých cvikov série sú. */
+const cvSv=x=>{const z=zasah(x),h=MU(x);return Object.keys(z).filter(m=>z[m]>=.5).sort((a,b)=>(b==h)-(a==h)||z[b]-z[a])};
+const tuSer=x=>x.k?0:x.sets.filter(s=>s.done&&!s.w&&!s.d).length;
+const serZona=q=>q<6?"":q<GOAL?"zr":"pk";
+function wTyz(e,i){const G=DB.wo.ex.reduce((g,x)=>x.k?g:addSets(g,x.n,tuSer(x)),weekSets()),T=Math.round(GOAL*1.5);
+ return `<button class="wweek" data-a="sheet" data-v="wser" data-i="${i}" aria-label="Týždenné série podľa svalov"><span class="mu up">Týždenné série</span>
+  ${cvSv(e.n).map(m=>{const n=G[m]||0;return `<span class="wsv"><span>${m}</span><span class="wseg">${[...Array(T)].map((_,q)=>`<i class="${serZona(q)} ${q+1<=n+.01?"on":q<n-.01?"on pol":""}"></i>`).join("")}</span><b>${Math.floor(n+.01)}<span class="mu">/${GOAL}</span></b></span>`}).join("")}
+  <span class="wleg sm mu"><span><i class="dot" style="background:#8a8f98"></i>Malý rast</span><span><i class="dot" style="background:var(--ac)"></i>Rastová zóna</span><span><i class="dot" style="background:var(--today)"></i>Maximálny rast</span></span></button>`}
+// odkiaľ sú série: cviky od pondelka vrátane tohto tréningu
+SHEETS.wser=i=>{const e=DB.wo?.ex[i];if(!e)return "";const P={},p=(x,n)=>{if(n>0)P[x]=(P[x]||0)+n};
+ const D=weekDetail();for(const m in D)if(m)for(const x in D[m].ex)if(MU(x)==m)p(x,D[m].ex[x]);DB.wo.ex.forEach(x=>p(x.n,tuSer(x))); // hlavný sval = celé série, teda ich počet
+ return hdl("Týždenné série")+`<div class="shc">${cvSv(e.n).map(m=>{const L=Object.entries(P).map(([x,n])=>[x,n,zasah(x)[m]||0]).filter(r=>r[2]).sort((a,b)=>b[1]*b[2]-a[1]*a[2]),s=L.reduce((a,r)=>a+r[1]*r[2],0);
+  return `<div class="lab">${m} · ${cz(s)}/${GOAL}</div><div class="grp">${L.map(([x,n,d])=>`<div class="rw"><span>${esc(x)}</span><span class="mu sm" style="white-space:nowrap">${d==1?n:`${n} × ${d==.5?"½":d==.25?"¼":cz(d)}`}</span></div>`).join("")||'<div class="rw mu">Tento týždeň zatiaľ nič</div>'}</div>`}).join("")}
+  <p class="mu sm snote" style="margin-top:12px">Keď je sval v cviku hlavný, ráta sa mu celá séria. Keď len pomáha, ráta sa polovica alebo štvrtina.</p></div>`};
 function wCard(e,i){
  if(!e.k&&isK(e.n)&&!e.sets.some(s=>s.done))DB.wo.ex[i]=e=newEx(e.n,exCfg(DB.wo.n,e.n)); // rozbehnutý tréning zo staršej verzie
- if(e.k)return kCard(e,i);const W=DB.wo,g=MU(e.n);let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w&&!s.d);
- // týždenné série partie = uložené (weekSets) + odfajknuté v tomto tréningu; zahrievacie a drop sa nerátajú
- const n=W.ex.reduce((G,x)=>addSets(G,x.n,x.sets.filter(s=>s.done&&!s.w&&!s.d).length),weekSets())[g]||0,T=Math.round(GOAL*1.5);
+ if(e.k)return kCard(e,i);const W=DB.wo;let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w&&!s.d);
  return `<div class="wcard">${wHead(e,i)}
  ${e.uni?`<div class="wuni">Unilaterálne · každá strana zvlášť</div>`:""}${e.tip?`<div class="wuni">↑ ${esc(e.tip)}</div>`:""}
  <div class="wsets"><div class="wplus"><button class="wwarm" data-a="wwarm" data-i="${i}">＋ Zahrievacia séria</button><button class="wwarm wdrop" data-a="wdrop" data-i="${i}">＋ Drop séria</button></div>
@@ -178,9 +192,7 @@ function wCard(e,i){
   ${wPol(e,i,j,s)}
   ${DB.rirOn?s.w||s.d?"<span></span>":rirI(i,j,s):""}${e.uni?wPol(e,i,j,s,"2")+(DB.rirOn?s.w||s.d?"<span></span>":rirI(i,j,s,"2"):""):""}<button class="wc" data-a="wchk" data-i="${i}:${j}" aria-label="Séria hotová">✓</button></div>`).join("")}
  <div class="wpm"><button data-a="wdel" data-i="${i}" aria-label="Odobrať sériu">−</button><button data-a="wadd" data-i="${i}" aria-label="Pridať sériu">＋</button></div></div>
- <div class="wweek"><div class="row"><span class="mu up">Týždenné série · ${g}</span><b>${n}<span class="mu">/${GOAL}</span></b></div>
-  <div class="wseg">${[...Array(T)].map((_,q)=>`<i class="${q<6?"":q<GOAL?"gr":"pk"} ${q<n?"on":""}"></i>`).join("")}</div>
-  <div class="row sm mu" style="justify-content:flex-start;gap:12px"><span><i class="dot" style="background:var(--ac)"></i>Rastová zóna</span><span><i class="dot" style="background:var(--today)"></i>Maximálny rast</span></div></div></div>`}
+ ${wTyz(e,i)}</div>`}
 /* kardio v tréningu: čas + nastavenia podľa športu (rýchlosť, sklon, watty, poschodia…) a intenzita → kalórie hneď počas zadávania */
 const kcPopis=e=>{const p=kPln(e),K=kardio(e.n);return `${kPres(p)?"Podľa zadaných údajov":`MET ${String(f1(K[1+(e.int??1)])).replace(".",",")}`} · podľa tvojej váhy, výšky a veku${ST.watch?" · s hodinkami z tepu":""}`};
 function kCard(e,i){const K=kardio(e.n),F=kPol(e.n),pole=(p,naz,j,ph)=>`<div><div class="mu sm kgl">${naz}</div><label class="wi"><input inputmode="decimal" data-wk="${i}:c:${p}" value="${kCis(e[p])}" placeholder="${kCis(ph)||0}" aria-label="${naz}"><span>${j}</span></label></div>`;
