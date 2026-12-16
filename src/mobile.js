@@ -269,10 +269,13 @@ let lastV="";
 /* keď zmazanie starej obrazovky vyvolá blur → change → render (napr. písané pole a ťuk na tlačidlo),
    vnorené prekreslenie počká, inak by prehliadač hlásil chybu pri innerHTML */
 let RNDR=0;
+// obsah obrazovky aj s lištou; V.si = v lište len malá šípka a nadpis v strede (chat)
+const SIPKA='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg>';
+const strana0=(V,top,deep)=>`<div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
+  ?`<div class="hd ${V.si?"hdc":""}"><button class="bk" data-a="back" ${V.si?`aria-label="Späť">${SIPKA}`:`>‹ ${esc(top.bt||"Späť")}`}</button>${V.tt||`<b class="tt">${esc(V.t)}</b>`}<span class="rt">${V.r||""}</span></div>`
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div>`;
 function render(anim){if(RNDR)return void setTimeout(()=>render(anim));const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
- RNDR=1;try{$("#root").innerHTML=`<div class="phone${V.bar?" sbr":""}"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
-  ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button>${V.tt||`<b class="tt">${esc(V.t)}</b>`}<span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div>${V.bar||""}<nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;}finally{RNDR=0}
+ RNDR=1;try{$("#root").innerHTML=`<div class="phone${V.bar?" sbr":""}"><div class="pg ${anim||""}">${strana0(V,top,deep)}</div>${V.bar||""}<nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;}finally{RNDR=0}
  $(".scr").scrollTop=V.end?1e6:sc;
  navSync(ni);
  V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}

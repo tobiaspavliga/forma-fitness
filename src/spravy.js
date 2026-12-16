@@ -75,8 +75,8 @@ const CHI={foto:svg('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A
 const chPrazdne=id=>!(CHD[id]||"").trim();
 VIEWS.chat=id=>{const u=usr(id),L=SO.dm[id]||[],cudzi=u&&L.length&&!iFol(id)&&!L.some(m=>m.m);if(!u)return{t:"Správy",h:'<div class="card mu">Profil sa nenašiel.</div>'};
  const bl=blokL().includes(id);
- return{t:"@"+u.u,end:true,after:()=>{chSig=$("#chat").innerHTML;chDole();precitaj(id)},
-  tt:`<button class="tt ttc" data-a="go" data-v="user" data-i="${id}">${av(u,32)}<span><b>${esc(u.u)}</b><small>${u.gym?"vo fitku":esc(u.n||"")}</small></span></button>`,
+ return{t:"@"+u.u,si:true,end:true,after:()=>{chSig=$("#chat").innerHTML;chDole();precitaj(id)},
+  tt:`<button class="tt ttc" data-a="go" data-v="user" data-i="${id}">${av(u,40)}<span><b>${esc(u.u)}</b><small>${u.gym?"vo fitku":esc(u.n||"")}</small></span></button>`,
   h:`<div id="chat" class="chat">${chHTML(id)}</div>${cudzi?`<div class="card sm" style="margin-top:14px"><b>@${esc(u.u)}</b> ti píše prvýkrát. Keď odpíšeš, začnete si písať. <button class="lnk" style="color:var(--bad)" data-a="blok" data-i="${id}">Zablokovať</button></div>`:""}`,
   bar:bl?`<div class="chb"><p class="mu sm" style="margin:8px auto">Tohto človeka máš zablokovaného.</p></div>`
    :`<div class="chb ${chPrazdne(id)?"":"pis"}" id="chb"><div class="chin"><label class="chk" aria-label="Odfotiť">${CHI.foto}<input type="file" accept="image/*" capture="environment" data-chf="${id}" hidden></label>
@@ -161,3 +161,30 @@ let tukT=0,tukK="";
 root.addEventListener("click",e=>{const b=e.target.closest(".msg[data-msg]");if(!b)return;const k=b.dataset.msg,n=Date.now();
  if(k==tukK&&n-tukT<320){tukK="";ACT.srdce(k);return}tukK=k;tukT=n;
  if(e.target.dataset.fot)setTimeout(()=>{if(tukK==k&&tukT==n)$(".phone").appendChild(el(`<button class="fotv" data-a="fotZavri" aria-label="Zavrieť fotku"><img src="${e.target.src}" alt="Fotka"></button>`))},330)});
+
+/* ---------- späť z chatu a potiahnutie doprava ----------
+   Z chatu sa ide vždy na zoznam správ (aj keď sa otvoril z profilu). */
+function chSpat(){const st=S[tab];if(st.at(-1).v=="chat"&&st.at(-2)?.v!="inbox")st.splice(1,st.length-2,{v:"inbox",p:"",bt:tab=="home"?tx("home"):"Späť"})}
+ACT.back=(b0=>()=>{chSpat();b0()})(ACT.back);
+/* Potiahnutie prstom doprava = späť: v chate odkiaľkoľvek, na ostatných podstránkach od ľavého okraja (inde sa ťahajú karty a posuvníky).
+   Obrazovka ide za prstom a pod ňou už vidno predošlú; po pustení za tretinou šírky alebo pri rýchlom pohybe sa vráti späť. */
+let SW=null;
+const swEl=()=>[$(".phone>.pg"),$("#chb")||$(".phone>.chb")].filter(Boolean);
+root.addEventListener("touchstart",e=>{SW=null;if(e.touches.length!=1||mode!="app"||window.ONB||SH||KAM||S[tab].length<2)return;
+ const p=$(".phone"),r=p?.getBoundingClientRect(),t=e.touches[0],z=r&&r.width/p.offsetWidth||1,x=r?(t.clientX-r.left)/z:0;
+ if(!p||!$(".phone>.pg .hd")||!e.target.closest(".phone>.pg,.phone>.chb")||e.target.closest("input[type=range],.sdh"))return;
+ if(x>(topIs("chat")?1e4:28))return;SW={x:t.clientX,y:t.clientY,z,w:p.offsetWidth,d:0,t:e.timeStamp,v:0}},{passive:true});
+root.addEventListener("touchmove",e=>{const s=SW;if(!s)return;const t=e.touches[0],dx=(t.clientX-s.x)/s.z,dy=(t.clientY-s.y)/s.z;
+ if(!s.on){if(Math.abs(dy)>10&&Math.abs(dy)>dx||dx<-10||e.touches.length>1){SW=null;return}if(dx<10||dx<Math.abs(dy)*1.3)return;
+  if(topIs("chat"))chSpat();const pr=S[tab].at(-2);let h="";try{h=strana0(VIEWS[pr.v](pr.p),pr,S[tab].length>2)}catch(err){}
+  s.on=1;s.pg=swEl();s.pod=el(`<div class="pg swp" aria-hidden="true">${h}</div>`);s.pg[0].after(s.pod);$(".phone").classList.add("swi")}
+ if(!s.pg[0].isConnected){SW=null;return}
+ e.preventDefault();const d=Math.max(0,dx-10);s.v=(d-s.d)/Math.max(1,e.timeStamp-s.t);s.t=e.timeStamp;s.d=d;swKresli(s,0)},{passive:false});
+function swKresli(s,ms){const k=s.d/s.w;for(const x of s.pg){x.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:"none";x.style.transform=`translateX(${s.d}px)`}
+ s.pod.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.2,1)`:"none";s.pod.style.transform=`translateX(${(k-1)*28}%)`}
+function swKoniec(e){const s=SW;SW=null;if(!s?.on||!s.pg[0].isConnected)return;
+ const spat=e.type=="touchend"&&(s.d>s.w*.33||s.v>.5&&s.d>30),ms=matchMedia("(prefers-reduced-motion:reduce)").matches?0:240;s.d=spat?s.w:0;swKresli(s,ms);
+ setTimeout(()=>{if(!s.pg[0].isConnected)return;
+  if(spat){ACT.back();$(".phone>.pg")?.classList.remove("pop")}
+  else{s.pod.remove();$(".phone")?.classList.remove("swi");for(const x of s.pg)x.style.transition=x.style.transform=""}},ms)}
+root.addEventListener("touchend",swKoniec);root.addEventListener("touchcancel",swKoniec);
