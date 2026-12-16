@@ -80,7 +80,7 @@ function impCvik(x){if(LIB.some(l=>l[0]==x)||DB.lib.some(l=>l[0]==x))return[{x,s
 const impPartia=(x,K)=>{const c=(IM_K[x]||"")+" "+x;return /abs|core|bruch|břich|crunch|plank/i.test(c)?"Core":/leg|quad|ham|glute|calf|calves|noh|squat|lunge/i.test(c)?"Nohy":/tricep/i.test(c)?"Triceps":/bicep|curl/i.test(c)?"Biceps":/shoulder|delt|ramen/i.test(c)?"Ramená":/back|lat|row|pull|chrb|zád/i.test(c)?"Chrbát":/chest|pec|hrud|bench/i.test(c)?"Dolný hrudník":/forearm|wrist|grip/i.test(c)?"Predlaktia":K[0]&&K[0].s>.35?MU(K[0].x):"Core"};
 
 /* ---------- zápis ---------- */
-const impLab=iso=>{const[y,m,d]=iso.split("-").map(Number);return d+"."+m+"."+(y==TD.getFullYear()?"":" "+String(y).slice(2))}; // starší rok aj s rokom
+const impLab=datTxt; // starší rok aj s rokom (den.js)
 const impCiel=x=>IM.map[x]?IM.map[x]:x;
 function impNove(){const K=new Set(DB.impK||[]),vz=new Set(Object.keys(DB.done).filter(k=>!(DB.impD||{})[k]));return IM.L.filter(w=>!K.has(w.id)&&!vz.has(w.d))}
 const IMP_P=["sess","rek","done","trMin","ton0","prev","wks","ex","exc","lib","impK","impD","od"];
@@ -97,7 +97,7 @@ function impZapis(){const N=impNove();if(!N.length)return 0;IMZ=JSON.stringify(O
    pos[c]=pr.map(s=>[s[0],s[1],null]);
    if(w.d>=old){(DB.wks[w.d]??={})[c]=(DB.wks[w.d][c]||0)+pr.length}}}
  // graf a rekordy: prenesené tréningy idú pred tie, ktoré už máš u nás
- for(const c in Sx)DB.sess[c]=[...Sx[c].map(s=>[s[0],s[1]]),...(DB.sess[c]||[])];
+ for(const c in Sx)DB.sess[c]=[...Sx[c],...(DB.sess[c]||[])];
  for(const c in pos)DB.prev[c]??=pos[c];                        // sivé hodnoty v ďalšom tréningu = posledný tréning
  if(IM.sab)for(const s of IM.S)if(!DB.ex[s.n]){DB.ex[s.n]=s.x.map(impCiel).filter((x,i,A)=>A.indexOf(x)==i);DB.exc[s.n]=Object.fromEntries(s.x.map(x=>[impCiel(x),{s:Math.max(1,Math.min(10,s.p[x]))}]))}
  return N.length}

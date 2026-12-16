@@ -127,13 +127,10 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
  // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť
  DB.mus=DB.mus.flatMap(m=>m[0]=="Hrudník"?[["Horný hrudník",m[1]],["Dolný hrudník",m[1]]]:[m]);
  DB.lib.forEach(l=>{if(l[1]=="Hrudník")l[1]=/šikm|incline/i.test(l[0])?"Horný hrudník":"Dolný hrudník"});
- if(d.day!=ISO){ // nový deň → denné počítadlá od nuly, história zostáva
-  DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
-  DB.water=0;DB.act=[];DB.log={};DB.me.gym=false;DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
- // jedlá skopírované/presunuté na ďalšie dni (DB.fmPlan[dátum][jedlo]) – v ten deň sa pridajú do DB.fm, staršie dni sa zmažú
- for(const k in DB.fmPlan||{})if(k<=isoOf(TD)){if(k==isoOf(TD))for(const m in DB.fmPlan[k])(DB.fm[m]??=[]).push(...DB.fmPlan[k][m]);delete DB.fmPlan[k]}
+ if(d.day!=ISO)denNuluj(); // nový deň (den.js)
+ denPlanJedla();
  document.documentElement.dataset.theme=ST.theme=="Svetlý"?"light":"dark"}
-load();
+load();DB.tren??=[];rokyVsetko();
 // po každom prekreslení obrazovky uložíme stav (render je globálna funkcia z mobile.js)
 const render0=render;render=a=>{render0(a);save()};
 ACT.reset=()=>{if(confirm("Vymazať všetky uložené zmeny a obnoviť ukážkové dáta?")){saveStop=true;localStorage.removeItem(KEY);location.reload()}};

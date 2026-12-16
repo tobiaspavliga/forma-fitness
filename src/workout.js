@@ -283,8 +283,9 @@ Object.assign(ACT,{
  free:()=>{if(!DB.wo)DB.wo={n:"Tréning",t0:Date.now(),i:0,ex:[]};S[tab].push({v:"wo",bt:curT});render("push")}, // aj v deň voľna – cviky si pridáš počas tréningu
  wstart:w=>{if(!DB.wo)DB.wo={n:w,t0:Date.now(),i:0,ex:exs(w).map(x=>newEx(x,exCfg(w,x)))};S[tab].push({v:"wo",bt:curT});render("push")},
  wgo:k=>{const c=$(".wcar");c?.scrollTo({left:c.children[k].offsetLeft-c.children[0].offsetLeft,behavior:"smooth"})},
- wchk:s=>{const[i,j]=pair(s),x=DB.wo.ex[i].sets[j];
-  if(!x.done){x.kg=x.kg||String(x.ph[0]||0);x.r=x.r||String(x.ph[1]||"");if(!(+x.r>0))return toast("Zadaj počet opakovaní");
+ wchk:s=>{const[i,j]=pair(s),x=DB.wo.ex[i].sets[j];DB.wo.tl=Date.now();   // tl = posledná aktivita (zabudnutý tréning, wend)
+  if(!x.done){x.kg=x.kg||String(x.ph[0]||0);x.r=x.r||String(x.ph[1]||"");for(const f of["kg","r","kg2","r2"])if(x[f])x[f]=String(medza(f,x[f]));if(!(+x.r>0))return toast("Zadaj počet opakovaní");
+   if(!x.w&&!vahaOk(DB.wo.ex[i].n,Math.max(+x.kg||0,+x.kg2||0),+x.r))return;
    if(DB.wo.ex[i].uni){const p=ph2(x),zh=x.ph2||[];x.kg2=x.kg2||String(zh[0]??x.kg??p[0]??0);x.r2=x.r2||String(zh[1]||x.r);if(!x.w&&!x.d&&DB.rirOn)x.rir2??=x.rir??0} // pravá strana prázdna = ako minule, inak ako ľavá
    if(!x.w&&!x.d&&DB.rirOn&&x.rir==null)x.rir=0;   // prázdne „v zálohe“ = 0 (do zlyhania)
    x.done=true;if(!x.w&&!x.d&&DB.rest>0){RT.left=DB.rest;RT.run=true;   // drop séria ide hneď bez oddychu
@@ -302,7 +303,7 @@ Object.assign(ACT,{
  /* kardio */
  kint:s=>{const[i,k]=pair(s);DB.wo.ex[i].int=k;DB.wo.i=i;render()},
  kchk:i=>{const e=DB.wo.ex[i];if(!e.done){const o=kPln(e);if(!(+o.min>0))return toast("Zadaj čas v minútach");for(const p of["min",...kPol(e.n)])e[p]=String(o[p]??"")} // sivé hodnoty sa zapíšu
-  e.done=!e.done;DB.wo.i=+i;render()},
+  e.done=!e.done;DB.wo.tl=Date.now();DB.wo.i=+i;render()},
  wdel:i=>{const e=DB.wo.ex[i];if(e.sets.length)e.sets.pop();DB.wo.i=i;render()},
  wswap:i=>{SH=null;PK={to:"swap",i};PKg=MU(DB.wo.ex[i].n);PKe="";PKq="";S[tab].push({v:"lib",bt:curT});render("push")},
  wuni:i=>{const e=DB.wo.ex[i],c=DB.exc[DB.wo.n]?.[e.n];e.uni=!e.uni;DB.uni[e.n]=e.uni;if(c)delete c.uni;SH=null;render()}, // zapamätá sa aj nabudúce
@@ -314,7 +315,10 @@ Object.assign(ACT,{
     alebo sa vrátiť späť do tréningu. Čas sa zastaví v momente ťuknutia na Ukončiť (W.t1). */
  wend:()=>{const W=DB.wo,cnt=W.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done&&!s.w).length+(e.k&&e.done?1:0),0);
   if(!cnt){if(confirm("Nie je odfajknutá žiadna séria. Ukončiť bez uloženia?")){DB.wo=null;RT.run=false;goTrain()}return}
-  W.t1=Date.now();RT.run=false;S[tab].push({v:"wsum",bt:"Tréning"});render("push")}
+  // zabudnutý tréning: od poslednej série prešlo vyše 45 min → čas sa ráta len po ňu (inak by pribudli hodiny a stovky kcal)
+  W.t1=Date.now();const tl=W.tl||(W.t1-W.t0>4*36e5?W.t0+90*6e4:W.t1);
+  if(W.t1-tl>45*6e4){W.t1=Math.max(W.t0+6e4,tl);setTimeout(()=>toast(`Čas rátam po poslednú sériu: ${Math.round((W.t1-W.t0)/6e4)} min`),500)}
+  RT.run=false;S[tab].push({v:"wsum",bt:"Tréning"});render("push")}
 });
 
 /* ---------- vstupy bez prekreslenia (aby neskákal kurzor) ---------- */
@@ -324,6 +328,10 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
   else e.sets[j][f]=f.startsWith("rir")?(v===""?null:+v):f.startsWith("kg")?vK(v):v}
  if(t.id=="lq"){PKq=t.value;setT("llst",libHTML(PKq),1)}if(t.id=="sdn"){t.value=SD.n=t.value.replace(/\|/g,"");const b=$(".nze");if(b)b.textContent=denIk(SD.n)}}); // „|“ oddeľuje údaje v tlačidlách
 root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;
+ if(t.dataset.wk&&DB.wo&&t.value.trim()){const[i,j,f]=t.dataset.wk.split(":"),x=DB.wo.ex[i];   // záporné a nezmyselne veľké čísla opraviť
+  if(j=="c"){const m=f=="min"?600:AKT_MAX[f]||1e4,v=Math.max(0,Math.min(m,cis(t.value)));if(v!=cis(t.value)){x[f]=String(v);t.value=kCis(x[f]);toast("Najviac "+kCis(m))}}
+  else{const s=x.sets[j],o=s[f],v=medza(f,o??"");if(v!==""&&+o>v)toast(f.startsWith("kg")?"Najviac 1000 kg – skontroluj, či to nie je preklep":"Najviac "+v);
+   s[f]=f.startsWith("rir")?(v===""?null:v):v===""?"":String(v);t.value=f.startsWith("kg")?vU(s[f]):s[f]??""}}
  if(t.dataset.wk&&S[tab].at(-1).v=="wsum")render();   // oprava v súhrne → prepočíta objem, rekordy a kalórie
  if(t.id=="rtIn"){DB.rest=rtParse(t.value);t.value=fmt(DB.rest);if(!RT.run)RT.left=DB.rest;setT("wrest",restBar().replace(/^<div[^>]*>|<\/div>$/g,""),1)}});   // napísaný čas oddychu
 // posun kariet prstom → zapamätáme aktuálny cvik a posunieme bodky
@@ -350,7 +358,8 @@ root.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".sdh");if(!h
 setInterval(()=>{if(!DB.wo)return;setT("wclock",fmt((Date.now()-DB.wo.t0)/1000));
  if(ST.watch&&!DB.wo.t1){DB.wo.hs=(DB.wo.hs||0)+HR.v;DB.wo.hn=(DB.wo.hn||0)+1}   // tep z hodiniek počas tréningu → priemer pre kalórie
  if(!RT.run){RT.t=0;return}
- const uply=RT.t?Math.max(0,Math.round((Date.now()-RT.t)/1000)):1;RT.t=RT.t?RT.t+uply*1000:Date.now();RT.left-=uply;   // podľa hodín – telefón na pozadí časovače spomaľujeconst b=$("#wrest");b?.style.setProperty("--p",1-RT.left/(DB.rest||1));setT("rtT",fmt(Math.max(0,RT.left)));
+ const uply=RT.t?Math.max(0,Math.round((Date.now()-RT.t)/1000)):1;RT.t=RT.t?RT.t+uply*1000:Date.now();RT.left-=uply;   // podľa hodín – telefón na pozadí časovače spomaľuje
+ const b=$("#wrest");b?.style.setProperty("--p",1-RT.left/(DB.rest||1));setT("rtT",fmt(Math.max(0,RT.left)));
  if(RT.left<=0){const nes=RT.left<-20;RT.run=false;RT.left=0;RT.t=0;toast("Oddych skončil – ďalšia séria 💪",!nes);   // dávno skončený oddych (appka bola zatvorená) už nehlásiť nahlas
   if(b)setT("wrest",restBar().replace(/^<div[^>]*>|<\/div>$/g,""),1)}},1000);
 

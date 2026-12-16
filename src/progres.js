@@ -9,7 +9,7 @@ const grH=(t,sub,v)=>`<div class="row"><b>${t}</b><span class="grr">${sub?`<span
 const kgU=d=>(d>0?"+":"")+(ST.unit=="kg"?f1(d)+" kg":Math.round(d*2.2046)+" lb");
 
 /* ---------- Telo a hmotnosť ---------- */
-// DB.wt = [dátum "d.m.", váha, svaly, tuk %]; tuk sa v grafe ťahá z posledného zápisu (prvé dni = prvý známy)
+// DB.wt = [dátum "d.m.", váha, svaly, tuk %, ISO dátum]; tuk sa v grafe ťahá z posledného zápisu (prvé dni = prvý známy)
 const tukRad=()=>{const W=DB.wt;let p=W.find(x=>x[3])?.[3];return W.map(x=>p=x[3]||p)};
 function teloGraf(){const W=DB.wt,T=tukRad();
  return lines([[W.map(x=>x[1]),"#0799a5"],...(W.at(-1)[2]?[[W.map(x=>x[2]),"#ff9f0a"]]:[]),...(T.some(Boolean)?[[T,"#bf5af2"]]:[])],W.map(x=>x[0]))}
@@ -61,8 +61,9 @@ const silaCisla=ss=>{const z=ss.length>1?ss.at(-1)[1]-ss[0][1]:null;
 // zápis nového rekordu ručne (ako Dnešná váha): váha + opakovania → DB.log a DB.sess (graf sa hneď posunie)
 ACT.prZap=()=>{const k=$("#prKg"),o=$("#prOp"),v=parseFloat((k?.value||"").replace(",",".")),op=Math.max(1,Math.min(30,parseInt(o?.value)||1));
  if(!(v>0)){toast("Zadaj váhu");k?.focus();return}
- const kg=+(ST.unit=="kg"?v:v/2.2046).toFixed(2),stary=best(sx),d=TD.getDate()+"."+(TD.getMonth()+1)+".",H=(DB.sess[sx]??=[]);
- (DB.log[sx]??=[]).push([kg,op]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],kg);else H.push([d,kg]);
+ const kg=+(ST.unit=="kg"?v:v/2.2046).toFixed(2),stary=best(sx);
+ if(kg>MAXV.kg)return toast("Najviac 1000 kg – skontroluj, či to nie je preklep");if(!vahaOk(sx,kg,op))return k?.focus();
+ (DB.log[sx]??=[]).push([kg,op]);zapSila(sx,kg);
  save();render();toast(kg>stary?`Nový rekord: ${wt(kg)} × ${op} 🎉`:`Zapísané: ${wt(kg)} × ${op}`)};
 const prRiadok=()=>sx?`<div class="row" style="gap:6px;margin-top:8px"><input id="prKg" type="number" step=".5" inputmode="decimal" placeholder="Nový rekord (${ST.unit=="kg"?"kg":"lb"})"><input id="prOp" type="number" inputmode="numeric" placeholder="Opak." style="width:74px;flex:none"><button class="btn" data-a="prZap" data-i="">Zapísať</button></div>`:"";
 const silaKarta=()=>{const ss=DB.sess[sx]||[];return `<div class="card">${grH("Sila","","silaDet")}${silaVyber()}${ss.length?silaCisla(ss):""}<div class="gk" data-a="go" data-v="silaDet" data-i="">${silaGraf(ss)}</div>${prRiadok()}${ss.length?"":`<div class="mu sm">Zatiaľ žiadne výkony – odcvič prvý tréning a tu uvidíš, ako silnieš.</div>`}</div>`};
@@ -155,7 +156,7 @@ Object.assign(ACT,{
  // telesný tuk v % do dnešného riadku DB.wt (keď dnes váha nie je, pridá riadok s poslednou váhou)
  bfadd:()=>ACT.bfUse(num("nbf")),
  bfUse:s=>{const v=Math.round(+s*10)/10;if(!(v>=3&&v<=60))return toast("Zadaj telesný tuk v % (3–60)");
-  const d=TD.getDate()+"."+(TD.getMonth()+1)+".",l=DB.wt.at(-1);if(l[0]==d)l[3]=v;else DB.wt.push([d,l[1],l[2],v]);save();render();toast("Telesný tuk zapísaný: "+f1(v)+" %")},
+  dnesVaha()[3]=v;save();render();toast("Telesný tuk zapísaný: "+f1(v)+" %")},
  bfCalc:()=>{ST.bfm={pas:num("bpas"),krk:num("bkrk"),boky:$("#bbok")?num("bbok"):0};save();render()},
  bfKal:()=>{ST.bfk={a:num("bka"),b:num("bkb"),c:num("bkc")};save();render();if(tukJP3([ST.bfk.a,ST.bfk.b,ST.bfk.c])==null)toast("Zadaj všetky 3 riasy v mm")},
  prOp:s=>{PR.op=+s;PR.kg=prNavrh(sx,PR.op)||PR.kg;PR.res=null;PR.st="";render()},

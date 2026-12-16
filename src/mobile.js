@@ -3,7 +3,9 @@
    Každá záložka má vlastný zásobník obrazoviek S[tab]; go() = push, back() = pop.
    Obrazovka = VIEWS[názov](param) → {t:titulok, h:html, r:pravé tlačidlo}
    ============================================================ */
-const TD=new Date(),ISO=TD.toISOString().slice(0,10),WD=["Ne","Po","Ut","St","Št","Pi","So"],FN={Po:"Pondelok",Ut:"Utorok",St:"Streda",Št:"Štvrtok",Pi:"Piatok",So:"Sobota",Ne:"Nedeľa"};
+// dnešok: pri otvorenej appke ho po polnoci posunie denKontrola (den.js); ISO je miestny dátum, nie UTC
+let ISO=(d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))(new Date());
+const TD=new Date(),WD=["Ne","Po","Ut","St","Št","Pi","So"],FN={Po:"Pondelok",Ut:"Utorok",St:"Streda",Št:"Štvrtok",Pi:"Piatok",So:"Sobota",Ne:"Nedeľa"};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s)%60).padStart(2,"0");
 const ico=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -134,15 +136,15 @@ function weekSets(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay(
   else if(DB.done[k])exs(DB.done[k]).forEach(x=>addSets(g,x,SER))
   else if(DB.demo&&dstate(d)=="d")exs(wOf(d)).forEach(x=>addSets(g,x,SER))}  // ukážka: vymyslený odcvičený deň // starší tréning bez zápisu sérií: SER sérií na cvik
  return g}
-// zapíše odcvičené série cviku x do dnešného dňa (staré dni nad 2 týždne sa zmažú)
-function logSets(x,n){const t=isoOf(TD),old=isoOf(new Date(TD-14*864e5));for(const k in DB.wks)if(k<old)delete DB.wks[k];
+// zapíše odcvičené série cviku x do dňa t (predvolene dnes) (staré dni nad 2 týždne sa zmažú)
+function logSets(x,n,t=isoOf(TD)){const old=isoOf(new Date(TD-14*864e5));for(const k in DB.wks)if(k<old)delete DB.wks[k];
  const r=(DB.wks[t]??={});r[x]=(r[x]||0)+n}
 // karta dňa: koľko sérií dostane ktorá partia v tomto tréningu (6 sérií = najtmavšia)
 const dayMap=w=>{const g={};exs(w).forEach(x=>addSets(g,x,SER));return m=>g[m]?pcol(Math.min(100,Math.round(g[m]/6*100))):""};
 const wpct=(g,m)=>Math.min(100,Math.round((g[m]||0)/GOAL*100)); // % odcvičenia partie m
 const wk=g=>m=>pcol(wpct(g,m));
 /* --- grafy v čistom SVG --- */
-function lines(ser,labels){const W=360,H=150,n=labels.length;return `<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img">${ser.map(([v,c])=>{const mn=Math.min(...v),mx=Math.max(...v)||1,px=i=>14+i*(W-28)/Math.max(1,n-1),py=y=>H-10-(mx==mn?.5:(y-mn)/(mx-mn))*(H-30);return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${v.map((y,i)=>px(i)+","+py(y)).join(" ")}"/>${v.map((y,i)=>`<circle cx="${px(i)}" cy="${py(y)}" r="3.2" fill="${c}"><title>${labels[i]}: ${y}</title></circle>`).join("")}`}).join("")}${labels.map((l,i)=>`<text x="${14+i*(W-28)/Math.max(1,n-1)}" y="${H+14}" text-anchor="middle" font-size="10" fill="var(--mu)">${l}</text>`).join("")}</svg>`}
+function lines(ser,labels){const W=360,H=150,n=labels.length;return `<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img">${ser.map(([v,c])=>{const mn=Math.min(...v),mx=Math.max(...v)||1,px=i=>14+i*(W-28)/Math.max(1,n-1),py=y=>H-10-(mx==mn?.5:(y-mn)/(mx-mn))*(H-30);return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${v.map((y,i)=>px(i)+","+py(y)).join(" ")}"/>${v.map((y,i)=>`<circle cx="${px(i)}" cy="${py(y)}" r="3.2" fill="${c}"><title>${labels[i]}: ${y}</title></circle>`).join("")}`}).join("")}${labels.map((l,i)=>(n-1-i)%Math.ceil(n/8)?"":`<text x="${14+i*(W-28)/Math.max(1,n-1)}" y="${H+14}" text-anchor="${n>1&&i==n-1?"end":l.length>6&&i==0?"start":"middle"}" font-size="10" fill="var(--mu)">${l}</text>`).join("")}</svg>`}
 /* --- pomocné UI --- */
 const row=(a,v,i,l,sub,r="")=>`<button class="rw" data-a="${a}" data-v="${v||""}" data-i="${esc(i)}"><div><b>${l}</b>${sub?`<div class="mu sm">${sub}</div>`:""}</div><span class="mu">${r||"›"}</span></button>`;
 const ring=(v,max,txt,sub,col)=>{ // col = vlastná farba kruhu (Strava: zelená/oranžová/červená podľa pc3)
@@ -360,18 +362,18 @@ const ACT={
  day:s=>{selDt=new Date(s+"T12:00:00");selDay=WD[selDt.getDay()];render()},calM:s=>{calM+=+s;render()},calDay:s=>{ACT.day(s);S.train=[{v:"train"}];render()},wk:s=>{selDt.setDate(selDt.getDate()+7*s);selDay=WD[selDt.getDay()];render()},
  
  sx:s=>{sx=s;render()},
-   setadd:s=>{const kg=num("kg"),rp=num("rp");if(kg>0&&rp>0){(DB.log[s]??=[]).push([kg,rp]);logSets(s,1);const L=(DB.sess[s]??=[]),d=TD.getDate()+"."+(TD.getMonth()+1)+".";if(L.length&&L.at(-1)[0]==d)L.at(-1)[1]=Math.max(L.at(-1)[1],kg);else L.push([d,kg]);startRest();render()}},skip:()=>{R.on=false;render()},
+   setadd:s=>{const kg=medza("kg",num("kg")),rp=medza("r",num("rp"));if(kg>0&&rp>0){(DB.log[s]??=[]).push([kg,rp]);logSets(s,1);zapSila(s,kg);startRest();render()}},skip:()=>{R.on=false;render()},
  delf:(s,t)=>{DB.fm[t.dataset.v].splice(s,1);render()},
  suppadd:()=>{const n=val("sn");if(n){DB.supps.push({n,d:val("sd")||"1 dávka",t:val("sh")||"Denne",left:30,cap:30,done:false});render()}},suppdel:s=>{DB.supps.splice(s,1);render()},wa:s=>{DB.water=Math.max(0,DB.water+s);render()},
  tg:s=>{if(s=="watch"){ST.watch=!ST.watch;if(ST.watch)toast("Hodinky sú zatiaľ ukážka – tep a kalórie sú simulované. Skutočné spojenie (Apple Zdravie) príde v natívnej appke.")}else{const k=s.split(":")[1];ST.n[k]=!ST.n[k]}render()},
  set:s=>{const[k,v]=s.split(":");ST[k]=v;if(k=="theme")document.documentElement.dataset.theme=v=="Svetlý"?"light":"dark";render()},
  // nfc a vstupQR (vstup do fitka) sú v src/vstup.js
  renew:()=>{buy=!buy;render()}, // vstup: ostatní uvidia zelenú bodku „vo fitku“
- plan:s=>{const p=PRICES[s],b=new Date(Math.max(new Date(DB.me.until),TD));b.setDate(b.getDate()+p[2]);const u=b.toISOString().slice(0,10);Object.assign(DB.me,{until:u,plan:p[0]});Object.assign(DB.members[0],{1:p[0],2:u,3:true});DB.tx.unshift([DB.members[0][0],p[0],p[1],ISO]);buy=false;render();toast("Zakúpené: "+p[0]+" – zapísané aj v portáli fitka")},
+ plan:s=>{const p=PRICES[s],b=new Date(Math.max(new Date(DB.me.until),TD));b.setDate(b.getDate()+p[2]);const u=isoOf(b);Object.assign(DB.me,{until:u,plan:p[0]});Object.assign(DB.members[0],{1:p[0],2:u,3:true});DB.tx.unshift([DB.members[0][0],p[0],p[1],ISO]);buy=false;render();toast("Zakúpené: "+p[0]+" – zapísané aj v portáli fitka")},
  take:s=>{DB.supps[s].done=!DB.supps[s].done;render()},
  mfold:m=>{(ST.mo??={})[m]=!ST.mo[m];render()}, // šípka pri jedle dňa: skryť / ukázať zjedené
  wtadd:()=>{const v=f1(num("nw")/(ST.unit=="kg"?1:2.2046));if(!(v>30&&v<300))return toast("Zadaj váhu v kg (napr. 78.5)"); // váha (pôvodne „wadd“ – kolidovalo s pridaním série v tréningu)
-  const d=TD.getDate()+"."+(TD.getMonth()+1)+".",l=DB.wt.at(-1);if(l[0]==d)l[1]=v;else DB.wt.push([d,v,l[2]]);render();toast("Váha zapísaná: "+wt(v))},
+  dnesVaha()[1]=v;render();toast("Váha zapísaná: "+wt(v))},
  info:s=>{if(s=="out")toast("Odhlásenie – v ostrej verzii ukončí reláciu");else toast(s=="Podpora"?"Podpora: support@nexus.example":"Zásady sa otvoria v prehliadači")}};
 const root=$("#root");
 root.addEventListener("click",e=>{if(mode!="app")return;const t=e.target.closest("[data-a]");if(!t||!ACT[t.dataset.a])return;const i=t.dataset.i;ACT[t.dataset.a](/^-?\d+$/.test(i||"")?+i:i,t)});

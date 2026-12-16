@@ -73,16 +73,20 @@ Object.assign(ACT,{
  /* uloženie: pracovné série → história (DB.log, DB.sess, DB.prev aj s RIR; pri Ľ/P silnejšia strana),
     zahrievacie, drop série a druhá strana → celková tonáž DB.ton0,
     kardio → DB.prevK, kalórie → DB.act (Strava „spálené“), deň sa označí ako odcvičený */
- wsave:()=>{const W=DB.wo,X=woStats(W),d=TD.getDate()+"."+(TD.getMonth()+1)+".";let drop=0;
-  W.ex.forEach(e=>{if(e.k){if(e.done)DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1,Object.fromEntries(["kmh","skl","m","W","po","sk","kg"].filter(p=>+e[p]).map(p=>[p,e[p]]))];return}
-   e.sets.filter(s=>s.done).forEach(s=>drop+=objS(s,e.uni));
+ wsave:()=>{const W=DB.wo,X=woStats(W),k=isoOf(W.t0),dnes=k==isoOf(TD),H={};let drop=0;   // k = deň, keď sa tréning začal (aj keď skončil po polnoci)
+  W.ex.forEach(e=>{if(e.k){if(e.done)H[e.n]=[[kMin(e),+e.km||0,"k"]],DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1,Object.fromEntries(["kmh","skl","m","W","po","sk","kg"].filter(p=>+e[p]).map(p=>[p,e[p]]))];return}
+   e.sets.filter(s=>s.done).forEach(s=>{drop+=objS(s,e.uni);(H[e.n]??=[]).push([+s.kg||0,+s.r||0,s.w?"w":s.d?"d":s.rir??null,...(e.uni?[+s.kg2||0,+s.r2||0]:[])])});
    const P=e.sets.filter(s=>s.done&&!s.w&&!s.d),L=P.map(s=>{const a=[+s.kg||0,+s.r||0],b=[+s.kg2||0,+s.r2||0];return e.uni&&(b[0]-a[0]||b[1]-a[1])>0?b:a});if(!L.length)return;
-   L.forEach(s=>drop-=s[0]*s[1]);   // tieto kilá už sú v DB.log
-   (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null,...(e.uni?[+s.kg2||0,+s.r2||0]:[])]);
+   if(dnes){L.forEach(s=>drop-=s[0]*s[1]);(DB.log[e.n]??=[]).push(...L)}   // kilá v DB.log sa do tonáže pripočítajú zajtra
+   logSets(e.n,L.length,k);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null,...(e.uni?[+s.kg2||0,+s.r2||0]:[])]);
    const top=Math.max(...L.map(s=>s[0]));
-   if(top>0){const H=(DB.sess[e.n]??=[]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],top);else H.push([d,top])}});
-  DB.ton0=(DB.ton0||0)+drop;DB.done[isoOf(TD)]=W.n;DB.trMin[isoOf(TD)]=(DB.trMin[isoOf(TD)]||0)+X.min; // dĺžka → hodiny v gyme na profile
-  if(!X.hr){ // s hodinkami sú kalórie už v HR.kc (burn v mobile.js)
+   if(top>0)zapSila(e.n,top,k)});
+  DB.ton0=(DB.ton0||0)+drop;
+  (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),x:H}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
+  const bol=DB.done[k];DB.done[k]=bol&&!bol.split(" + ").includes(W.n)?bol+" + "+W.n:bol||W.n; // druhý tréning v ten istý deň prvý neprepíše
+  DB.trMin[k]=(DB.trMin[k]||0)+X.min; // dĺžka → hodiny v gyme na profile
+  if(!X.hr&&!dnes){if(DB.kcalD?.[k])DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku
+  else if(!X.hr){ // s hodinkami sú kalórie už v HR.kc (burn v mobile.js)
    if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks});
    W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:e.n+" · "+kTxt(e),k:kcalK(e)}))}
   DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${X.min} min · ${kgS(X.ton)} kg · ${X.kcal} kcal${X.pr.length?` · ${X.pr.length} PR 🏆`:""}`)}});

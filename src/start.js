@@ -49,11 +49,16 @@ const obPole=(id,typ,ph,ac,x="")=>`<input id="${id}" type="${typ}" placeholder="
 /* 1) PRIHLÁSENIE – prvá obrazovka appky; .obw = obsah v strede displeja (zvisle aj vodorovne) */
 VIEWS.vitaj=()=>({t:"Prihlásenie",nohd:1,h:`<div class="obw"><div style="text-align:center;margin:0 0 22px"><h1 style="font-size:34px;margin:0">Vitaj v <span style="color:var(--ac)">NEXUS</span></h1></div>
  <div class="card" style="padding:18px">${socBtns()}<div class="ordiv"><span>alebo e-mailom</span></div>
-  ${obPole("li_e","text","E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
+  ${obPole("li_e","text",SB?"E-mail":"E-mail alebo prezývka","username",'autocapitalize="none" spellcheck="false"')}
   ${obPole("li_p","password","Heslo","current-password",'data-enter="obLogin"')}
   <button class="btn big" style="width:100%;margin-top:14px" data-a="obLogin">Prihlásiť sa</button></div>
+ <p style="text-align:center;margin:14px 0 0"><button class="lnk2" data-a="obZabud">Zabudnuté heslo?</button></p>
  <p style="text-align:center;margin:18px 0 0">Ešte nemáš účet? <button class="lnk2" style="color:var(--ac);font-weight:700" data-a="go" data-v="registr">Zaregistruj sa</button></p>
  ${STARE?`<button class="lnk2" style="display:block;margin:22px auto 8px;text-decoration:underline" data-a="vitajDemo">Ponechať doterajšie údaje v telefóne</button>`:""}</div>`}); // ukážkové údaje už len cez ?demo v adrese (prezentácia)
+/* zabudnuté heslo: e-mail s odkazom (ACT.forgot v ucet.js), odkaz otvorí web appku s obrazovkou „Nové heslo“ */
+VIEWS.zabud=()=>({t:"Zabudnuté heslo",h:`<div class="card" style="padding:18px"><p class="sm" style="margin:0 0 4px">Pošleme ti e-mail s odkazom na nastavenie nového hesla.</p>
+ ${pole("lem","email","tvoj@email.sk","email",'data-enter="forgot"')}
+ <button class="btn big" style="width:100%;margin-top:14px" data-a="forgot" ${AU.busy?"disabled":""}>${AU.busy?"Chvíľu…":"Poslať odkaz"}</button>${auMsg()}</div>`});
 /* požiadavky na silné heslo – kontrolujú sa počas písania (splnená = zelená ✓) */
 const HESLO=[["aspoň 8 znakov",x=>x.length>=8],["veľké aj malé písmeno",x=>/[a-zá-ž]/.test(x)&&/[A-ZÁ-Ž]/.test(x)],["aspoň jednu číslicu",x=>/\d/.test(x)],["aspoň jeden symbol (napr. ! ? # @ .)",x=>/[^\p{L}\d\s]/u.test(x)]];
 const silaHesla=x=>HESLO.filter(h=>h[1](x)).length+(x.length>=12?1:0); // 0 – 5
@@ -249,7 +254,7 @@ Object.assign(ACT,{
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
   for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
   for(const m in DB.fm)DB.fm[m]=[];
-  DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.wt.length=0;DB.wt.push([TD.getDate()+"."+(TD.getMonth()+1)+".",f1(w),0]);
+  DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.wt.length=0;DB.wt.push([datTxt(ISO),f1(w),0,null,ISO]);DB.tren=[];
   DB.freq.fill(0);DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});
   DB.demo=false;DB.od=ISO;ST.watch=false;ST.wallet=false;
   const g=ciele();
@@ -266,6 +271,8 @@ Object.assign(ACT,{
   if(!U.hash)return toast(`Tento účet sa prihlasuje cez ${PROV[U.p]||U.p} – ťukni na tlačidlo ${PROV[U.p]||U.p} vyššie`);
   if(odtlacok(U.sol,pw)!==U.hash)return toast("Nesprávne heslo");
   ST.prihl=true;obHotovo()},
+ obZabud:()=>{if(!SB)return toast("Účet je uložený len v tomto telefóne – heslo sa nedá poslať e-mailom");
+  const e=val("li_e").trim();AU.f.lem=e.includes("@")?e:"";AU.err=AU.msg="";S.home.push({v:"zabud",bt:"Prihlásenie"});render("push")},
  // odhlásenie (účet v telefóne): údaje ostanú, appka ukáže Prihlásenie
  obOut:()=>{if(!confirm("Naozaj sa chceš odhlásiť?"))return;if(SB&&AU.user)SB.auth.signOut();ST.prihl=false;window.ONB=true;document.documentElement.classList.add("onb");
   for(const k in S)S[k].length=1;S.home[0]={v:"vitaj"};tab="home";render()},
@@ -293,7 +300,7 @@ function odtlacok(sol,heslo){let x=heslo;for(let i=0;i<2000;i++)x=[...hmac(sol,x
 // po prihlásení na novom telefóne (Supabase): profil z údajov pri registrácii
 function obProfil(m,em){const [fn]=(m.full_name||"").split(" ");Object.assign(DB.me,{name:m.full_name||"",fn,user:m.user||"",age:m.age,h:m.h,sex:m.sex||"m",
  ciel:m.ciel??1,akt:m.akt??1,tempo:m.tempo??1,cvaha:m.cvaha||m.w,kcalV:m.kcalV||0});
- DB.wt.length=0;DB.wt.push([TD.getDate()+"."+(TD.getMonth()+1)+".",f1(m.w),0]);DB.demo=false;DB.od=ISO;ciele()}
+ DB.wt.length=0;DB.wt.push([datTxt(ISO),f1(m.w),0,null,ISO]);DB.demo=false;DB.od=ISO;ciele()}
 // po prihlásení: appka s údajmi z tohto telefónu (ukážkové dáta z data.js sa nepoužijú)
 function obHotovo(){if(DB.demo!==false)DB.demo=false;vitajKoniec();setTimeout(()=>toast("Vitaj späť, "+(DB.me.fn||DB.me.name||"")+"!"),400)}
 /* návrat z Google/Facebooku (volá ucet.js po prihlásení): známy účet → rovno appka, nový → dokončiť registráciu */
@@ -309,3 +316,14 @@ PL.App?.addListener("appUrlOpen",async e=>{if(!SB||!/^sk\.nexus\.fitness:\/\/log
  if(q.get("error"))return toast(q.get("error_description")||"Prihlásenie sa nepodarilo");
  const r=q.get("code")&&await SB.auth.exchangeCodeForSession(q.get("code"));if(r?.error)toast(AUERR(r.error))});
 function vitajKoniec(){window.ONB=false;document.documentElement.classList.remove("onb");for(const k in S)S[k].length=1;S.home[0]={v:"home"};tab="home";render();uloz();socWho="";socStart()} // profil (meno, prezývka) poslať aj vtedy, keď sociál už bežal
+
+/* návrat z e-mailu „zabudnuté heslo“: odkaz nesie prihlasovacie tokeny (OBN z ucet.js) → rovno obrazovka „Nové heslo“.
+   Funguje aj v inom prehliadači, než v ktorom si o odkaz požiadal (iPhone otvorí Safari, nie appku z plochy). */
+if(OBN&&SB){window.ONB=true;document.documentElement.classList.add("onb");S.home.length=0;S.home.push({v:"vitaj"},{v:"zabud",bt:"Prihlásenie"});
+ const zly=()=>{AU.err="Odkaz už neplatí – pošli si nový.";if(mode=="app")render()};
+ if(!OBN.get("access_token"))zly();
+ else SB.auth.setSession({access_token:OBN.get("access_token"),refresh_token:OBN.get("refresh_token")}).then(r=>{
+  if(r.error)return zly();AU.err="";AU.obn=true;S.home[1]={v:"pwd",p:"reset",bt:"Prihlásenie"};render()},zly)}
+// heslo zmenené → dokončiť prihlásenie ako po obLogin (údaje z účtu stiahne cloud.js)
+function obNoveHeslo(){AU.obn=false;const u=AU.user,m=u?.user_metadata||{};if(u&&DB.ucet?.email!=u.email&&m.age)obProfil(m,u.email);
+ ST.prihl=true;obHotovo();if(u)clPrihlaseny(u)}

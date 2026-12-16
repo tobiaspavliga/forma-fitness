@@ -14,6 +14,9 @@ window.NEXUS_SUPABASE={
  key:"sb_publishable_hemiqtTs3o8pvhfMH7gcxg_pMYI3gLz" // verejný (publishable) kľúč – smie byť v appke aj na GitHube
 };
 
+// verejná web appka – sem vedie odkaz z e-mailu „zabudnuté heslo“, keď si ho vypýtaš v natívnej appke
+window.NEXUS_WEB="https://tobiaspavliga.github.io/forma-fitness/";
+
 // adresa nášho servera (AI fotka jedla, recepty, produkty komunity, sociál) – v natívnej appke povinná,
 // na webe ostane prázdna (server je tá istá adresa). Napr. "https://nexus-xxxx.onrender.com" – návod v NAVOD-TELEFON.md
 // Na počítači (localhost) appka používa lokálny server (natívna appka beží tiež na „localhost“, preto test Capacitoru); inde (GitHub Pages, APK, appka z plochy) server na Renderi.

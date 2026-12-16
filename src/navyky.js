@@ -45,7 +45,7 @@ function navDen(d){const k=isoOf(d),dn=k==isoOf(TD),z=dn?navSnap():DB.den[k]||(D
  o.makra=m("c","cg")==null?null:m("c","cg")&&m("t","tg");
  o.vlak=z?.fi==null?null:z.fi>=z.fig*.9;o.cukor=z?.cu==null?null:z.k>0&&z.cu<=z.cug;o.sol=z?.so==null?null:z.k>0&&z.so<=z.sog;
  o.kofein=z?.ca==null?null:z.ca<=z.cag;o.jedla=z?.j==null?null:z.j>=3;
- o.vaha=DB.wt.some(w=>w[0]==d.getDate()+"."+(d.getMonth()+1)+".")||(DB.demo&&!dn&&d<TD?(k.charCodeAt(9)%3>0):false);
+ o.vaha=DB.wt.some(w=>w[4]==k)||(DB.demo&&!dn&&d<TD?(k.charCodeAt(9)%3>0):false);
  if(dn){for(const x of ["kcal","bielk","voda","kardio","supl","makra","vlak","jedla","vaha"])if(!o[x])o[x]=null} // dnešok: nesplnené zatiaľ nepočítame ako zlyhanie
  return o}
 // skóre dňa v % zo zapnutých návykov (null = žiadne údaje)

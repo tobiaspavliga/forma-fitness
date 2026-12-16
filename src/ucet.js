@@ -8,6 +8,9 @@
    Načítava sa po settings.js – nahrádza jeho simuláciu (VIEWS.account, ACT.login, logout…).
    ============================================================ */
 const CFG=window.NEXUS_SUPABASE||{};
+// návrat z e-mailu so zabudnutým heslom: #access_token=…&type=recovery (alebo #error_code=…) – vyberieme z adresy skôr, než ju uvidí Supabase
+const OBN=(()=>{const q=new URLSearchParams(location.hash.slice(1));if(q.get("type")!="recovery"&&!q.get("error_code"))return null;
+ history.replaceState(null,"",location.pathname+location.search);return q})();
 const SB=CFG.url&&CFG.key&&window.supabase?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
 const AU={tab:"in",busy:false,msg:"",err:"",user:null,f:{}}; // stav obrazovky účtu; f = rozpísané políčka (po chybe ostanú vyplnené)
 // web = OAuth presmerovaním; natívna appka = systémový prehliadač + odkaz späť sk.nexus.fitness://login (start.js)
@@ -93,9 +96,12 @@ Object.assign(ACT,{
    if(!d.session){AU.tab="in";return"Hotovo! Poslali sme ti e-mail na "+e+" – potvrď ho kliknutím na odkaz a potom sa prihlás."}
    toast("Účet vytvorený ✓")})},
  forgot:()=>{const e=val("lem");
-  auRun(async()=>{mailOk(e);chk(await SB.auth.resetPasswordForEmail(e,{redirectTo:back()}));return"Ak k e-mailu existuje účet, prišiel ti odkaz na nové heslo."})},
+  auRun(async()=>{mailOk(e);
+   // samostatný klient: odkaz s tokenmi („implicit“) ide otvoriť v hocijakom prehliadači; z natívnej appky vedie na web appku
+   const R=window.supabase.createClient(CFG.url,CFG.key,{auth:{flowType:"implicit",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"nexus.obnova"}});
+   chk(await R.auth.resetPasswordForEmail(e,{redirectTo:OAUTH?back():window.NEXUS_WEB}));return"Ak k e-mailu existuje účet, prišiel ti odkaz na nové heslo."})},
  pwset:()=>{const a=$("#np1")?.value||"",b=$("#np2")?.value||"";
-  auRun(async()=>{pwOk(a,b);chk(await SB.auth.updateUser({password:a}));S.prof.length=2;AU.msg="";toast("Heslo uložené ✓")})},
+  auRun(async()=>{pwOk(a,b);chk(await SB.auth.updateUser({password:a}));AU.msg="";if(AU.obn)obNoveHeslo();else S.prof.length=2;toast("Heslo uložené ✓")})},
  aname:()=>{const n=val("aname");
   auRun(async()=>{if(n.length<2)throw new Error("Meno je príliš krátke.");chk(await SB.auth.updateUser({data:{full_name:n}}));DB.me.name=n;return"Meno uložené."})},
  /* profilovka: výber fotky → zmenšenie na 256 px (JPEG) → Supabase Storage → adresa v profile */

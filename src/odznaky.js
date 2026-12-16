@@ -8,7 +8,7 @@ Object.assign(DB,{cnt:{ai:0,vstupy:0,ranne:0},trMin:{}}); // počítadlá pre od
 
 // najlepšia váha v cviku – zahrnie aj variácie z knižnice (napr. „Bench press“ aj „Bench Press (Barbell)“)
 const liftBest=re=>Math.max(0,...Object.keys(DB.sess).filter(n=>re.test(n)).map(best));
-const trenCount=()=>(DB.demo?DB.freq.reduce((a,b)=>a+b,0):0)+Object.keys(DB.done).length; // história týždňov + tréningy v appke
+const trenCount=()=>(DB.demo?DB.freq.reduce((a,b)=>a+b,0):0)+Object.keys(DB.done).length+(DB.tren?.length||0)-new Set((DB.tren||[]).map(t=>t.d)).size; // + ďalšie tréningy v ten istý deň; história týždňov + tréningy v appke
 
 /* ---------- štatistiky na profile (Nastavenia aj verejný profil v Gym sociáli) ----------
    hodiny v gyme = súčet dĺžok uložených tréningov (DB.trMin, zapisuje wsave v trening-suhrn.js);
