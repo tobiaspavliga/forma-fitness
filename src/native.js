@@ -101,17 +101,27 @@ const plain=o=>o&&typeof o=="object"&&!Array.isArray(o);
 // Objekty dopĺňame cez Object.assign (nie nahrádzame), lebo na ne vedú odkazy –
 // napr. PLANS[0][1] je ten istý objekt ako DB.split.
 const merge=(t,s)=>{for(const k in s)plain(t[k])&&plain(s[k])?Object.assign(t[k],s[k]):t[k]=s[k]};
-function save(){
- const d={day:ISO,DB,ST,planIx,plans:PLANS.map(p=>p[1])};
+/* Ukladanie je najviac raz za 0,35 s (predtým pri každom ťuknutí celá databáza aj s fotkami – appka na telefóne sekala).
+   Pri odchode z appky (prepnutie, zatvorenie, obnovenie stránky) sa posledná zmena zapíše hneď. Fotky zo sociálu sa do
+   localStorage nedávajú (má len ~5 MB): keď sa zaplnil, neuložilo sa ani prihlásenie a appka chcela prihlásiť znova. */
+let saveT=0,saveStop=false; // saveStop = appka sa ide načítať znova s inými údajmi, staré už nezapisovať
+function save(){if(!saveT&&!saveStop)saveT=setTimeout(uloz,350)}
+const bezFotky=x=>/^data:/.test(x?.img||"")?{...x,img:""}:x;
+function uloz(){clearTimeout(saveT);saveT=0;if(saveStop)return;
+ const d={day:ISO,DB:{...DB,soc:{...SO,users:SO.users.map(bezFotky),feed:SO.feed.map(bezFotky)}},ST,planIx,plans:PLANS.map(p=>p[1])};
  try{localStorage.setItem(KEY,JSON.stringify(d))}
- catch(e){ // plná pamäť (veľa fotiek) → ulož bez fotiek príspevkov (sú aj na serveri)
-  try{d.DB={...DB,soc:{...SO,feed:SO.feed.map(f=>({...f,img:""}))}};localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){}}}
+ catch(e){ // plná pamäť → sociál sa dá kedykoľvek stiahnuť zo servera, tréningy a jedlo majú prednosť
+  try{d.DB.soc={me:null,users:[],feed:[],dm:{}};localStorage.setItem(KEY,JSON.stringify(d))}catch(e2){if(!uloz.ch){uloz.ch=1;toast("Pamäť prehliadača je plná – údaje sa nedajú uložiť do telefónu")}}}}
+const ulozHned=()=>{if(saveT)uloz()};
+addEventListener("pagehide",ulozHned);document.addEventListener("visibilitychange",()=>{if(document.hidden)ulozHned()});
+navigator.storage?.persist?.().catch(()=>{}); // prosba, aby prehliadač údaje appky sám nemazal
 function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
  if(!d)return;delete d.DB.users;delete d.DB.feed;delete d.DB.dm; // starý ukážkový sociál (vymyslení ľudia) sa už nenačíta
  // ST.w2: simulované hodinky (Apple Watch) sú po novom predvolene vypnuté – staršie uložené nastavenie jednorazovo vypneme
  // vlastné údaje (nie ukážka): história sa nedopĺňa z ukážkových dát Mareka – zmazané záznamy ostanú zmazané
  if(d.DB.demo===false)for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
  merge(DB,d.DB);merge(ST,d.ST);if(!ST.w2){ST.watch=false;ST.w2=1}planIx=d.planIx||0;(d.plans||[]).forEach((p,i)=>PLANS[i]&&Object.assign(PLANS[i][1],p));
+ if(!DB.wt?.length)DB.wt=[[TD.getDate()+"."+(TD.getMonth()+1)+".",+DB.me.w||75,0]];DB.rut??={on:false,start:ISO,days:[]}; // poistka: bez nich by Progres a Tréningy spadli
  // splity: merge len dopĺňa kľúče – zmazané/premenované splity treba odstrániť aj z predvolených
  if(d.DB.ex)for(const k in DB.ex)if(!(k in d.DB.ex))delete DB.ex[k];
  // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť
@@ -126,7 +136,7 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
 load();
 // po každom prekreslení obrazovky uložíme stav (render je globálna funkcia z mobile.js)
 const render0=render;render=a=>{render0(a);save()};
-ACT.reset=()=>{if(confirm("Vymazať všetky uložené zmeny a obnoviť ukážkové dáta?")){localStorage.removeItem(KEY);location.reload()}};
+ACT.reset=()=>{if(confirm("Vymazať všetky uložené zmeny a obnoviť ukážkové dáta?")){saveStop=true;localStorage.removeItem(KEY);location.reload()}};
 
 /* ---------- natívne funkcie (len v appke) ---------- */
 function bars0(){const dark=document.documentElement.dataset.theme!="light";
@@ -140,7 +150,7 @@ if(NATIVE&&CAP){
  const set0=ACT.set;ACT.set=s=>{set0(s);bars0()};
  // Android tlačidlo Späť: najprv panel zdola, potom vnorená obrazovka, potom Domov, potom zavrieť appku
  PL.App?.addListener("backButton",()=>{if(KAM)kamClose();else if(SH){SH=null;render()}else if(S[tab].length>1)ACT.back();else if(tab!="home"){tab="home";render()}else PL.App.exitApp()});
- PL.App?.addListener("pause",save);
+ PL.App?.addListener("pause",ulozHned);
 }
 
 /* len na výšku: kde to prehliadač dovolí (Android – appka z plochy / celá obrazovka), zamkneme otočenie;

@@ -10,24 +10,22 @@
    ============================================================ */
 const kgS=n=>Math.round(n).toLocaleString("sk-SK"); // 12 450 → „12 450“
 
-// čo sa v tréningu naozaj odcvičilo (len odfajknuté série; zahrievacie sa do objemu nerátajú)
+// čo sa v tréningu naozaj odcvičilo (len odfajknuté série; do zdvihnutých kíl idú aj zahrievacie a drop série, pri Ľ/P obe strany)
 function woStats(W){const min=Math.max(1,Math.round(((W.t1||Date.now())-W.t0)/6e4));
  let ton=0,ser=0,kmin=0,kk=0;const pr=[],nove=[],g={};
  W.ex.forEach(e=>{
   if(e.k){if(e.done){kmin+=kMin(e);kk+=kcalK(e)}return}
-  const P=e.sets.filter(s=>s.done&&!s.w),pw=P.filter(s=>!s.d);
-  ser+=pw.length;P.forEach(s=>ton+=(+s.kg||0)*(+s.r||0));addSets(g,e.n,pw.length); // drop séria = objem, nie nová séria
-  const top=Math.max(0,...pw.map(s=>+s.kg||0)),b=best(e.n); // best = doteraz najťažšia séria (DB.sess)
+  const P=e.sets.filter(s=>s.done),pw=P.filter(s=>!s.d&&!s.w);
+  ser+=pw.length;P.forEach(s=>ton+=objS(s,e.uni));addSets(g,e.n,pw.length); // drop séria = objem, nie nová séria
+  const top=Math.max(0,...pw.map(s=>Math.max(+s.kg||0,e.uni?+s.kg2||0:0))),b=best(e.n); // best = doteraz najťažšia séria (DB.sess)
   if(top>0&&b>0&&top>b)pr.push([e.n,top,b]);else if(top>0&&!b)nove.push([e.n,top])});
  const hr=W.hn>30?Math.round(W.hs/W.hn):0,silaMin=Math.min(180,Math.max(0,min-kmin)),
   ks=ser?kcalMET(MET_SILA,silaMin):0,kcal=hr?kcalHR(hr,min):ks+kk;
  return{min,ton,ser,pr,nove,g,kmin,kk,hr,silaMin,ks,kcal}}
 
 // jeden riadok série v súhrne – rovnaké polia ako v tréningu (data-wk), takže oprava sa zapíše rovno do DB.wo
-const sRow=(e,i,s,j,n)=>`<div class="srow ${s.w?"w":""} ${s.d?"d":""}"><span class="wn">${s.w?"Z":s.d?"D":n}</span>
- <label class="wi"><input inputmode="decimal" data-wk="${i}:${j}:kg" value="${vU(s.kg)}" aria-label="Váha"><span>${jU()}</span></label><span class="mu">×</span>
- <label class="wi"><input inputmode="numeric" data-wk="${i}:${j}:r" value="${s.r}" aria-label="Opakovania"><span>opak.</span></label>
- ${!s.w&&!s.d?rirI(i,j,s):"<span></span>"}
+const sRow=(e,i,s,j,n)=>`<div class="srow ${e.uni?"un":""} ${s.w?"w":""} ${s.d?"d":""}"><span class="wn">${s.w?"Z":s.d?"D":n}</span>
+ ${wPol(e,i,j,s)}${!s.w&&!s.d?rirI(i,j,s):"<span></span>"}${e.uni?wPol(e,i,j,s,"2")+(!s.w&&!s.d?rirI(i,j,s,"2"):"<span></span>"):""}
  <button class="ib sm2" data-a="wsDel" data-i="${i}:${j}" aria-label="Odstrániť sériu">✕</button></div>`;
 
 function sCvik(e,i){
@@ -36,7 +34,7 @@ function sCvik(e,i){
    <div class="srow k"><div class="kgr">${["min",...kPol(e.n)].map(p=>`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:${p}" value="${kCis(e[p])}" placeholder="0" aria-label="${p=="min"?"Minúty":kNaz(p)}"><span>${p=="min"?"min":p=="skl"?"% sklon":kJed(p)}</span></label>`).join("")}</div>
    <button class="ib sm2" data-a="wsDel" data-i="${i}:c" aria-label="Odstrániť">✕</button></div></div>`}
  const D=e.sets.map((s,j)=>[s,j]).filter(([s])=>s.done);if(!D.length)return "";let n=0;
- const ob=D.filter(([s])=>!s.w).reduce((a,[s])=>a+(+s.kg||0)*(+s.r||0),0);
+ const ob=D.reduce((a,[s])=>a+objS(s,e.uni),0);
  return `<div class="card"><div class="row"><button class="lnk2" style="text-align:left" data-a="cvOpen" data-i="${esc(e.n)}"><b>${esc(e.n)}</b></button><span class="mu sm">${kgS(jLb()?ob*2.2046:ob)} ${jU()}</span></div>
   ${D.map(([s,j])=>sRow(e,i,s,j,s.w||s.d?0:++n)).join("")}</div>`}
 
@@ -72,13 +70,15 @@ Object.assign(ACT,{
  // tip → pridať cvik do splitu, kam partia patrí („Push|Bench Press (Barbell)“)
  wsAdd:s=>{const[sp,c]=s.split("|");ST.svs=sp;ACT.svAdd(c)},
  wsDel:s=>{const[i,j]=s.split(":"),e=DB.wo.ex[+i];if(j=="c")e.done=false;else e.sets[+j].done=false;render()},
- /* uloženie: pracovné série → história (DB.log, DB.sess, DB.prev aj s RIR), drop série → celková tonáž,
+ /* uloženie: pracovné série → história (DB.log, DB.sess, DB.prev aj s RIR; pri Ľ/P silnejšia strana),
+    zahrievacie, drop série a druhá strana → celková tonáž DB.ton0,
     kardio → DB.prevK, kalórie → DB.act (Strava „spálené“), deň sa označí ako odcvičený */
  wsave:()=>{const W=DB.wo,X=woStats(W),d=TD.getDate()+"."+(TD.getMonth()+1)+".";let drop=0;
   W.ex.forEach(e=>{if(e.k){if(e.done)DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1,Object.fromEntries(["kmh","skl","m","W","po","sk","kg"].filter(p=>+e[p]).map(p=>[p,e[p]]))];return}
-   e.sets.filter(s=>s.done&&s.d).forEach(s=>drop+=(+s.kg||0)*(+s.r||0));
-   const P=e.sets.filter(s=>s.done&&!s.w&&!s.d),L=P.map(s=>[+s.kg||0,+s.r||0]);if(!L.length)return;
-   (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null]);
+   e.sets.filter(s=>s.done).forEach(s=>drop+=objS(s,e.uni));
+   const P=e.sets.filter(s=>s.done&&!s.w&&!s.d),L=P.map(s=>{const a=[+s.kg||0,+s.r||0],b=[+s.kg2||0,+s.r2||0];return e.uni&&(b[0]-a[0]||b[1]-a[1])>0?b:a});if(!L.length)return;
+   L.forEach(s=>drop-=s[0]*s[1]);   // tieto kilá už sú v DB.log
+   (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null,...(e.uni?[+s.kg2||0,+s.r2||0]:[])]);
    const top=Math.max(...L.map(s=>s[0]));
    if(top>0){const H=(DB.sess[e.n]??=[]);if(H.length&&H.at(-1)[0]==d)H.at(-1)[1]=Math.max(H.at(-1)[1],top);else H.push([d,top])}});
   DB.ton0=(DB.ton0||0)+drop;DB.done[isoOf(TD)]=W.n;DB.trMin[isoOf(TD)]=(DB.trMin[isoOf(TD)]||0)+X.min; // dĺžka → hodiny v gyme na profile

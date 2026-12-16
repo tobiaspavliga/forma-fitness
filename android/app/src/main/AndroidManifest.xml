@@ -52,4 +52,10 @@
     <!-- NFC: vstup do fitka priložením telefónu k nálepke (nie je povinné – appka ide aj bez NFC) -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- hlas na konci oddychu: Android 11+ inak reč systému (TextToSpeech) neukáže -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>

@@ -46,7 +46,7 @@ Object.assign(VIEWS,{
    srow("notif",IC.bell,"Notifikácie","Voda, tréningy, suplementy",Object.values(ST.n).filter(Boolean).length+" zap.")+
    ssw(IC.watch,"Apple Watch / Zdravie",ST.watch?`Pripojené · ${Math.round(HR.v)} BPM`:"Tep a spálené kalórie z hodiniek","watch",ST.watch),
    "Údaje zo zdravia zostávajú iba v tomto telefóne.")+
-  sec("Aplikácia",srow("appset",IC.sun,"Vzhľad a jazyk",`${ST.theme} · ${ST.lang} · ${ST.unit}`))+
+  sec("Aplikácia",srow("appset",IC.sun,"Vzhľad a jazyk",`${ST.theme} · ${ST.lang} · ${ST.unit}`)+srow("importTr",IC.ticket,"Prenos tréningov","Strong, Hevy, FitNotes, Jefit alebo CSV"))+
   sec("Pomoc a informácie",
    `<button class="rw srw" data-a="info" data-i="Podpora"><span class="sic">${IC.help}</span><span class="stx"><b>Pomoc a podpora</b><span class="mu sm">Časté otázky · nahlásiť problém</span></span><span class="chev">›</span></button>`+
    `<button class="rw srw" data-a="info" data-i="Podmienky"><span class="sic">${IC.doc}</span><span class="stx"><b>Podmienky používania</b></span><span class="chev">›</span></button>`+
@@ -129,7 +129,7 @@ Object.assign(VIEWS,{
   <button class="card sbig" style="color:var(--ac)" data-a="go" data-v="suppick" data-i="">＋ Vybrať z databázy suplementov</button>
   <div class="lab">Vlastný suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:90px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>`}),
 
- notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>Pripomienky: ${k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne. Voda: 10:00 – 20:00 každé 2 hodiny · tréning: 17:00 v deň tréningu · suplementy: podľa času užívania. Splnené pripomienky sa vynechajú.")}),
+ notif:()=>({t:"Notifikácie",h:sec("Pripomienky",Object.entries(ST.n).map(([k,v])=>`<div class="rw"><span>${k=="správy"?"Nové správy od kamarátov":"Pripomienky: "+k}</span>${sw("n:"+k,v)}</div>`).join(""),"Pripomienky prídu ako notifikácia v telefóne. Voda: 10:00 – 20:00 každé 2 hodiny · tréning: 17:00 v deň tréningu · suplementy: podľa času užívania. Splnené pripomienky sa vynechajú.")}),
 
  appset:()=>({t:"Vzhľad a jazyk",h:`<div class="lab">Vzhľad</div>${seg("set","theme",["Tmavý","Svetlý"],ST.theme)}<div class="lab">Jazyk</div>${seg("set","lang",["SK","EN","CS"],ST.lang)}<div class="lab">Jednotky</div>${seg("set","unit",["kg","lbs"],ST.unit)}
   <div class="lab">Dáta v telefóne</div><button class="card sbig dng" data-a="reset">Vymazať dáta v telefóne</button>`})}); // reset: ACT.reset v native.js

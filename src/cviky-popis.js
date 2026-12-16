@@ -23,9 +23,10 @@ function ik(A,B,l1,l2,s){const dx=B[0]-A[0],dy=B[1]-A[1],d=Math.min(l1+l2-.01,Ma
  return [A[0]+l1*(ux*Math.cos(a)-s*uy*Math.sin(a)),A[1]+l1*(uy*Math.cos(a)+s*ux*Math.sin(a))]}
 function kostra(P,fv){if(P.rot)P=odtoc(P);const H=P.h,t=P.t??180,N=BODP(H,UH(t,26)),Hd=BODP(N,UH(t,7.5)),so=fv?6:0,ho=fv?4:0,
  S1=[N[0]+so,N[1]-(P.s||0)],H1=[H[0]+ho,H[1]],W=P.w||BODP(N,P.wr||[3,24]),E=ik(S1,W,13,12,P.e??1),
- F=P.f||[H1[0]+(fv?2:1),92],K=ik(H1,F,17,17,P.k??-1),T=P.tt||BODP(F,[fv?3:6,0]),o={H,N,Hd,S1,E,W,H1,K,F,T,u:P.u??0},m=x=>[2*H[0]-x[0],x[1]];
+ sd=fv&&P.sed, // sed spredu: stehná smerujú k nám, preto sú skrátené
+ F=sd?[H1[0]+4,Math.max(H1[1]+25,92)]:P.f||[H1[0]+(fv?2:1),92],K=sd?[H1[0]+4.5,H1[1]+9]:ik(H1,F,17,17,P.k??-1),T=P.tt||(fv?BODP(F,[3,0]):spicka(K,F,P.fl)),o={H,N,Hd,S1,E,W,H1,K,F,T,u:P.u??0},m=x=>[2*H[0]-x[0],x[1]];
  if(fv||P.w2||P.wr2){const S2=fv?[N[0]-so,S1[1]]:S1,W2=P.w2||(P.wr2?BODP(N,P.wr2):m(W));Object.assign(o,{S2,W2,E2:P.w2||P.wr2?ik(S2,W2,13,12,P.e2??P.e??1):m(E)})}
- if(fv||P.f2){const H2=fv?[H[0]-ho,H[1]]:H1,F2=P.f2||m(F);Object.assign(o,{H2,F2,K2:P.f2?ik(H2,F2,17,17,P.k2??P.k??-1):m(K),T2:P.tt2||(P.f2?BODP(F2,[fv?-3:6,0]):m(T))})}
+ if(fv||P.f2){const H2=fv?[H[0]-ho,H[1]]:H1,F2=P.f2||m(F);Object.assign(o,{H2,F2,K2:P.f2?ik(H2,F2,17,17,P.k2??P.k??-1):m(K),T2:P.tt2});o.T2??=P.f2?fv?BODP(F2,[-3,0]):spicka(o.K2,F2,P.fl):m(T)}
  if(P.q)o.Q=P.q;
  if(P.rot){const[d,cx,cy]=P.rot,c=Math.cos(d*DEG),s=Math.sin(d*DEG); // otočenie celej postavy okolo bodu
   for(const k in o)if(Array.isArray(o[k])&&k!="Q"){const[x,y]=o[k];o[k]=[cx+(x-cx)*c-(y-cy)*s,cy+(x-cx)*s+(y-cy)*c]}}
@@ -255,9 +256,10 @@ Object.assign(POHYB,{
 /* ---------- animovaná ilustrácia (SVG <animate>) ---------- */
 // pomôcky v ruke – kreslené okolo bodu 0,0 (posúva ich animateTransform)
 const TVAR={
- db:`<g class="cv-db"><rect x="-7" y="-3.4" width="3.6" height="6.8" rx="1.2"/><rect x="3.4" y="-3.4" width="3.6" height="6.8" rx="1.2"/><rect x="-4" y="-.8" width="8" height="1.6"/></g>`,
+ db:`<g class="cv-db"><rect x="-4" y="-.9" width="8" height="1.8"/><path d="M-7.6,-2.6L-6.6,-3.7L-3.8,-3.7L-3,-2.6L-3,2.6L-3.8,3.7L-6.6,3.7L-7.6,2.6ZM7.6,-2.6L6.6,-3.7L3.8,-3.7L3,-2.6L3,2.6L3.8,3.7L6.6,3.7L7.6,2.6Z"/></g>`,
+ dbk:`<path class="cv-db" d="M-2,-3.9L2,-3.9L3.9,-2L3.9,2L2,3.9L-2,3.9L-3.9,2L-3.9,-2Z"/><circle class="cv-dbo" r="1.5"/>`,
  kb:`<path class="cv-hnd" d="M-3 2 V-1.5 a3 3 0 0 1 6 0 V2"/><circle class="cv-db" cy="6" r="5"/>`,
- kot:`<circle class="cv-pl" r="8.5"/><circle class="cv-db" r="1.8"/>`, // činka zboku = kotúč
+ kot:`<circle class="cv-pl" r="8.6"/><circle class="cv-plo" r="6.2"/><circle class="cv-plo" r="3.2"/><circle class="cv-db" r="1.7"/>`, // činka zboku = kotúč
  plate:`<circle class="cv-pl" r="6.5"/><circle class="cv-db" r="1.6"/>`,
  trap:`<circle class="cv-pl" r="8"/><circle class="cv-db" r="1.6"/><line class="cv-bar" x1="-12" x2="12"/>`,
  grip:`<circle class="cv-db" r="2.2"/>`,
@@ -273,13 +275,14 @@ const TVAR={
 const EQP={Barbell:"bar",Dumbbell:"db",Cable:"cab",Machine:"m",Smith:"smith",Kettlebell:"kb",Bodyweight:"",Weighted:"wt",Assisted:"as",
  Band:"band","EZ Bar":"bar",Plate:"plate","Trap Bar":"trap",Landmine:"lm"};
 
-function cvKresli(P,pr,label){const fv=!!P.fv,z=P.base||{},prs=[].concat(pr).filter(Boolean),r=v=>Math.round(v*10)/10;
+function cvKresli(P,pr,label,sv){const fv=!!P.fv,z=P.base||{},prs=[].concat(pr).filter(Boolean),r=v=>Math.round(v*10)/10;
  const lerp=(a,b,u)=>typeof a=="number"?a+((b??a)-a)*u:Array.isArray(a)?a.map((v,i)=>v+((b?.[i]??v)-v)*u):a;
- const pose=(A,B,u)=>Object.fromEntries([...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>[k,lerp(A[k]??B[k],B[k]??A[k],u)]));
+ const pose=(A,B,u)=>({fl:P.fl,sed:P.sed,...Object.fromEntries([...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>[k,lerp(A[k]??B[k],B[k]??A[k],u)]))});
  let seq;
- if(P.kf){const K=P.kf.map(k=>({...z,...k})),n=K.length,sub=P.sub||(n>4?3:5),fr=[]; // kolobeh: rovnomerne dookola
+ if(P.kf){const K=P.kf.map(k=>({t:180,...z,...k})),n=K.length,sub=P.sub||(n>4?3:5),fr=[]; // kolobeh: rovnomerne dookola
   for(let i=0;i<n;i++)for(let j=0;j<sub;j++)fr.push(kostra(pose(K[i],K[(i+1)%n],j/sub),fv));seq=[...fr,fr[0]]}
- else{const A={...z,...P.a},B={...z,...P.b},nf=9,fr=[...Array(nf)].map((_,i)=>kostra(pose(A,B,(1-Math.cos(Math.PI*i/(nf-1)))/2),fv)); // tam a späť, plynulo
+ else{const A={t:180,...z,...P.a},B={t:180,...z,...P.b},nf=9,fr=[...Array(nf)].map((_,i)=>kostra(pose(A,B,(1-Math.cos(Math.PI*i/(nf-1)))/2),fv)); // tam a späť, plynulo
+  if(P.pz)for(let i=0;i<7;i++)P.pz=="a"?fr.unshift(fr[0]):fr.push(fr.at(-1)); // pauza v dolnej polohe
   seq=[...fr,...fr.slice(0,-1).reverse()]}
  const f0=seq[0],dur=(P.dr||2.6)+"s",rc=`dur="${dur}" repeatCount="indefinite"`;
  const an=(at,vals)=>`<animate attributeName="${at}" ${rc} values="${vals.map(r).join(";")}"/>`;
@@ -302,7 +305,9 @@ function cvKresli(P,pr,label){const fv=!!P.fv,z=P.base||{},prs=[].concat(pr).fil
    if(fv){pred+=lnP(ext("W","W2",13),ext("W2","W",13),"cv-bar")+["W","W2"].map((h,i)=>att(ext(h,i?"W":"W2",10),`<rect class="cv-db" x="-2" y="-6.5" width="4" height="13" rx="1.2"/>`)).join("");
     if(p=="smith")za+=`<g class="cv-sc">${[1,-1].map(s=>{const x=r(50+s*(Math.abs(avg(0)-50)+14));return `<line x1="${x}" y1="2" x2="${x}" y2="92" stroke-width="1.6"/>`}).join("")}</g>`}
    else{pred+=att("W",TVAR.kot);if(p=="smith"){const x=r(avg(0));za+=`<g class="cv-sc"><line x1="${x-3}" y1="2" x2="${x-3}" y2="92" stroke-width="1.6"/><line x1="${x+3}" y1="2" x2="${x+3}" y2="92" stroke-width="1.6"/></g>`}}}
+  else if(p=="latbar"){za+=`<g class="cv-sc"><line x1="30" y1="2" x2="96" y2="2" stroke-width="3"/></g>`+veza(96);pred+=lnP(P.ca,o=>[(o.W[0]+o.W2[0])/2,(o.W[1]+o.W2[1])/2],"cv-cab")+lnP(ext("W","W2",5),ext("W2","W",5),"cv-bar")}
   else if(p=="trap")pred+=att("W",TVAR.trap);
+  else if(p=="db"&&P.ende)pred+=ruky.map(h=>att(h,TVAR.dbk)).join("");   // jednoručka z konca (os ide do strán)
   else if(p=="db")pred+=ruky.map(h=>att(h,TVAR.db,o=>uhol(h,h=="W"?"E":"E2")(o)+90)).join("");
   else if(p=="kb")pred+=att("W",TVAR.kb);
   else if(p=="plate")pred+=att("W",TVAR.plate);
@@ -337,11 +342,9 @@ function cvKresli(P,pr,label){const fv=!!P.fv,z=P.base||{},prs=[].concat(pr).fil
   else if(p=="roll")pred+=lnP(o=>[o.W[0]-6,o.W[1]],o=>[o.W[0]+6,o.W[1]],"cv-bar")+lnP("W","Q","cv-cab")+att("Q",TVAR.plate);
   else if(p=="grip")pred+=lnP("W",o=>[o.W[0]+7,o.W[1]-3-o.u*2],"cv-bar")+lnP("W",o=>[o.W[0]+7,o.W[1]+3+o.u*2],"cv-bar")}
  function ci(Q){return Array.isArray(Q)?`<circle class="cv-kl" cx="${Q[0]}" cy="${Q[1]}" r="2.2"/>`:""}
- const far=fv?"":"cv-far"; // pri pohľade zboku je druhá končatina vzadu (svetlejšia)
  return `<svg class="cvsvg" viewBox="0 0 100 100" width="100%" role="img" aria-label="${esc(label)}">
   ${P.nz?"":`<line class="cv-zem" x1="2" y1="92.5" x2="98" y2="92.5"/>`}<g class="cv-sc">${P.sc||""}</g>${za}
-  <g class="cv-telo">${lnP("S2","E2",far)}${lnP("E2","W2",far)}${lnP("H2","K2",far)}${lnP("K2","F2",far)}${lnP("F2","T2",far)}
-  ${fv?lnP("S2","S1","cv-ram")+lnP("H2","H1","cv-ram"):""}${lnP("H","N","cv-tr")}${lnP("H1","K")}${lnP("K","F")}${lnP("F","T")}${att("Hd",`<circle class="cv-hl" r="5.6"/>`)}${lnP("S1","E")}${lnP("E","W")}</g>${pred}</svg>`}
+  <g class="cv-telo">${postava(P,seq,att,sv)}</g>${pred}</svg>`}
 
 /* ---------- technika: rodina cvikov → kroky (posledný riadok = na čo si dať pozor) ---------- */
 const TECH={
@@ -647,7 +650,7 @@ const CVX={"Chest Fly (Cable)":"fly","Chest Fly (Machine)":"pecdeck","Incline Ch
 function cvSvg(x){const I=cvInfo(x),P=POHYB[I.cvp[0]]||POHYB.stoj,e=EQP[I.eq]??"db",vl=typeof P.pr=="string"&&P.pr;
  // záťaž na opasku / dopomoc vždy; kladka, guma, Smith a landmine, ak vzor nemá vlastnú pomôcku; inak pomôcka vzoru
  const pr=e=="wt"||e=="as"?e:["cab","band","smith","lm"].includes(e)?(vl||e):(P.pr??e);
- return cvKresli(P,pr,"Ako sa cvičí: "+I.b)}
+ return cvKresli(P,pr,"Ako sa cvičí: "+cvN(I.n),cvSvaly(x))}
 
 /* ---------- moje výkony v cviku ---------- */
 const e1rm=(kg,r)=>r>0&&kg>0?kg*(1+Math.min(r,12)/30)*(r==1?30/31:1):0; // Epley (pri 1 opakovaní = váha)

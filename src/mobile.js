@@ -8,7 +8,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s)%60).padStart(2,"0");
 const ico=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 /* --- nastavenia, jazyk a jednotky --- */
-const ST={theme:"Tmavý",lang:"SK",unit:"kg",n:{voda:true,tréningy:true,suplementy:false},watch:false,del:false}; // watch: hodinky sú zatiaľ simulované (skutočné cez Apple Zdravie / Health Connect až v natívnej appke)
+const ST={theme:"Tmavý",lang:"SK",unit:"kg",n:{voda:true,tréningy:true,suplementy:false,správy:true},watch:false,del:false}; // watch: hodinky sú zatiaľ simulované (skutočné cez Apple Zdravie / Health Connect až v natívnej appke)
 const TX={SK:{home:"Domov",train:"Tréningy",food:"Strava",prog:"Progres",prof:"Nastavenia"},EN:{home:"Home",train:"Workouts",food:"Nutrition",prog:"Progress",prof:"Settings"},CS:{home:"Domů",train:"Tréninky",food:"Strava",prog:"Pokrok",prof:"Nastavení"}};
 const tx=k=>(TX[ST.lang]||TX.SK)[k],wt=kg=>ST.unit=="kg"?f1(kg)+" kg":Math.round(kg*2.2046)+" lb";
 /* Spodná lišta – vlastné minimalistické ikony v štýle Apple (mriežka 24×24, zaoblené ťahy):
@@ -268,9 +268,9 @@ let lastV="";
    vnorené prekreslenie počká, inak by prehliadač hlásil chybu pri innerHTML */
 let RNDR=0;
 function render(anim){if(RNDR)return void setTimeout(()=>render(anim));const ni=NAV.findIndex(n=>n[0]==tab);const cur=S[tab],top=cur.at(-1),V=VIEWS[top.v](top.p),deep=cur.length>1,key=[tab,cur.length,top.v,top.p,V.w].join("|"),sc=anim||key!=lastV?0:$(".scr")?.scrollTop||0;lastV=key;curT=V.t;
- RNDR=1;try{$("#root").innerHTML=`<div class="phone"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
-  ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button><b class="tt">${esc(V.t)}</b><span class="rt">${V.r||""}</span></div>`
-  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div><nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;}finally{RNDR=0}
+ RNDR=1;try{$("#root").innerHTML=`<div class="phone${V.bar?" sbr":""}"><div class="pg ${anim||""}"><div class="scr${deep&&!V.nohd?"":" nohd"}">${V.nohd?"":deep // podstránka: lišta so Späť; hlavná obrazovka: bez lišty, len nadpis (+ tlačidlo vedľa neho)
+  ?`<div class="hd"><button class="bk" data-a="back">‹ ${esc(top.bt||"Späť")}</button>${V.tt||`<b class="tt">${esc(V.t)}</b>`}<span class="rt">${V.r||""}</span></div>`
+  :`<div class="h1r"><h1>${V.t}</h1>${V.r||""}</div>`}${V.h}</div></div>${V.bar||""}<nav class="nav"><i class="navl"></i><div class="navb">${NAV.map(n=>`<button data-a="tab" data-i="${n[0]}" class="${tab==n[0]?"on":""}">${ico(n[2])}<span>${tx(n[1])}</span></button>`).join("")}</div><div class="navm" aria-hidden="true">${NAV.map(n=>`<b>${icoF(n[3])}<span>${tx(n[1])}</span></b>`).join("")}</div></nav>${sheetHTML()}</div>`;}finally{RNDR=0}
  $(".scr").scrollTop=V.end?1e6:sc;
  navSync(ni);
  V.after?.();clearInterval(wI);wI=setInterval(tick,1000)}
@@ -317,7 +317,7 @@ document.addEventListener("pointerup",navPusti);document.addEventListener("point
 document.addEventListener("click",e=>{if(NL.bezKlik&&e.target.closest?.(".phone>.nav")){e.stopPropagation();e.preventDefault();NL.bezKlik=false}},true); // po ťahaní nie je ťuknutie
 const mobile=()=>render();
 function toast(m,beep){const p=$(".phone");if(!p)return;$(".toast")?.remove();const t=el(`<div class="toast" role="status">${esc(m)}</div>`);p.appendChild(t);setTimeout(()=>t.remove(),3500);
- if(beep)try{navigator.vibrate&&navigator.vibrate([200,100,200]);const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch(e){}}
+ if(beep)koniecOddychu()} // hlas (src/hlas.js)
 /* ---------- hľadanie s preklepmi (kamaráti, cviky, potraviny, produkty) ----------
    „matiiinex“ nájde „martinex“, „bencpres“ nájde „Bench Press“, „jogrt“ nájde „Jogurt“.
    Každé hľadané slovo musí sedieť na niektoré slovo textu: presne / ako časť, alebo s pár preklepmi

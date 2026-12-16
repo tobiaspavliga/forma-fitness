@@ -22,6 +22,8 @@
 // staršia verzia appky (uložené dáta bez DB.demo) = ukážkové údaje → úvod ukážeme aj jej, s možnosťou dáta ponechať
 const STARE=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return !!d&&d.DB?.demo===undefined}catch(e){return false}})();
 const OAK="nexus.oauth"; // rozbehnuté prihlásenie cez Google/Facebook (hodnota = google | facebook) – prežije presmerovanie
+// prihlásený účet, ktorý len začal a nedokončil prihlásenie cez Google (zavrel okno) → nesmie skončiť na Prihlásení
+if(DB.ucet&&ST.prihl&&localStorage.getItem(OAK)&&!/[?&]code=/.test(location.search))localStorage.removeItem(OAK);
 window.ONB=((!localStorage.getItem(KEY)||STARE)&&!/[?&]demo\b/.test(location.search)||DB.ucet&&!ST.prihl||!!localStorage.getItem(OAK))&&!window.NEXUS_UKAZKA; // ukážka začína rovno s údajmi; odhlásený účet → Prihlásenie
 if(window.ONB){S.home.length=0;S.home.push({v:"vitaj"});document.documentElement.classList.add("onb")}
 
@@ -275,7 +277,7 @@ Object.assign(ACT,{
   // je Google/Facebook v Supabase zapnutý? (inak by presmerovanie skončilo na chybovej stránke) – bez internetu skúsime aj tak
   const zap=await fetch(CFG.url+"/auth/v1/settings",{headers:{apikey:CFG.key}}).then(r=>r.json()).then(s=>s.external?.[k]).catch(()=>null);
   if(zap===false)return toast(`Prihlásenie cez ${n} ešte nie je zapnuté v Supabase (návod: supabase/NAVOD.md) – zatiaľ sa prihlás e-mailom`);
-  localStorage.setItem(OAK,k);save(); // po návrate appka vie, že pokračuje prihlásenie
+  localStorage.setItem(OAK,k);uloz(); // po návrate appka vie, že pokračuje prihlásenie
   const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back()}:{redirectTo:"sk.nexus.fitness://login",skipBrowserRedirect:true}});
   if(r.error){localStorage.removeItem(OAK);return toast(AUERR(r.error))}
   if(!OAUTH)PL.Browser?PL.Browser.open({url:r.data.url}):window.open(r.data.url,"_system")},
@@ -306,4 +308,4 @@ PL.App?.addListener("appUrlOpen",async e=>{if(!SB||!/^sk\.nexus\.fitness:\/\/log
  const q=new URL(e.url.replace(/^[^:]+:\/\//,"https://x/")).searchParams;
  if(q.get("error"))return toast(q.get("error_description")||"Prihlásenie sa nepodarilo");
  const r=q.get("code")&&await SB.auth.exchangeCodeForSession(q.get("code"));if(r?.error)toast(AUERR(r.error))});
-function vitajKoniec(){window.ONB=false;document.documentElement.classList.remove("onb");for(const k in S)S[k].length=1;S.home[0]={v:"home"};tab="home";render();socWho="";socStart()} // profil (meno, prezývka) poslať aj vtedy, keď sociál už bežal
+function vitajKoniec(){window.ONB=false;document.documentElement.classList.remove("onb");for(const k in S)S[k].length=1;S.home[0]={v:"home"};tab="home";render();uloz();socWho="";socStart()} // profil (meno, prezývka) poslať aj vtedy, keď sociál už bežal

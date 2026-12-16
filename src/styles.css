@@ -168,10 +168,6 @@ button.rw:active{background:var(--line)}.lab{color:var(--mu);font-size:13px;marg
 .gt{aspect-ratio:1;border:0;padding:0;font-size:34px;display:grid;place-items:center;overflow:hidden;background-size:cover;background-position:center}.gt video{width:100%;height:100%;object-fit:cover}
 .cmr{justify-content:flex-start;align-items:flex-start}
 /* správy */
-.chat{display:flex;flex-direction:column;gap:6px}
-.msg{max-width:78%;padding:9px 13px;border-radius:20px;font-size:15px;text-align:left;border:0}
-.msg.me{align-self:flex-end;background:var(--ac);color:#fff;border-bottom-right-radius:6px}
-.msg.them{align-self:flex-start;background:var(--card);border:1px solid var(--line);color:var(--tx);border-bottom-left-radius:6px}
 /* ===== Panely zdola (komentáre, zdieľanie, menu) a zväčšený QR ===== */
 .shb{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.5)}.shb.dk{background:rgba(0,0,0,.9)}.shb.fin{animation:fade .25s}
 .sh{position:absolute;left:0;right:0;bottom:0;z-index:11;max-height:80%;min-height:45%;display:flex;flex-direction:column;background:#1c1c1e;border-radius:26px 26px 0 0;padding-bottom:var(--sab,0px);box-shadow:0 -10px 40px rgba(0,0,0,.45)}
@@ -426,9 +422,9 @@ button.kcs:active{opacity:.7}
 .kodph{width:100%;height:180px;border-radius:var(--r);border:2px dashed var(--line);background:var(--card);color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:0}.kodph img{width:100%;height:100%;object-fit:cover}
 
 /* detail cviku: animovaná postavička, svaly, technika, výkony (src/cviky-popis.js) */
-.cvan{padding:8px;display:flex;justify-content:center}.cvsvg{max-width:230px;display:block}
-.cvsvg line,.cvsvg circle,.cvsvg path{stroke-linecap:round;stroke-linejoin:round}.cv-telo line{stroke:var(--tx);stroke-width:3.6}.cv-telo .cv-tr{stroke-width:6}.cv-telo .cv-ram{stroke-width:4.6}.cv-telo .cv-far{opacity:.38}
-.cv-hl{fill:var(--tx);stroke:none}.cv-zem{stroke:var(--line);stroke-width:1.5}.cv-sc{stroke:var(--mu);stroke-width:2.4;fill:var(--mu);opacity:.5}
+.cvan{padding:8px;display:flex;justify-content:center}.cvsvg{max-width:340px;display:block}
+.cvsvg line,.cvsvg circle,.cvsvg path{stroke-linecap:round;stroke-linejoin:round}
+.cv-zem{stroke:var(--line);stroke-width:1.5}.cv-sc{stroke:var(--mu);stroke-width:2.4;fill:var(--mu);opacity:.5}
 /* pomôcky: činky a závažia akcentom, kábel kladky tenký, guma oranžová, rameno stroja sivé */
 .cv-pl{fill:var(--bg);stroke:var(--ac);stroke-width:2.6}.cv-db{fill:var(--ac);stroke:none}.cv-bar{stroke:var(--ac);stroke-width:2.2;fill:none}.cv-hnd{fill:none;stroke:var(--ac);stroke-width:1.8}
 .cv-cab{stroke:var(--mu);stroke-width:1}.cv-kl{fill:var(--bg);stroke:var(--mu);stroke-width:1.6}.cv-band{stroke:#f08a3c;stroke-width:2}.cv-lev{stroke:var(--mu);stroke-width:3.2;opacity:.8}
@@ -758,3 +754,65 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 /* množstvo jedla: výber jednotky a počet s − / ＋ (mnozstvo.js), rovnaké políčko používa aj zápis aktivity */
 .mnj{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mnj .btn{flex:1 1 auto;padding:10px 12px;font-size:14px}
 .mnp{display:flex;align-items:center;gap:12px;margin-top:8px}.mnp .wi{flex:1;padding:12px 8px}.mnp .wi input{max-width:110px;font-size:22px;font-weight:700}.mnp .ib{width:48px;height:48px;font-size:22px}
+/* ===== Správy ako chat (src/spravy.js) ===== */
+.ibs{position:relative}.bdg{font-style:normal;background:#ff3b30;color:#fff;font-size:11.5px;font-weight:700;line-height:18px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}
+.ibs .bdg{position:absolute;top:-3px;right:-4px;box-shadow:0 0 0 2px var(--bg)}
+.chl{margin:0 -6px}.chr{display:flex;align-items:center;gap:13px;width:100%;padding:9px 6px;background:none;border:0;border-radius:16px;color:var(--tx);font:inherit;text-align:left}.chr:active{background:var(--line)}
+.chrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.chrt b{font-weight:500;font-size:16px}.chrp{color:var(--mu);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chrc{display:flex;flex-direction:column;align-items:flex-end;gap:5px;color:var(--mu);font-size:12.5px}.chr.nov b{font-weight:700}.chr.nov .chrp{color:var(--tx);font-weight:600}
+.chup{display:flex;align-items:center;gap:12px}.chprazd,.chuv,.pfl{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:34px 20px}.chprazd p,.pfl p,.chuv p{margin:4px 0 0;max-width:300px}.chprazd svg,.pfl svg{color:var(--mu)}.chuv .btn{margin-top:8px}
+.hd .ttc{pointer-events:auto;display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--tx);font:inherit;max-width:58%;padding:0}.ttc span:last-child{min-width:0;text-align:left;line-height:1.15}.ttc b,.ttc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ttc b{font-size:15.5px}.ttc small{font-size:11.5px;color:var(--mu);font-weight:400}
+.phone.sbr .nav{display:none}.phone.sbr .scr{padding-bottom:12px}
+.chat{display:flex;flex-direction:column;min-height:60%;justify-content:flex-end}
+.chd{align-self:center;color:var(--mu);font-size:12px;font-weight:600;margin:16px 0 8px}.chg{display:flex;align-items:flex-end;gap:8px;margin-top:2px}.chg.me{justify-content:flex-end}.cha{width:28px;flex:none;line-height:0}
+.msg{position:relative;max-width:74%;padding:9px 14px;border-radius:22px;font-size:15.5px;line-height:1.32;text-align:left;border:0;overflow-wrap:anywhere;white-space:pre-wrap;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.msg.them{background:#262629;color:#f5f5f7}:root[data-theme=light] .msg.them{background:#e9e9ee;color:#000}.msg.me{background:linear-gradient(160deg,#0ba9b6,#077f89);color:#fff}
+.msg.them:not(.z){border-top-left-radius:6px}.msg.them:not(.k){border-bottom-left-radius:6px}.msg.me:not(.z){border-top-right-radius:6px}.msg.me:not(.k){border-bottom-right-radius:6px}
+.msg.ms,.msg.mf,.msg.me1{background:none!important;padding:0;border-radius:22px}.msg.ms{margin:4px 0}.msg.me1{font-size:42px;line-height:1.15;padding:2px 4px}
+.msg.mf img{display:block;max-width:100%;width:232px;max-height:320px;object-fit:cover;border-radius:22px;background:var(--line)}.msg.mf>span{display:block;border:1px solid var(--line);border-radius:22px;padding:10px 14px}
+.chld{display:block;width:200px;height:200px;border-radius:22px;background:linear-gradient(100deg,var(--line) 30%,var(--card) 50%,var(--line) 70%) 0/220% 100%;animation:chld 1.3s linear infinite}@keyframes chld{to{background-position:-220% 0}}
+.msg.mp{padding:0;overflow:visible;width:220px}.msg.mp button{display:block;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;border-radius:inherit;overflow:hidden}.mph{display:flex;align-items:center;gap:8px;padding:9px 12px}.mpt{display:block;padding:9px 13px;font-size:14px}.msg.mp img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.msg.wt{opacity:.6}.msg.er{outline:1.5px solid var(--bad)}.chh{position:absolute;right:10px;bottom:-11px;font-style:normal;font-size:13px;line-height:1;background:var(--bg);border-radius:99px;padding:3px 5px;box-shadow:0 0 0 1px var(--line)}.msg:has(.chh){margin-bottom:12px}.them .chh{right:auto;left:10px}
+.chs{align-self:flex-end;color:var(--mu);font-size:11.5px;margin:4px 6px 0}.chs .lnk{font-size:12.5px}
+.chb{flex:none;padding:8px 12px max(10px,var(--sab,0px));background:var(--bg)}html.full.kb .chb{padding-bottom:8px}
+.chin{display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:4px 6px 4px 4px}.chin input#msg{flex:1;min-width:0;background:none!important;border:0!important;box-shadow:none!important;outline:none;padding:8px 8px;font-size:16px;margin:0}
+.chk{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;cursor:pointer}.chi{flex:none;width:38px;height:38px;display:grid;place-items:center;background:none;border:0;color:var(--tx);cursor:pointer;padding:0}
+.chp{background:none;border:0;color:var(--ac);font:inherit;font-weight:700;padding:8px 10px}.chb .v1{display:none}.chb.pis .v1{display:block}.chb.pis .v0,.chb.pis .chk{display:none}.chb.pis input#msg{padding-left:14px}
+.nalg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.nalg button{background:none;border:0;padding:6px;border-radius:18px;display:grid;place-items:center}.nalg button:active{background:var(--line);transform:scale(.94)}.nal{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.28))}
+.fotv{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.94);border:0;padding:0;display:grid;place-items:center;animation:fade .2s}.fotv img{max-width:100%;max-height:100%;object-fit:contain}
+.toast.tsp{display:flex;align-items:center;gap:11px;border:0;text-align:left;font:inherit;width:auto}.tsp>span:last-child{min-width:0}.tsp b,.tsp>span:last-child>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsp>span:last-child>span{font-weight:400;font-size:14px}
+/* ===== Profil používateľa (src/profil.js) ===== */
+.pfh{display:flex;align-items:center;gap:20px;margin-top:2px}.pfa.gy>.av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--done)}.pfh .pfs b{font-size:20px;line-height:1.2}
+.pfn{margin:14px 2px 14px;line-height:1.35}.pfn>b{font-size:19px;display:block}.pfn>span{font-size:14.5px}.pfn p{margin:6px 0 0}.pfp{display:flex;gap:6px;margin-top:8px}
+.pfb{margin-bottom:14px}.pfb .btn{padding:11px 8px}
+.pft{display:grid;grid-template-columns:1fr 1fr;margin:0 calc(-1*var(--gx)) 10px;border-bottom:1px solid var(--line)}.pft button{display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mu);font:inherit;font-weight:600;padding:12px 0}.pft button.on{color:var(--tx);border-color:var(--tx)}
+.pfw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 6px}.pfw div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}.pfw span{font-size:12px;color:var(--mu)}
+.pfw i{font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(7,153,165,.18);font-size:17px}.pfw b{font-size:10.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfw .off i{background:var(--line);color:var(--mu)}.pfw .off b{color:var(--mu);font-weight:400}.pfw .now i{box-shadow:0 0 0 2px var(--ac)}.pfw .now span{color:var(--ac);font-weight:700}
+.pfd{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:8px;overflow:hidden}.pfd summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}.pfd summary::-webkit-details-marker{display:none}.pfd summary b,.pfd summary .mu{display:block}.pfi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(7,153,165,.16);font-size:18px}
+.pfs0{font-style:normal;color:var(--mu);font-size:20px;transition:transform .2s}.pfd[open] .pfs0{transform:rotate(90deg)}.pfd ol{list-style:none;margin:0;padding:0 14px 6px}.pfd li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:.5px solid var(--line);font-size:14.5px}.pfd>.btn{margin:6px 14px 14px;width:calc(100% - 28px)!important}
+
+/* ===== úprava tréningu: názov s emoji, cviky hore, postava dole ===== */
+.nzr{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.nzr .spnm{margin:0;flex:1;min-width:0}
+.nze{width:54px;height:54px;flex:none;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:28px;display:grid;place-items:center;padding:0}
+.emg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emg button{aspect-ratio:1;border:0;border-radius:14px;background:var(--card);font-size:27px;padding:0}.emg button:active{background:var(--line)}
+.sdhd{margin:14px 0 8px;align-items:center}.sdhd .lab{margin:0}.sdhd .btn{padding:9px 14px;font-size:14px}
+.sdpr{flex-direction:column;align-items:center;gap:3px;padding:26px 14px}
+.sdr .dtn{padding:4px 0}.sdc{flex-direction:column;align-items:stretch;gap:0;margin:8px 2px 2px 34px}
+.sdc .stp{display:flex;padding:7px 0;font-size:14px;border-top:1px solid var(--line)}.sdc .stp>.mu{flex:1}.sdc .stp button{width:32px;height:32px}
+.sdc .stp b{min-width:44px}.sdc .stu{background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left}
+.sdb{display:flex;gap:6px;padding-top:10px;border-top:1px solid var(--line)}.sdb button{flex:1;border:0;border-radius:12px;background:var(--line);color:var(--tx);font-size:12.5px;font-weight:600;padding:9px 4px;white-space:nowrap}.sdb .zle{color:var(--bad)}
+.trik i{font-style:normal;font-size:22px}.rth{width:100%;margin:0}
+/* unilaterálna séria: jedna séria = dva riadky (Ľ hore, P dole), číslo série a fajka cez oba */
+.wrow.un .wn,.srow.un .wn{grid-row:1/3;grid-column:1}.wrow.un .wc,.srow.un .ib{grid-row:1/3;grid-column:-2;align-self:center}
+.wrow.un,.srow.un{row-gap:5px}.wstr{font-style:normal;font-weight:800;font-size:12px;color:var(--ac);align-self:center;margin-right:auto}
+.wrow.ok .wstr{color:#fff}
+
+/* postava v animáciách cvikov (src/postava.js) – farby ako svalová mapa */
+.cv-telo path{stroke:#07090b;stroke-width:.62;stroke-linejoin:round}.cv-sv{fill:#4a555e}.cv-telo .cv-m1{fill:var(--ac)}.cv-telo .cv-m2{fill:#7fd8df}.cv-telo .cv-ln{fill:none;stroke-width:.42;opacity:.85}
+.cv-far{filter:brightness(.62)}html[data-theme=light] .cv-far{filter:brightness(.8)}
+.cv-plo{fill:none;stroke:var(--mu);stroke-width:.7;opacity:.7}.cvsvg .cv-pl{fill:#20262b;stroke:#0b0d0f;stroke-width:1.2}.cvsvg .cv-db{fill:#2c343b;stroke:#8b98a3;stroke-width:.6}.cv-dbo{fill:#8b98a3}.cvsvg .cv-bar{stroke:#b9c4cd;stroke-width:1.8}.cvsvg .cv-hnd{stroke:#8b98a3}
+.cvsvg .cv-sc{stroke:#7b8690;fill:#59636c;opacity:.75}.cvsvg .cv-plo{stroke:#8b98a3}
+
+/* prenos tréningov z inej appky (src/import-treningov.js) */
+.imd{border-bottom:1px solid var(--line)}.imd:last-child{border:0}.imd summary{list-style:none;cursor:pointer;border:0}.imd summary::-webkit-details-marker{display:none}.imd[open] summary .mu{transform:rotate(90deg)}.imd p{margin:0 16px 14px}
+.imc{flex-direction:column;align-items:stretch;gap:8px}.imc>div{display:flex;justify-content:space-between;gap:10px}.imc select{width:100%;font-size:15px}

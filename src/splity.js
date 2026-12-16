@@ -28,11 +28,14 @@ function spPouzi(n){const s=DB.splity.find(x=>x.n==n);if(!s)return;s.start=spSta
 {const sw0=swapName;swapName=function(a,b){sw0(a,b);(DB.splity||[]).forEach(s=>s.days=s.days.map(x=>x==a?b:x))}}
 
 // ikona dňa podľa typu
-const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":"🏋️";
+// ikona dňa: emoji, ktorým sa názov tréningu začína („🔥 Push“ → 🔥), inak činka; denTx = názov bez neho
+const EMOZ=/^(\p{Extended_Pictographic}(\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*|\p{Regional_Indicator}{2})\s*/u;
+const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":String(w).match(EMOZ)?.[1]||"🏋️",denTx=w=>String(w).replace(EMOZ,"")||w;
 // tréningy ako dlaždice: len názov (postava so svalmi je až v úprave tréningu)
 function treningyHTML(){const L=Object.keys(DB.ex);
- return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}"><span class="trik">${ico(CINKA+'<path d="M8.7 12h6.6"/>')}</span><b>${esc(n)}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
-  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
+ return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}"><span class="trik">${EMOZ.test(n)?`<i>${denIk(n)}</i>`:ico(CINKA+'<path d="M8.7 12h6.6"/>')}</span><b>${esc(denTx(n))}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
+  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>
+  <button class="lnk2" style="display:block;margin:14px auto 0" data-a="go" data-v="importTr" data-i="">Preniesť tréningy z inej appky</button>`}
 function splityHTML(){spInit();
  return `<div class="grp" style="margin-top:12px">${DB.splity.map((s,i)=>{const on=s.n==DB.spA;
   return `<div class="rw spr ${on?"on":""}"><button class="spu" data-a="spUse" data-i="${i}" role="radio" aria-checked="${on}" aria-label="${on?"Vypnúť split":"Používať tento split"}"><i></i></button>
@@ -55,12 +58,12 @@ function spTelo(days){const g=spTyz(days),P=PARTIE.map(m=>({m,s:g[m]||0,p:wpct(g
   <div class="sppc"><b>${pct} %</b><span>týždenného cieľa svalov</span><small class="mu">${od}/${P.length} partií precvičených · cieľ ${GOAL} sérií na partiu</small></div>
   ${tr.length&&slabe.length?`<div class="sptp">${slabe.map(r=>{const c=tipCviky(r.m,1)[0],t=kam(r.m);return c?`<div class="row"><div style="flex:1;min-width:0"><b>${esc(r.m)}</b> <span class="mu sm">· ${r.p} %</span><div class="sm">${esc(c[0])}</div></div><button class="btn g sm2" data-a="spTip" data-i="${esc(c[0]+"|"+t)}">＋ ${esc(t)}</button></div>`:""}).join("")}</div>`:""}</div>`}
 VIEWS.spEd=()=>{const E=SPE;
- return{t:E.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="spSave">Uložiť</button>`,h:`<input id="spn" class="spnm" value="${esc(E.n)}" placeholder="Názov splitu" maxlength="34">
- <div class="grp spdn">${E.days.map((d,i)=>`<button class="rw" data-a="sheet" data-v="spDen" data-i="${i}"><span class="mu">${SP_DNI[i]}</span><b class="${d=="Voľno"?"mu":""}">${denIk(d)} ${esc(d)}</b><span class="mu">›</span></button>`).join("")}</div>
+ return{t:E.old?"Upraviť split":"Nový split",r:`<button class="btn" data-a="spSave">Uložiť</button>`,h:`<div class="nzr"><button class="nze" data-a="sheet" data-v="emo" data-i="sp" aria-label="Pridať emoji k názvu">${E.n.match(EMOZ)?.[1]||"🗓️"}</button><input id="spn" class="spnm" value="${esc(E.n)}" placeholder="Názov splitu" maxlength="40" aria-label="Názov splitu"></div>
+ <div class="grp spdn">${E.days.map((d,i)=>`<button class="rw" data-a="sheet" data-v="spDen" data-i="${i}"><span class="mu">${SP_DNI[i]}</span><b class="${d=="Voľno"?"mu":""}">${denIk(d)} ${esc(denTx(d))}</b><span class="mu">›</span></button>`).join("")}</div>
  ${spTelo(E.days)}
  <button class="btn big" style="width:100%" data-a="spSave">Uložiť split</button>${E.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="spRm">Zmazať split</button>`:""}`}};
 // výber pre deň: uložené tréningy, Kardio alebo Voľno
-SHEETS.spDen=i=>{const cur=SPE?.days[+i],opt=(n,sub)=>`<button class="dpo ${n==cur?"on":""}" data-a="spSet" data-i="${esc(i+"|"+n)}"><b>${denIk(n)} ${esc(n)}</b><span>${sub}</span></button>`;
+SHEETS.spDen=i=>{const cur=SPE?.days[+i],opt=(n,sub)=>`<button class="dpo ${n==cur?"on":""}" data-a="spSet" data-i="${esc(i+"|"+n)}"><b>${denIk(n)} ${esc(denTx(n))}</b><span>${sub}</span></button>`;
  return hdl(SP_DNI[+i])+`<div class="shc"><div class="dpg">${Object.keys(DB.ex).map(n=>opt(n,[...new Set(exs(n).map(MU))].slice(0,3).join(", "))).join("")}${opt("Kardio","beh, bicykel…")}${opt("Voľno","oddych")}</div></div>`};
 // split s iným počtom dní sa v editore rozloží na týždeň Po–Ne
 const sp7=L=>L.length?[...Array(7)].map((_,i)=>L[i%L.length]):[...Object.keys(DB.ex).slice(0,3),"Voľno","Voľno","Voľno","Voľno"].concat(Array(7).fill("Voľno")).slice(0,7);
@@ -88,5 +91,9 @@ Object.assign(ACT,{
  // kardio deň: prázdny tréning „Kardio“ + rovno výber aktivity
  kdStart:()=>{if(!DB.wo)DB.wo={n:"Kardio",t0:Date.now(),i:0,ex:[]};S[tab].push({v:"wo",bt:curT});
   if(!DB.wo.ex.length){PK={to:"wo"};PKg="Kardio";PKe="";PKq="";S[tab].push({v:"lib",bt:curT})}render("push")}});
-root.addEventListener("input",e=>{if(e.target.id=="spn"&&SPE)SPE.n=e.target.value});
+root.addEventListener("input",e=>{if(e.target.id=="spn"&&SPE){e.target.value=SPE.n=e.target.value.replace(/\|/g,"");const b=$(".nze");if(b)b.textContent=SPE.n.match(EMOZ)?.[1]||"🗓️"}});
+/* emoji k názvu tréningu alebo splitu: výber z panela (dá sa písať aj priamo z klávesnice); dá sa na začiatok názvu a slúži ako ikona */
+const EMOJI="💪 🏋️ 🔥 ⚡ 🦵 🍑 🦍 🐂 🦁 🐺 🦅 🚀 💥 🎯 🏆 🥇 ⭐ ❤️ 💙 💚 💜 🖤 🧡 💛 😈 😤 🥵 😎 🤖 👑 🧱 ⚙️ 🛡️ ⚔️ 🔱 🧊 🌋 ☀️ 🌙 🌊 🏃 🚴 🥊 🧘 🤸 🏊 ⚽ 🏀".split(" ");
+SHEETS.emo=k=>hdl("Emoji k názvu")+`<div class="shc"><div class="emg">${EMOJI.map(e=>`<button data-a="emoSet" data-i="${k}|${e}">${e}</button>`).join("")}</div><button class="btn g" style="width:100%;margin-top:12px" data-a="emoSet" data-i="${k}|">Bez emoji</button></div>`;
+ACT.emoSet=s=>{const[k,e]=s.split("|"),O=k=="sd"?SD:SPE,b=O.n.replace(EMOZ,"");O.n=e?(e+" "+b).slice(0,40):b;SH=null;render()};
 spInit();

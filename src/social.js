@@ -11,7 +11,7 @@
    ============================================================ */
 const MIN=6e4;
 // posledný stav zo servera – uloží sa v telefóne, takže feed sa ukáže hneď aj bez internetu
-DB.soc={me:null,users:[],feed:[],dm:{}};const SO=DB.soc;
+DB.soc={me:null,users:[],feed:[],dm:{},cit:{}};const SO=DB.soc;
 Object.assign(DB.me,{fol:[],note:"",gym:false});
 const SOCV=["home","user","fl","post","inbox","chat","find"]; // obrazovky, ktoré sa obnovujú zo servera
 const EMO=["❤️","🙌","🔥","👏","💪","😍","😮","😂"];
@@ -29,13 +29,13 @@ const spojDm=(a=[],b=[])=>{const v=new Set();return[...a,...b].filter(x=>{const 
 function kamSpoj(x,id){const k=kamOf(id),pred=JSON.stringify(k);let chyba=k.t>(x.me.folT||0);
  if(!chyba)Object.assign(k,{t:x.me.folT||0,fol:x.me.fol,blok:x.me.blok||[]});else{x.me.fol=k.fol;x.me.blok=k.blok}
  for(const i of new Set([...Object.keys(k.dm),...Object.keys(x.dm)])){if(k.blok.includes(i)){delete x.dm[i];continue} // zablokovaný: chat sa neukáže
-  const S0=x.dm[i]||[];if((k.dm[i]||[]).some(m=>m.m&&!S0.some(y=>y.m&&y.ts==m.ts&&y.t==m.t)))chyba=true;k.dm[i]=x.dm[i]=spojDm(k.dm[i],S0)}
+  const S0=x.dm[i]||[];if((k.dm[i]||[]).some(m=>m.m&&!S0.some(y=>y.m&&y.ts==m.ts&&y.t==m.t)))chyba=true;k.dm[i]=x.dm[i]=spojDm(S0,k.dm[i])}
  const chcem=new Set([...k.fol,...Object.keys(k.dm)]);   // vizitky ľudí, aby ostali v zozname, aj keď ich server práve nepozná
  for(const u of x.users)if(chcem.has(u.id))k.u[u.id]={id:u.id,n:u.n,u:u.u,fme:u.fme,img:u.img?.length<600?u.img:""};
  for(const i in k.u)if(!chcem.has(i))delete k.u[i];else if(!x.users.some(u=>u.id==i))x.users.push({...k.u[i],nfo:0,nfl:0,np:0,fol:[],fl:[],note:"",st:null,priv:true,otv:false});
  if(JSON.stringify(k)!=pred)save();return chyba}
 // čo sa posiela serveru na obnovu: sledovaní, zablokovaní a len moje vlastné správy
-const kamZaloha=id=>{const k=kamOf(id);return{t:k.t,fol:k.fol,blok:k.blok,dm:Object.fromEntries(Object.entries(k.dm).map(([i,L])=>[i,L.filter(m=>m.m).map(({t,ts,p})=>({t,ts,p}))]).filter(([,L])=>L.length))}};
+const kamZaloha=id=>{const k=kamOf(id);return{t:k.t,fol:k.fol,blok:k.blok,dm:Object.fromEntries(Object.entries(k.dm).map(([i,L])=>[i,L.filter(m=>m.m).map(({t,ts,p,s,o})=>({t,ts,p,s,o}))]).filter(([,L])=>L.length))}};
 let obnT=0;
 
 /* --- spojenie so serverom --- */
@@ -51,24 +51,43 @@ function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)
  const sx=Object.fromEntries(Object.keys(DB.ex).map(w=>[w,exs(w).map(x=>{const c=exCfg(w,x);return[x,c.s||1,c.wu||0,c.ds||0,c.min||0]})]));
  return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr,st:staty(),sx,priv:DB.me.priv!==false}} // st = hodiny v gyme, počet tréningov, kg – verejné
 // dôkaz totožnosti: prihlásený = token zo Supabase, telefón bez účtu = jeho náhodný tajný kľúč (ST.skl)
-const socHl=async()=>{const t=AU.user&&(await SB.auth.getSession()).data.session?.access_token;return t?{Authorization:"Bearer "+t}:{}};
+// getSession vie na iPhone po návrate z pozadia „visieť“ (zámok úložiska) – po 6 s pokračujeme bez neho a skúsi sa to nabudúce
+const doCasu=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error("network")),ms))]);
+const socHl=async()=>{const t=AU.user&&(await doCasu(SB.auth.getSession(),6000)).data.session?.access_token;return t?{Authorization:"Bearer "+t}:{}};
 const kluc32=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+/* --- fotky zo sociálu: v pamäti + IndexedDB (localStorage je malý) ---
+   OM: id človeka/príspevku → {t: značka, img}; „o:<id>“ = fotka zo správy. Serveru hlásime, ktoré už máme (mam),
+   a on ich neposiela znova – predtým sa celý feed s fotkami sťahoval každých 15 s. */
+const OM=new Map();let omDb=null;
+const omOtvor=new Promise(r=>{try{const q=indexedDB.open((window.NEXUS_KLUC||"nexus")+".fotky",1);q.onupgradeneeded=()=>q.result.createObjectStore("f");q.onsuccess=()=>{omDb=q.result;r()};q.onerror=()=>r()}catch(e){r()}});
+const omStore=w=>omDb?.transaction("f",w?"readwrite":"readonly").objectStore("f");
+const omDaj=(k,img)=>{const v={t:SOCJ.zn(img),img};OM.set(k,v);omOtvor.then(()=>{try{omStore(1)?.put(v,k)}catch(e){}});return img};
+// po spustení: fotky z telefónu do pamäte a do uloženého feedu
+const omNacitaj=omOtvor.then(()=>new Promise(r=>{const s=omStore();if(!s)return r();const K=s.openCursor();K.onsuccess=()=>{const c=K.result;if(!c)return r();if(!OM.has(c.key))OM.set(c.key,c.value);c.continue()};K.onerror=()=>r()}))
+ .then(()=>{let z=0;for(const x of[...SO.users,...SO.feed])if(!x.img&&OM.has(x.id)){x.img=OM.get(x.id).img;z=1}if(z&&typeof socIdle=="function"&&socIdle())render()}).catch(()=>{});
+// odpoveď servera: „=“ → fotka, ktorú už mám; nové si odložím, nepotrebné zmažem
+function omDopln(x){const ziv=new Set();for(const y of[...x.users,...x.feed]){ziv.add(y.id);if(y.img=="=")y.img=OM.get(y.id)?.img||"";else if(/^data:/.test(y.img||""))omDaj(y.id,y.img)}
+ for(const k of OM.keys())if(!k.startsWith("o:")&&!ziv.has(k)&&OM.size>150){OM.delete(k);try{omStore(1)?.delete(k)}catch(e){}}}
 // jedna požiadavka na server; odpoveď = aktuálny stav (ľudia, feed, správy)
+let socB=0,socSig=""; // socB = práve beží obnova na pozadí, socSig = podoba posledného stavu (nezmenený sa neprekresľuje)
 async function soc(op,data={}){if(window.ONB)return false;
  // ukážka (?demo) má vymyslený profil Mareka – na skutočný server ho neposielame, inak by každé otvorenie ukážky
  // pridalo ďalšieho „marek.fitNN“ medzi skutočných ľudí (ukazka.html a M GYM majú vlastný sociál v prehliadači – UK_ZAP)
  if(DB.demo&&!UK_ZAP){SO.ld=false;if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
+ if(op=="stav"){if(socB&&Date.now()-socB<45000)return false;socB=Date.now()} // pomalý server: obnovy sa nehromadia
  const id=myId();
- try{const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json",...await socHl()},body:JSON.stringify({op,me:id,kl:AU.user?undefined:ST.skl||=kluc32(),...(topIs("user")?{kto:S[tab].at(-1).p}:{}),...(op=="profil"?{kam:kamZaloha(id)}:{}),...data})}),j=await r.json();
+ try{await Promise.race([omNacitaj,new Promise(r=>setTimeout(r,1500))]);
+  const r=await fetch(API+"/api/social",{method:"POST",headers:{"Content-Type":"application/json",...await socHl()},body:JSON.stringify({op,me:id,kl:AU.user?undefined:ST.skl||=kluc32(),mam:[...OM].filter(([k])=>!k.startsWith("o:")).map(([k,v])=>k+"~"+v.t),...(topIs("user")?{kto:S[tab].at(-1).p}:{}),...(op=="profil"?{kam:kamZaloha(id)}:{}),...data})}),j=await r.json();
   if(id!=myId())return false; // medzitým sa prihlásil niekto iný
   if(!r.ok){if(r.status==404&&j.error=="Profil neexistuje"&&op!="profil")return await soc("profil",prof())&&soc(op,data); // server ma ešte nepozná
    throw new Error(j.error)}
-  const x=loc(j,id);if(kamSpoj(x,id)&&Date.now()-obnT>2e4){obnT=Date.now();setTimeout(()=>soc("obnov",{kam:kamZaloha(id)}))}
-  Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,err:false});if(DB.me.user!=x.me.u){DB.me.user=x.me.u;save()}DB.me.fol=x.me.fol; // prezývku mohol server zmeniť (obsadená) → hneď uložiť v telefóne
+  if(op=="stav")socB=0;const x=loc(j,id);omDopln(x);if(kamSpoj(x,id)&&Date.now()-obnT>2e4){obnT=Date.now();setTimeout(()=>soc("obnov",{kam:kamZaloha(id)}))}
+  Object.assign(SO,{me:x.me,users:x.users,feed:x.feed,dm:x.dm,cit:x.cit||{},vk:x.vk,err:false});const sig=JSON.stringify([x.me,x.users.map(bezFotky),x.feed.map(bezFotky),x.dm,x.cit,DB.me.fol]),ine=sig!=socSig;socSig=sig;sprNove(x.dm);if(DB.me.user!=x.me.u){DB.me.user=x.me.u;save()}DB.me.fol=x.me.fol; // prezývku mohol server zmeniť (obsadená) → hneď uložiť v telefóne
   SO.ld=false;
   if(mode=="app"&&S[tab].at(-1).v=="find"&&!SH){setT("fl",findL(FQ),1);return true}   // hľadanie: len zoznam, kurzor a text ostanú
-  if(op=="stav"?socIdle():mode=="app"&&SOCV.includes(S[tab].at(-1).v))render();return true}
- catch(e){SO.err=true;SO.ld=false;if(mode=="app"&&S[tab].at(-1).v=="find")setT("fl",findL(FQ),1);if(op!="stav"&&op!="profil")toast(e.message&&!/fetch|network/i.test(e.message)?e.message:"Nie si pripojený na internet");
+  if(topIs("chat")&&!SH){chObnov();return true}                                  // chat: len správy, rozpísaný text ostane
+  if(op=="stav"?ine&&socIdle():mode=="app"&&SOCV.includes(S[tab].at(-1).v))render();return true}
+ catch(e){if(op=="stav")socB=0;const bolo=SO.err;SO.err=true;SO.ld=false;if(op=="stav"&&bolo&&tab=="home"&&S[tab].at(-1).v!="find")return false;if(mode=="app"&&S[tab].at(-1).v=="find")setT("fl",findL(FQ),1);if(op!="stav"&&op!="profil")toast(e.message&&!/fetch|network/i.test(e.message)?e.message:"Nie si pripojený na internet");
   else if(mode=="app"&&tab=="home")render();return false}}
 // obnova na pozadí len vtedy, keď používateľ práve nepíše ani nevyberá
 const socIdle=()=>mode=="app"&&SOCV.includes(S[tab].at(-1).v)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&!SH?.sel?.length;
@@ -76,7 +95,7 @@ let socWho="";
 // po spustení appky a po prihlásení/odhlásení: pošli profil a stiahni stav
 function socStart(){if(window.ONB||socWho==myId())return;socWho=myId();soc("profil",prof())} // počas úvodnej obrazovky (src/start.js) ešte nie
 // až keď sú načítané všetky skripty (ucet.js s prihlásením je za týmto súborom)
-addEventListener("DOMContentLoaded",async()=>{try{await SB?.auth.getSession()}catch(e){}socStart()});
+addEventListener("DOMContentLoaded",async()=>{try{if(SB)await doCasu(SB.auth.getSession(),6000)}catch(e){}socStart()});
 // každých 15 s čerstvý stav; ak sa môj profil zmenil (nový split, tréning…), pošle sa aj on – kamaráti vidia aktuálne splity
 let profPosl="";
 // Mimo obrazoviek sociálu sa raz za minútu pošle aspoň „stav“ – Render Free pri reštarte zabudne používateľov
@@ -111,7 +130,8 @@ const I={heart:(on,w)=>svg('<path d="M12 20s-7.5-4.6-9.4-9.3A5 5 0 0 1 12 6.2a5 
  find:svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',"none","currentColor",30)};
 // plusko ako SVG – znak „+“ v písme nie je v kruhu presne v strede
 const PLUS='<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-const inboxBtn=()=>`<button class="ib" data-a="go" data-v="inbox" data-i="" aria-label="Správy">${I.send(28)}</button>`;
+// správy + číslo neprečítaných (sprPocet v spravy.js)
+const inboxBtn=()=>{const n=sprPocet();return `<button class="ib ibs" data-a="go" data-v="inbox" data-i="" aria-label="Správy${n?`, neprečítané: ${n}`:""}">${I.send(28)}${n?`<i class="bdg">${n>99?"99+":n}</i>`:""}</button>`};
 /* zmenší fotku pred odoslaním (menej dát) */
 function shrink(file,max,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);cb(c.toDataURL("image/jpeg",.82))};im.src=URL.createObjectURL(file)}
 
@@ -156,37 +176,12 @@ function kopSplit(u,n){const L=u?.sx?.[n];if(!L?.length)return null;const ex=L.m
 
 /* ============ OBRAZOVKY ============ */
 Object.assign(VIEWS,{
-/* profil používateľa (aj môj vlastný – id "me") */
-user:id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div class="card mu">Profil sa nenašiel.</div>'};
- const mu=me||u.otv||u.fitko,bl=blokL().includes(id),Ps=SO.feed.filter(f=>f.uid==id&&(f.img||u.fitko)),lk=mu?"go":"lockd";
- const tile=f=>`<button class="gt" data-a="go" data-v="post" data-i="${f.id}" style="background:${f.img?`center/cover url(${f.img})`:grad(u.c)}" aria-label="Príspevok">${f.img?"":`<span>${esc(f.txt.slice(0,40))}</span>`}</button>`;
- const pic=`<div class="pfa">${av(u,86)}${me?`<button class="plus" data-a="sheet" data-v="me" data-i="" aria-label="Pridať">${PLUS}</button>`:u.gym&&!u.fitko?'<i class="gd"></i>':""}</div>`;
- const btns=me||u.fitko?"":bl?`<div class="pfb"><button class="btn g" data-a="blok" data-i="${id}">Odblokovať</button></div>`:`<div class="pfb"><button class="btn ${iFol(id)?"g":""}" data-a="fol" data-i="${id}">${iFol(id)?"Sledované ✓":fMe(id)?"Sledovať späť":"Sledovať"}</button><button class="btn g" data-a="go" data-v="chat" data-i="${id}">💬 Napísať správu</button></div>`;
- const priv=me||u.fitko?"":mu?`${u.split?`<div class="lab">Tento týždeň</div><div class="spl">${SPLIT_D.map(d=>{const w=u.split[d]||"Voľno";return `<div class="${w=="Voľno"?"off":""} ${d==WD[TD.getDay()]?"now":""}"><span>${d}</span><b>${w=="Voľno"?"—":esc(w)}</b></div>`}).join("")}</div>`:""}
-   ${u.split&&u.sx?`<button class="btn g" style="width:100%;margin-top:10px" data-a="kopTyz" data-i="${id}">⧉ Skopírovať celý týždeň</button>`:""}
-   ${u.sx&&Object.keys(u.sx).length?`<div class="lab">Tréningy</div><div class="grp">${Object.entries(u.sx).map(([n,L])=>`<div class="rw"><div style="min-width:0"><b>${esc(n)}</b><div class="mu sm">${esc(L.map(e=>(e[1]>1?e[1]+"× ":"")+e[0]).join(", "))}</div></div><button class="btn g sm" data-a="kopSpl" data-i="${id}|${esc(n)}">Skopírovať</button></div>`).join("")}</div>`:""}
-   ${u.tr.length?`<div class="lab">Posledné tréningy</div><div class="grp">${u.tr.map(t=>`<div class="rw"><b>${esc(t[1])}</b><span class="mu sm">${esc(t[0])}</span></div>`).join("")}</div>`:""}`
-  :`<div class="card lock">🔒 <div><b>Súkromný účet</b><div class="mu sm">${iFol(id)?`Čaká sa, kým ťa <b>@${esc(u.u)}</b> začne sledovať späť. Potom`:`Sleduj <b>@${esc(u.u)}</b> – keď ťa začne sledovať späť,`} uvidíš split, tréningy, príspevky a koho sleduje. Napísať správu mu môžeš aj teraz.</div></div></div>`;
- return{t:u.fitko?u.n:"@"+u.u,h:`<div class="pf">${pic}<div class="pfs"><div><b>${me?Ps.length:Math.max(Ps.length,u.np||0)}</b><span>príspevky</span></div><button data-a="${lk}" data-v="fl" data-i="${id}:in"><b>${u.nfl}</b><span>sledovatelia</span></button><button data-a="${lk}" data-v="fl" data-i="${id}:out"><b>${u.nfo}</b><span>sleduje</span></button></div></div>
-  <div style="margin:10px 2px 12px"><b>${esc(u.fitko?u.n:u.u)}</b>${u.gym&&!u.fitko?` <span class="pill ok">Vo fitku</span>`:""}${!me&&fMe(id)&&!iFol(id)?` <span class="pill wa">Sleduje ťa</span>`:""}${u.fitko?"":`<div class="mu sm">${esc(u.n)}</div>`}${u.note?`<div class="mu sm" style="margin-top:4px">💭 ${esc(u.note)}</div>`:""}</div>
-  ${u.fitko?"":statyHTML(me?staty():u.st)}
-  ${btns}${priv}<div class="lab">Príspevky</div>${Ps.length?`<div class="gr">${Ps.map(tile).join("")}</div>`:`<div class="card mu">${!mu&&u.np?"Príspevky uvidíš, keď sa budete sledovať navzájom.":"Zatiaľ žiadne príspevky."}</div>`}${me||u.fitko||bl?"":`<button class="lnk" style="display:block;margin:18px auto 0;color:var(--bad)" data-a="blok" data-i="${id}">Zablokovať @${esc(u.u)}</button>`}`}},
 /* zoznam sledovateľov / sledovaných – parameter "id:in" alebo "id:out" */
 fl:p=>{const[id,k]=p.split(":"),u=usr(id),L=(k=="in"?u.fl:u.fol).map(usr).filter(Boolean);
  return{t:k=="in"?"Sledovatelia":"Sleduje",h:`<div class="grp">${L.map(urow).join("")||'<div class="rw mu">Zatiaľ nikto</div>'}</div>`}},
 find:()=>({t:"Nájsť ľudí",after:()=>{if(Date.now()-(SO.tf||0)>3000){SO.tf=Date.now();SO.ld=true;setT("fl",findL(FQ),1);soc("stav")}},   // pri otvorení vždy čerstvý zoznam všetkých ľudí
   h:`<input id="fq" class="srch" placeholder="🔍 Prezývka alebo meno a priezvisko" value="${esc(FQ)}" style="margin-bottom:12px"><div id="fl">${findL(FQ)}</div>`}),
 post:id=>({t:"Príspevok",h:postHTML(pst(id))}),
-inbox:()=>{const dm=id=>SO.dm[id]||[],cas=u=>dm(u.id).at(-1)?.ts||0, // chaty od najnovšieho, pod nimi kamaráti, s ktorými som ešte nepísal
-  V=SO.users.filter(u=>!u.fitko&&!blokL().includes(u.id)&&(iFol(u.id)||dm(u.id).length)).sort((a,b)=>cas(b)-cas(a)),
-  zi=u=>!iFol(u.id)&&dm(u.id).length&&!dm(u.id).some(m=>m.m), // žiadosť = píše mi niekto, koho nesledujem a neodpísal som
-  L=V.filter(u=>!zi(u)),Z=V.filter(zi),rad=L=>L.map(u=>{u=usr(u.id);const m=dm(u.id).at(-1);return `<button class="rw" data-a="go" data-v="chat" data-i="${u.id}"><span class="row" style="justify-content:flex-start;gap:12px">${av(u,46,true)}<span><b>${esc(u.u)}</b><div class="mu sm">${m?(m.m?"Ty: ":"")+esc(m.t):"Napíš prvú správu"}</div></span></span><span class="mu sm">${m?ago(m.ts):"›"}</span></button>`}).join("");
-  return{t:"Správy",h:`${Z.length?`<div class="lab">Žiadosti o správu</div><div class="grp">${rad(Z)}</div><div class="lab">Chaty</div>`:""}<div class="grp">${rad(L)||'<div class="rw mu sm">Zatiaľ žiadne chaty. Nájdi kamaráta a na jeho profile ťukni na Napísať správu.</div>'}</div>
-   <button class="btn g" style="width:100%;margin-top:12px" data-a="go" data-v="find" data-i="">🔍 Nájsť ľudí</button>`}},
-chat:id=>{const u=usr(id),L=SO.dm[id]||[],cudzi=u&&L.length&&!iFol(id)&&!L.some(m=>m.m);if(!u)return{t:"Správy",h:""};
- return{t:"@"+u.u,end:true,h:`<div class="chat">${L.map(m=>m.p?`<button class="msg ${m.m?"me":"them"}" data-a="go" data-v="post" data-i="${m.p}">${esc(m.t)} ›</button>`:`<div class="msg ${m.m?"me":"them"}">${esc(m.t)}</div>`).join("")||`<p class="mu sm" style="text-align:center">Napíš @${esc(u.u)} prvú správu 👋</p>`}</div>
-  ${cudzi?`<div class="card sm"><b>@${esc(u.u)}</b> ti píše prvýkrát. Keď odpíšeš, začnete si písať. <button class="lnk" style="color:var(--bad)" data-a="blok" data-i="${id}">Zablokovať</button></div>`:""}
-  ${!blokL().includes(id)?`<div class="row" style="gap:8px;margin-top:12px"><input id="msg" placeholder="Správa…" maxlength="500" data-enter="msg" data-ei="${id}"><button class="btn" data-a="msg" data-i="${id}">Poslať</button></div>`:'<p class="mu sm">Tohto človeka máš zablokovaného.</p>'}`}},
 note:()=>({t:"Poznámka",h:`<div class="card"><p class="mu sm" style="margin-top:0">Krátka poznámka sa ukáže nad tvojou fotkou (max. 60 znakov).</p><input id="nte" maxlength="60" value="${esc(DB.me.note||"")}" placeholder="Na čo myslíš?" data-enter="ntsave"><div class="row" style="margin-top:10px"><button class="btn g" data-a="ntdel">Zmazať</button><button class="btn" data-a="ntsave">Zdieľať</button></div></div>`}),
 newpost:()=>({t:"Nový príspevok",h:`<label for="npf" id="npv" class="pom npk">${npPrev()}</label><input id="npf" type="file" accept="image/*" hidden>
  <input id="npt" placeholder="Napíš popis…" maxlength="200" style="margin:12px 0 8px"><input id="npw" placeholder="Tréning (napr. Push · Bench 100 kg)" maxlength="40"><button class="btn big" style="width:100%;margin-top:12px" data-a="npub">Zdieľať</button>`})});
@@ -244,8 +239,6 @@ Object.assign(ACT,{
  blok:async s=>{const u=usr(s),b=blokL().includes(s);if(!b&&!confirm(`Zablokovať @${u.u}? Nebude ti môcť písať ani vidieť tvoj profil a prestanete sa sledovať.`))return;
   if(await soc("blok",{id:s}))toast(b?"Odblokované":"Zablokované")},
  lockd:()=>toast("Zoznam uvidíš, keď sa budete sledovať navzájom"),
- // keď sa správa neodošle (bez internetu), text sa vráti do políčka
- msg:async s=>{const t=val("msg");if(!t.trim())return;$("#msg").value="";if(!await soc("msg",{id:s,t})){const i=$("#msg");if(i&&!i.value)i.value=t}},
  // zdieľanie: výber kamarátov bez prekreslenia (aby nezmizol text v hľadaní)
  shsel:(s,t)=>{t.classList.toggle("on");SH.sel=t.classList.contains("on")?[...SH.sel,s]:SH.sel.filter(x=>x!=s);
   const b=$("#shgo");b.classList.toggle("hide",!SH.sel.length);b.firstElementChild.textContent=SH.sel.length>1?`Poslať (${SH.sel.length})`:"Poslať"},

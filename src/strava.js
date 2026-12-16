@@ -98,7 +98,7 @@ function foodList(q=""){q=nrm(q.trim());
   akcie=`<button class="rw fr" data-a="recNew"><span class="fth femo" style="color:var(--ac)">＋</span><div style="flex:1"><b style="color:var(--ac)">Vytvoriť vlastné jedlo alebo recept</b><div class="mu sm">Zo surovín – hodnoty sa prepočítajú samy</div></div></button>
   <button class="rw fr" data-a="go" data-v="recepty" data-i=""><span class="fth femo">⭐</span><div style="flex:1"><b>Recepty komunity</b><div class="mu sm">Hľadanie, hodnotenia a postupy prípravy</div></div><span class="mu">›</span></button>`;
  return `${own?`<div class="grp">${akcie}</div>`:""}<div class="grp">${L.slice(0,150).map(f=>`<button class="rw fr" data-a="go" data-v="${f.id[0]=="r"?"recdet":"fdet"}" data-i="${f.id[0]=="r"?f.id.slice(1):f.id}">${fimg(f)}<div style="flex:1;min-width:0"><b>${esc(f.n)}</b>
-  <div class="mu sm">${f.z?`☕ ${Math.round(f.caf*f.g/100)} mg kofeínu · ${esc(f.u.split(" (")[0])}`:f.por?`${f.k} kcal / ${esc(f.u)}${f.gp&&!/\(/.test(f.u)?` (${f.gp} g)`:""}`:(x=>`${x.k} kcal / 100 ${jG(f)} · B ${x.p} · S ${x.s} · T ${x.f}`)(na100J(f))}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
+  <div class="mu sm">${f.z&&f.z!="bls"?`☕ ${Math.round(f.caf*f.g/100)} mg kofeínu · ${esc(f.u.split(" (")[0])}`:f.por?`${f.k} kcal / ${esc(f.u)}${f.gp&&!/\(/.test(f.u)?` (${f.gp} g)`:""}`:(x=>`${x.k} kcal / 100 ${jG(f)} · B ${x.p} · S ${x.s} · T ${x.f}`)(na100J(f))}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
   ${L.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${L.length-150}. Spresni hľadanie.</div>`:""}
   ${own?"":`<p class="mu sm" style="text-align:center;margin:4px 0 14px">Nenašiel si jedlo? <button class="lnk2 und" data-a="recNew">Vytvor vlastné jedlo alebo recept</button></p>`}`}
 // súčty vybraného množstva v detaile jedla (výber jednotky a počtu je v mnozstvo.js)
@@ -167,7 +167,7 @@ Object.assign(VIEWS,{
   const T=x=>[["Energia",Math.round(x.k)+" kcal"],["Bielkoviny",x.p+" g"],["Sacharidy",x.s+" g"],["z toho cukry",x.su+" g"],["Tuky",x.f+" g"],["Vláknina",x.fi+" g"],["Soľ",x.sa+" g"],...(x.caf?[["Kofeín",Math.round(x.caf)+" mg"]]:[])],
    tab100=(l,x)=>`<div class="lab">${l}</div><div class="grp">${T(x).map(([l,v],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
   return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}${f.caf&&f.u?` · ☕ ${Math.round(f.caf*f.g/100)} mg kofeínu v dávke`:""}</div>
-   ${f.z?`<div class="lab">Zloženie · ${esc(f.u)}</div><div class="card sm">${esc(f.z)}<div class="mu" style="font-size:11.5px;margin-top:8px">Podľa etikety výrobcu – receptúry sa menia, platí údaj na balení.</div></div>`:""}
+   ${f.z&&f.z!="bls"?`<div class="lab">Zloženie · ${esc(f.u)}</div><div class="card sm">${esc(f.z)}<div class="mu" style="font-size:11.5px;margin-top:8px">Podľa etikety výrobcu – receptúry sa menia, platí údaj na balení.</div></div>`:""}
    ${f.por?tab100("Na "+(/^\d/.test(f.u)?"":"1 ")+esc(f.u)+(f.gp?` (${f.gp} g)`:""),f):""}${tab100("Na 100 "+jG(f),x)}
    ${f.r?`<div class="lab">Suroviny</div><div class="card sm">${esc(f.i)}</div><div class="lab">Postup</div><div class="card sm">${esc(f.r)}</div>`:""}
    <div class="lab">${jeTek(f)?"Koľko si vypil":"Koľko si zjedol"}</div><div class="card">${mnHTML(f)}</div>

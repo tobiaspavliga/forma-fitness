@@ -25,6 +25,15 @@ const vidi = (d, me, id) => { const u = je(d, id) && d.users[id]; // smie me vid
   return !!u && (id == me || !!u.fitko || !blok(d, id, me) && !blok(d, me, id) && (u.priv === false || sleduje(d, me, id) && sleduje(d, id, me))); };
 const prijal = (d, me, od, L) => sleduje(d, me, od) || L.some(x => x.f == me);       // prijal me konverzáciu od človeka od?
 
+/* obrázky sa neposielajú dookola: appka v poli mam povie, ktoré už má (id~značka obrázka), a server namiesto nich pošle "=" */
+const zn = img => img.length.toString(36) + img.slice(-8, -2);
+function bezObr(r, mam) {
+  if (!Array.isArray(mam)) return r;
+  const M = new Set(mam); for (const x of [...r.users, ...r.feed]) if (x.img?.startsWith("data:") && M.has(x.id + "~" + zn(x.img))) x.img = "=";
+  return r;
+}
+const NAL = /^[a-z0-9-]{1,24}$/;                                                       // id nálepky (src/nalepky.js)
+
 /* stav pre používateľa me: ľudia, feed (ja + koho sledujem + oznamy fitka), moje správy */
 function stav(d, me, kto) {
   const M = d.users[me];
@@ -32,7 +41,7 @@ function stav(d, me, kto) {
   const fl = id => Object.values(d.users).filter(u => u.fol.includes(id)).map(u => u.id); // kto ho sleduje
   const pub = u => ({ id: u.id, n: u.n, u: u.u, img: u.img || "", fitko: !!u.fitko,
     gym: mut(u.id) && Date.now() - (u.gymTs || 0) < VO_FITKU, note: u.id == me || iF(u.id) && mut(u.id) ? u.note || "" : "", fme: fM(u.id),
-    priv: u.priv !== false, otv: mut(u.id), ...(u.id == me ? { folT: u.folT || 0, blok: u.blok || [] } : {}), // otv = jeho obsah vidím
+    priv: u.priv !== false, otv: mut(u.id), ...(u.id == me ? { folT: u.folT || 0, blok: u.blok || [], cit: u.cit || {} } : {}), // otv = jeho obsah vidím
     np: d.posts.filter(p => p.uid == u.id && p.img).length,
     nfo: u.fol.length, nfl: fl(u.id).length, st: u.st || null,          // štatistiky profilu sú verejné
     ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [], sx: u.sx || null } : { fol: [], fl: [] }) });
@@ -40,12 +49,13 @@ function stav(d, me, kto) {
   const feed = d.posts.filter(p => vidim.has(p.uid)).sort((a, b) => b.ts - a.ts).slice(0, 100).map(p => ({ ...p,
     liked: p.likes.includes(me), likes: p.likes.length, lb: p.likes.find(x => x != me && iF(x)) || "",
     cm: p.cm.map(c => ({ ...c, liked: c.likes.includes(me), likes: c.likes.length })) }));
-  const dm = {};
+  const dm = {}, cit = {}; // cit = dokedy si druhý prečítal môj chat („Videné“)
   for (const k in d.dm) { const [a, b] = k.split("|"); if (a != me && b != me) continue;
     const on = a == me ? b : a, L = d.dm[k]; if (blok(d, me, on)) continue;
     let c = 0; const ok = prijal(d, me, on, L);                                        // neprijatá žiadosť = len prvé správy
-    dm[on] = L.filter(x => x.f == me || ok || c++ < ZIAD).map(x => ({ m: x.f == me ? 1 : 0, t: x.t, ts: x.ts, p: x.p })); }
-  return { me: pub(M), users: Object.values(d.users).filter(u => u.id != me && !blok(d, u.id, me)).map(pub), feed, dm };
+    dm[on] = L.filter(x => x.f == me || ok || c++ < ZIAD).map(x => ({ m: x.f == me ? 1 : 0, t: x.t, ts: x.ts, p: x.p, s: x.s, o: x.o, h: (x.h || []).length || undefined }));
+    if (ok && je(d, on)) cit[on] = d.users[on].cit?.[me] || 0; }
+  return { me: pub(M), users: Object.values(d.users).filter(u => u.id != me && !blok(d, u.id, me)).map(pub), feed, dm, cit };
 }
 
 /* je prezývka voľná? + návrhy podobných voľných prezývok (z prezývky a mena, bez náhodných dlhých čísel) */
@@ -107,15 +117,28 @@ function akcia(d, b) {
     if (b.op == "post" ? !img : !txt) throw chyba(b.op == "post" ? "Príspevok musí mať fotku" : "Napíš text oznamu", 400); // text bez fotky = poznámka
     d.posts.push({ id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), uid, txt, w: s(b.w, 40), img, ts: Date.now(), likes: [], cm: [], sh: 0 });
   } else if (b.op == "msg") {                                 // správa – komukoľvek (neznámemu najviac ZIAD správ, kým neodpíše)
-    const to = s(b.id, 64), t = s(b.t, 500);
+    const to = s(b.id, 64), nal = NAL.test(b.s || "") ? b.s : undefined, foto = obr(b.img).startsWith("data:") ? b.img : "";
+    const t = s(b.t, 500) || (foto ? "📷 Fotka" : nal ? "Nálepka" : "");       // text vidí aj staršia verzia appky
+    if (b.img && (!foto || foto.length > 9e5)) throw chyba("Fotku sa nepodarilo spracovať – skús inú", 400);
     if (!t) throw chyba("Napíš správu", 400);
-    if (!/^[\w-]{5,64}$/.test(to) || to == me || to == "fitko" || !je(d, to) && !M.fol.includes(to)) throw chyba("Neznámy používateľ", 404); // kamarát po výpadku servera: správa naňho počká
+    if (!/^[\w-]{2,64}$/.test(to) || to == me || to == "fitko" || !je(d, to) && !M.fol.includes(to)) throw chyba("Neznámy používateľ", 404); // kamarát po výpadku servera: správa naňho počká
     if (blok(d, me, to)) throw chyba("Tohto človeka máš zablokovaného", 403);
     if (blok(d, to, me)) throw chyba("Tomuto človeku nemôžeš písať", 403);
     const L = d.dm[kluc(me, to)] ??= [];
     if (je(d, to) && !prijal(d, to, me, L) && L.filter(x => x.f == me).length >= ZIAD) throw chyba("Kým ti neodpíše alebo ťa nezačne sledovať, môžeš poslať najviac " + ZIAD + " správy", 403);
-    L.push({ f: me, t, ts: Date.now(), p: s(b.p, 40) || undefined });
+    if (foto && je(d, to) && !prijal(d, to, me, L)) throw chyba("Fotku môžeš poslať, až keď ti odpíše alebo ťa začne sledovať", 403);
+    const o = foto ? "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) : undefined;
+    if (o) (d.foto ??= {})[o] = { k: kluc(me, to), img: foto };         // fotka je uložená zvlášť, v správe je len jej id
+    L.push({ f: me, t, ts: Math.max(Date.now(), (L.at(-1)?.ts || 0) + 1), p: s(b.p, 40) || undefined, s: nal, o });
+    (M.cit ??= {})[to] = Date.now();
     const p = b.p && d.posts.find(p => p.id == b.p); if (p) p.sh++;   // zdieľaný príspevok
+  } else if (b.op == "cit") {                                 // prečítal som si chat s človekom id
+    const id = s(b.id, 64); if (d.dm[kluc(me, id)]) (M.cit ??= {})[id] = Date.now();
+  } else if (b.op == "srdce") {                               // ❤️ na správu (dvojité ťuknutie); ts = čas správy, m = 1 moja
+    const id = s(b.id, 64), x = (d.dm[kluc(me, id)] || []).find(x => x.ts == b.ts && (x.f == me) == !!b.m); if (!x) throw chyba("Správa už neexistuje", 404);
+    x.h = (x.h || []).includes(me) ? x.h.filter(y => y != me) : [...(x.h || []), me];
+  } else if (b.op == "foto") {                                // ukážka v prehliadači; na serveri ju vybaví server/social.js
+    const v = d.foto?.[b.o]; return { img: v && v.k.split("|").includes(me) ? v.img : "" };
   } else if (b.op != "stav") {                                // akcie s príspevkom
     const p = d.posts.find(p => p.id == b.id);
     if (!p || p.uid != me && !vidi(d, me, p.uid)) throw chyba("Príspevok už neexistuje", 404);
@@ -126,7 +149,7 @@ function akcia(d, b) {
     else if (b.op == "cml") { const c = p.cm[+b.j]; if (c) prepni(c.likes, me); }
     else throw chyba("Neznáma akcia", 400);
   }
-  return stav(d, me, s(b.kto, 64));
+  return bezObr(stav(d, me, s(b.kto, 64)), b.mam);
 }
 
 /* obnova zo zálohy v telefóne {t, fol, blok, dm}: server bez trvalého úložiska po reštarte všetko zabudne.
@@ -141,12 +164,12 @@ function obnov(d, me, M, k) {
     if (!ids([id]).length || id == "fitko" || !Array.isArray(L)) continue;
     const D = d.dm[kluc(me, id)] ??= [];
     for (const x of L.slice(-300)) { const tx = s(x?.t, 500), ts = Math.min(Date.now(), +x?.ts || 0);
-      if (tx && ts && !D.some(y => y.f == me && y.ts == ts && y.t == tx)) D.push({ f: me, t: tx, ts, p: s(x.p, 40) || undefined }); }
+      if (tx && ts && !D.some(y => y.f == me && y.ts == ts && y.t == tx)) D.push({ f: me, t: tx, ts, p: s(x.p, 40) || undefined, s: NAL.test(x.s || "") ? x.s : undefined, o: /^f[a-z0-9]{6,29}$/.test(x.o || "") ? x.o : undefined }); }
     D.sort((a, b) => a.ts - b.ts); if (!D.length) delete d.dm[kluc(me, id)];
   }
 }
 
 
-  const X = { akcia, stav };
+  const X = { akcia, stav, zn };
   if (typeof module == "object" && module.exports) module.exports = X; else window.SOCJ = X; // Node (server) alebo prehliadač
 })();

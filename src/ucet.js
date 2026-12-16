@@ -31,7 +31,8 @@ function setUser(u){AU.user=u||null;if(SO.me||u)setTimeout(socStart);if(!u)retur
 
 if(SB){
  SB.auth.getSession().then(({data})=>{setUser(data.session?.user);if(mode=="app")render();window.obPoOAuth?.(data.session?.user)}); // obPoOAuth = start.js (návrat z Google/Facebooku)
- SB.auth.onAuthStateChange((ev,s)=>{setUser(s?.user);
+ SB.auth.onAuthStateChange((ev,s)=>{const pred=AU.user?.id;setUser(s?.user);
+  if(pred===s?.user?.id&&!/RECOVERY|UPDATED/.test(ev))return; // ten istý človek (obnovený token, návrat do okna) → netreba prekresľovať, inak zmizne rozpísaný text
   if(ev=="PASSWORD_RECOVERY"){tab="prof";S.prof=[{v:"prof"},{v:"account",bt:tx("prof")},{v:"pwd",p:"reset",bt:"Účet"}]} // odkaz z e-mailu → nové heslo
   if(ev=="SIGNED_IN"&&/[?&]code=/.test(location.search))history.replaceState(null,"",back()); // po Google/Facebook upraceme adresu
   if(mode=="app")render();if(ev=="SIGNED_IN")window.obPoOAuth?.(s?.user)});

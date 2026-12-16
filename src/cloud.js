@@ -46,7 +46,7 @@ async function clPrihlaseny(u){if(!SB||!u||window.NEXUS_UKAZKA||CL.nac===u.id)re
  if(R?.data&&(st.uid!==u.id||!st.cas||new Date(R.upravene)>new Date(st.cas))){
   const d=R.data;d.ST={...d.ST,prihl:true};
   d.DB.ucet=d.DB.ucet||{email:u.email||"",user:d.DB.me?.user||"",p:u.app_metadata?.provider||"email",od:ISO};
-  localStorage.setItem(KEY,JSON.stringify(d));clZapis(u.id,R.upravene);localStorage.removeItem(OAK);
+  saveStop=true;localStorage.setItem(KEY,JSON.stringify(d));clZapis(u.id,R.upravene);localStorage.removeItem(OAK);
   return location.reload()}
  // v databáze ešte nič nie je (nový účet) alebo má telefón novšie údaje → údaje v telefóne patria tomuto účtu
  if(st.uid&&st.uid!==u.id){clNacisto(u);if(mode=="app")render()}

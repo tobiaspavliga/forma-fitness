@@ -43,7 +43,8 @@ async function pripPovol(){
   else toast("Pripomienky zapnuté – na webe prídu, kým je NEXUS otvorená.")}
  else toast("Toto zariadenie notifikácie nepodporuje.")}
 const tgPrip=ACT.tg;
-ACT.tg=s=>{tgPrip(s);if(/^n:/.test(s)&&ST.n[s.slice(2)])pripPovol()};
+ACT.tg=s=>{tgPrip(s);if(s=="n:správy"){ST.n["správy"]?ACT.upozZap():pushOdber(true);return} // správy majú vlastný odber (spravy.js)
+ if(/^n:/.test(s)&&ST.n[s.slice(2)])pripPovol()};
 
 // po každej zmene (prekreslení) obnovíme plán – s oneskorením, aby sa neplánovalo pri každom ťuknutí
 const renderPrip=render;render=a=>{renderPrip(a);clearTimeout(pripT);pripT=setTimeout(pripPlan,4000)};

@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         cakajuci = odkaz(getIntent());
+        registerPlugin(HlasPlugin.class); // hlas na konci oddychu
         super.onCreate(savedInstanceState);
         bridge.addWebViewListener(new WebViewListener() {
             @Override
