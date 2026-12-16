@@ -66,13 +66,17 @@ let chSig="";
 function chObnov(){const e=$("#chat");if(!e)return;const id=S[tab].at(-1).p;if(!usr(id))return;const h=chHTML(id);if(h!=chSig){chSig=h;const s=$(".scr"),dole=s.scrollHeight-s.scrollTop-s.clientHeight<140;e.innerHTML=h;if(dole)chDole()}
  if(!document.hidden)precitaj(id)}
 const chDole=()=>{const s=$(".scr");if(s)s.scrollTop=1e7;document.querySelectorAll("#chat .mf img").forEach(i=>{if(!i.complete)i.onload=()=>{s.scrollTop=1e7}})};
+// otvorenie klávesnice chat zmenší: keď som bol na konci správ, ostanem na konci; keď čítam staršie, nič sa neposunie
+let chKon=true;
+root.addEventListener("scroll",e=>{const s=e.target;if(s.classList?.contains("scr")&&topIs("chat"))chKon=s.scrollHeight-s.scrollTop-s.clientHeight<90},true);
+window.visualViewport?.addEventListener("resize",()=>{if(topIs("chat")&&chKon)for(const ms of [0,120,350])setTimeout(()=>topIs("chat")&&chDole(),ms)});
 const CHI={foto:svg('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.6"/>',"none","currentColor",22),
  gal:svg('<rect x="3.5" y="4" width="17" height="16" rx="3.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 5 4.5"/>',"none","currentColor",24),
  nal:svg('<path d="M20.5 12.5A8.5 8.5 0 1 0 12 20.5c0-5 3.5-8 8.5-8zM12 20.5l8.5-8"/><path d="M8.5 12.5a4 4 0 0 0 4 2.5M9 9.200v.1M14 9.200v.1"/>',"none","currentColor",24)};
 const chPrazdne=id=>!(CHD[id]||"").trim();
 VIEWS.chat=id=>{const u=usr(id),L=SO.dm[id]||[],cudzi=u&&L.length&&!iFol(id)&&!L.some(m=>m.m);if(!u)return{t:"Správy",h:'<div class="card mu">Profil sa nenašiel.</div>'};
  const bl=blokL().includes(id);
- return{t:"@"+u.u,si:true,end:true,after:()=>{chSig=$("#chat").innerHTML;chDole();precitaj(id)},
+ return{t:"@"+u.u,si:true,end:true,after:()=>{chSig=$("#chat").innerHTML;chKon=true;chDole();precitaj(id)},
   tt:`<button class="tt ttc" data-a="go" data-v="user" data-i="${id}">${av(u,40)}<span><b>${esc(u.u)}</b><small>${u.gym?"vo fitku":esc(u.n||"")}</small></span></button>`,
   h:`<div id="chat" class="chat">${chHTML(id)}</div>${cudzi?`<div class="card sm" style="margin-top:14px"><b>@${esc(u.u)}</b> ti píše prvýkrát. Keď odpíšeš, začnete si písať. <button class="lnk" style="color:var(--bad)" data-a="blok" data-i="${id}">Zablokovať</button></div>`:""}`,
   bar:bl?`<div class="chb"><p class="mu sm" style="margin:8px auto">Tohto človeka máš zablokovaného.</p></div>`
