@@ -1,5 +1,5 @@
 /* ===== PROGRES – grafy a ich zväčšené okná =====
-   Poradie: Denné návyky (navyky.js) → Telo a hmotnosť → Telesný tuk → Sila → Frekvencia → odznaky.
+   Poradie: Denné návyky (navyky.js) → Telo a hmotnosť → Telesný tuk → Sila → Sila partií (sila-partii.js) → Frekvencia → odznaky.
    Každý graf má vpravo hore oko a dá sa otvoriť aj ťuknutím na samotný graf (obal .gk s data-a="go").
    Okná: navDet (navyky.js), teloDet (váha, telesný tuk, výpočet tuku), tukDet (graf tuku + návod na meranie doma: US Navy a kaliper), silaDet „Zvýšenie sily“ (graf cviku + AI rozcvička pred rekordom), frekDet.
    Načíta sa po navyky.js. */
@@ -149,7 +149,7 @@ VIEWS.frekDet=()=>{const F=freqN(16),n=F.length,sum=F.reduce((a,b)=>a+b,0),mx=Ma
 
 /* ---------- obrazovka Progres ---------- */
 VIEWS.prog=()=>{if(!DB.sess[sx]&&Object.keys(DB.sess).length)sx=Object.keys(DB.sess)[0]; // vybraný cvik ešte nemá záznam → prvý, ktorý má
- return{t:tx("prog"),h:navKarta()+teloKarta()+tukKarta()+silaKarta()+frekKarta()+odzHTML()}};
+ return{t:tx("prog"),h:navKarta()+teloKarta()+tukKarta()+silaKarta()+silPartieKarta()+frekKarta()+odzHTML()}};
 
 Object.assign(ACT,{
  // telesný tuk v % do dnešného riadku DB.wt (keď dnes váha nie je, pridá riadok s poslednou váhou)

@@ -31,7 +31,7 @@ addEventListener("visibilitychange",()=>{if(document.hidden&&CL.t)clPosli()});
 PL.App?.addListener("pause",()=>{if(CL.t)clPosli()});
 
 /* nový účet na telefóne, kde boli údaje iného účtu → začne s prázdnou históriou (profil z registrácie) */
-function clNacisto(u){for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
+function clNacisto(u){for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
  for(const m in DB.fm)DB.fm[m]=[];for(const k in DB.kam)if(k!=u.id&&k!=ST.sid)delete DB.kam[k]; // kamaráti a chaty iného účtu
  DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.freq.fill(0);
  DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});DB.demo=false;DB.od=ISO;delete DB.mgym; // účet M GYM (src/mgym.js) patrí len svojmu účtu

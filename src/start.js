@@ -245,7 +245,7 @@ Object.assign(ACT,{
   Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",...ciel,
    plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
-  for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
+  for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
   for(const m in DB.fm)DB.fm[m]=[];
   DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.wt.length=0;DB.wt.push([TD.getDate()+"."+(TD.getMonth()+1)+".",f1(w),0]);
   DB.freq.fill(0);DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});

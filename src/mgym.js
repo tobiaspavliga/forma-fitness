@@ -44,7 +44,7 @@ function mgymNaplnit(){
  // váha za 8 týždňov (cieľ nabrať) → denné ciele (kalórie, makrá, voda, kofeín) ako po registrácii
  DB.wt.length=0;for(let t=7;t>=0;t--)DB.wt.push([mgDm(mgDen(-7*t)),f1(79.4+(7-t)*.35),0]);ciele();
  // história tréningov: každý deň rutiny od začiatku až po dnešok (jeden vynechaný tréning pred 20 dňami – ako v živote)
- for(const k of ["log","sess","prev","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
+ for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
  DB.act.length=0;DB.ton0=0;DB.wo=null;DB.od=isoOf(mgDen(-57));DB.demo=false;
  for(let n=-57;n<=0;n++)if(n!=-20)mgymTrening(mgDen(n),n==0);
  // suplementy, nastavenia, odznaky
