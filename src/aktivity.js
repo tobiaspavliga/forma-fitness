@@ -11,8 +11,10 @@
    r       beh – rovnica ACSM (Americká akadémia športovej medicíny)
    p       bežiaci pás – rýchlosť + sklon → do 7 km/h chôdza (LCDA), rýchlejšie beh (ACSM)
    b:x:kg  bicykel – MET podľa rýchlosti × x (terén, elektromotor) + stúpanie; kg = váha bicykla
-   W       stacionárny bicykel – voliteľne výkon vo wattoch (rovnica ACSM)
+   W:x     stroj s wattmi – voliteľne výkon (rovnica ACSM pre bicykel; x = 18,4 pre ručný ergometer)
    t:názov MET podľa priemernej rýchlosti z tabuľky AKT_V
+   c       veslo a SkiErg – watty alebo tempo (vzorec na displeji Concept2, opravený o váhu)
+   s       schodiskový stroj – počet vystúpaných poschodí;  j  švihadlo – skoky za minútu
    h:m:kg  stúpanie – m = MET pohybu bez stúpania, k tomu energia na nastúpané metre; kg = výstroj
    Načítava sa po kardio.js (kcalO2, bmr, ja); obrazovky sa zapoja cez VIEWS a ACT v mobile.js.
    ============================================================ */
@@ -81,13 +83,13 @@ Kolieskové lyže|5.5,8.3,12.5|t:kollyze|rollerski
 ["Fitko – kardio stroje","🏋️",`
 Rotoped|4,6.8,8|W|stacionarny bicykel, ergometer
 Spinning|6.8,8.8,9|W|indoor cycling, cycling hodina
-Eliptický trenažér|5,7,9||orbitrek, elliptical, crosstrainer
-Veslovací trenažér|5,7.5,11||veslo, concept2, rowing
-Stairmaster (schody)|~6.5,9.3,11||stepper, stepmill, schody vo fitku
+Eliptický trenažér|5,7,9|W|orbitrek, elliptical, crosstrainer
+Veslovací trenažér|5,7.5,11|c|veslo, concept2, rowing
+Stairmaster (schody)|~6.5,9.3,11|s|stepper, stepmill, schody vo fitku
 Stepper|~5,6.8,8||
-Air bike|~6,8.8,12||assault bike, echo bike
-SkiErg|~6.8,10.5,14||lyziarsky trenazer
-Ručný ergometer|2.8,3.5,4.3||arm ergometer
+Air bike|~6,8.8,12|W|assault bike, echo bike
+SkiErg|~6.8,10.5,14|c|lyziarsky trenazer
+Ručný ergometer|2.8,3.5,4.3|W:18.4|arm ergometer
 Zakrivený bežecký pás|5.3,11,14||curved treadmill
 Lyžiarsky trenažér (nordic)|6.8||ski machine
 Vibračná plošina|~2.3||power plate
@@ -109,7 +111,7 @@ Tlačenie saní|~6,8,10||sled push
 Funkčný tréning / TRX|~3.8,5.8,7.5||trx, bosu
 Bootcamp|5,7.8||vojensky trening
 Plyometria / skoky|~6,7.5,11||skoky na debnu
-Švihadlo|8.3,11.8,12.3||skakanie cez svihadlo, jump rope
+Švihadlo|8.3,11.8,12.3|j|skakanie cez svihadlo, jump rope
 Brušáky a core|2.8,3.8||abs, plank
 Elektrostimulácia (EMS)|~3.5,5||ems
 Hula hoop|5.8||obruc
@@ -372,7 +374,7 @@ Sauna|~1.5||
 const AKT_V={rychlochodza:[[7.2,6.5],[11.1,10.3],[13.3,13.8],[14.4,15.5]],inline:[[10,5.5],[14.4,7.5],[17.7,9.8],[21.3,12.3],[24,15.5]],
  longboard:[[10,5],[13.3,6.8],[16.2,8.3],[18.4,10.5]],kollyze:[[11.5,5.5],[15,6.8],[18.5,8.3],[22,10.5],[26,15]],bezky:[[4,6.8],[7.2,8.5],[10.4,11.3],[16,14],[22,16]],
  kraul:[[1.5,4.8],[2.06,5.8],[2.74,8],[4.1,10.5],[4.9,14.5]],lod:[[4.7,2.8],[8,5.8],[10,12.5]],lad:[[10,5.5],[14.5,7],[18,9],[26,13.8]],
- bike:[[8.9,3.5],[15.1,5.8],[17.6,6.8],[20.9,8],[24,10],[28.2,12],[34,16.8]]};
+ svihadlo:[[90,8.3],[110,11.8],[130,12.3]],bike:[[8.9,3.5],[15.1,5.8],[17.6,6.8],[20.9,8],[24,10],[28.2,12],[34,16.8]]};
 const metV=(t,v)=>{const T=AKT_V[t];if(v<=T[0][0])return Math.max(2,T[0][1]*v/T[0][0]);
  for(let i=1;i<T.length;i++)if(v<=T[i][0]){const[a,b]=T[i-1],[c,d]=T[i];return b+(d-b)*(v-a)/(c-a)}return T.at(-1)[1]};
 
@@ -403,7 +405,11 @@ function kcalAkt(a,x){const{w}=ja(),min=+x.min||0,pokoj=bmr()/1440*min,m=Math.ma
  else if(a.typ=="r"&&v){how="beh";net=obe(g=>acsm(S,g))*.005*w*(1+L)*min}
  else if(a.typ=="b"&&(v||m)){how="bicykel";const q=v?Math.max(2.5,metV("bike",v)*+a.a):a.M[0]; // stúpanie: účinnosť svalov 24 %, na okruhu sa časť vráti zjazdom
   net=metK(q)+(w+a.b)*9.81*m/.24/4184*(x.hore?1:.75)*(+a.a<1?.5:1)}
- else if(a.typ=="W"&&+x.W>0){how="watt";net=(10.8*x.W/w+3.5)*.005*w*min}
+ else if(a.typ=="W"&&+x.W>0){how="watt";net=((+a.a||10.8)*x.W/w+(a.a?0:3.5))*.005*w*min}
+ // Concept2: kcal/h = 4 × 0,8604 × W + 1,714 × váha v librách; watty z tempa = 2,8 / (s na meter)³
+ else if(a.typ=="c"&&(+x.W>0||v)){how="concept";net=Math.max(0,(3.4416*(+x.W>0?+x.W:2.8*S**3)+1.714*2.2046*w)/60*min-pokoj)}
+ else if(a.typ=="s"&&+x.po>0){how="stupanie";net=metK(2.5)+34*w*x.po*3.05/4184} // poschodie stroja = 3,05 m
+ else if(a.typ=="j"&&+x.sk>0){how="skoky";net=metK(metV("svihadlo",x.sk))}
  else if(a.typ=="t"&&v){how="rychlost";net=metK(metV(a.a,v))+(a.a=="bezky"||a.a=="kollyze"?stup(3)*(x.hore?1:.75):0)}
  else if(a.typ=="h"&&m){how="stupanie";net=metK(+a.a)+stup(a.b)}
  // prevýšenie bez vzdialenosti: MET turistiky už kopce obsahuje, preto rátame chôdzu po rovine 3,5 km/h (beh: ľahký) + stúpanie
@@ -412,9 +418,9 @@ function kcalAkt(a,x){const{w}=ja(),min=+x.min||0,pokoj=bmr()/1440*min,m=Math.ma
  else net=metK(M)*(1+L*(a.typ=="w"?1:0))
  return{k:min?Math.round(net+pokoj):0,net:Math.round(net),v,how}}
 const AKT_HOW={met:"Podľa MET aktivity (Compendium of Physical Activities 2024) a tvojej váhy, výšky, veku a pohlavia.",chodza:"Podľa rovnice LCDA pre chôdzu – rýchlosť, sklon, batoh a terén – a tvojich údajov.",beh:"Podľa rovnice ACSM pre beh – rýchlosť a sklon – a tvojich údajov.",
- bicykel:"Podľa priemernej rýchlosti, nastúpaných metrov a tvojich údajov.",watt:"Podľa výkonu vo wattoch (rovnica ACSM) a tvojej váhy.",rychlost:"Podľa priemernej rýchlosti (Compendium 2024) a tvojich údajov.",stupanie:"Podľa nastúpaných metrov a tvojich údajov."};
+ bicykel:"Podľa priemernej rýchlosti, nastúpaných metrov a tvojich údajov.",watt:"Podľa výkonu vo wattoch (rovnica ACSM) a tvojej váhy.",rychlost:"Podľa priemernej rýchlosti (Compendium 2024) a tvojich údajov.",concept:"Podľa výkonu alebo tempa (vzorec Concept2) a tvojej váhy.",skoky:"Podľa počtu skokov za minútu (Compendium 2024) a tvojich údajov.",stupanie:"Podľa nastúpaných metrov a tvojich údajov."};
 // ktoré políčka má aktivita: [kľúč, názov, jednotka, krok, príklad]
-const AKT_P={km:["Vzdialenosť","km",.5,"napr. 5"],kmh:["Rýchlosť","km/h",.5,"napr. 5,5"],skl:["Sklon (incline)","%",1,"0"],m:["Prevýšenie (nastúpané metre)","m",50,"napr. 600"],kg:["Batoh / záťaž","kg",1,"0"],W:["Priemerný výkon","W",10,"napr. 150"]};
-const aktPol=a=>({p:["kmh","skl"],w:["km","m","kg"],r:["km","m"],b:["km","m"],W:["W"],t:/bezky|kollyze/.test(a.a)?["km","m"]:["km"],h:["m"]})[a.typ]||[];
+const AKT_P={km:["Vzdialenosť","km",.5,"napr. 5"],kmh:["Rýchlosť","km/h",.5,"napr. 5,5"],skl:["Sklon (incline)","%",1,"0"],m:["Prevýšenie (nastúpané metre)","m",50,"napr. 600"],kg:["Batoh / záťaž","kg",1,"0"],W:["Priemerný výkon","W",10,"napr. 150"],po:["Vystúpané poschodia","posch.",5,"napr. 60"],sk:["Skoky za minútu","/min",10,"napr. 110"]};
+const aktPol=a=>({p:["kmh","skl"],w:["km","m","kg"],r:["km","m"],b:["km","m"],W:["W"],c:["km","W"],s:["po"],j:["sk"],t:/bezky|kollyze/.test(a.a)?["km","m"]:["km"],h:["m"]})[a.typ]||[];
 const cis=v=>parseFloat(String(v??"").replace(",","."))||0;
-const akX=x=>({min:cis(x.min),km:cis(x.km),kmh:cis(x.kmh),skl:cis(x.skl),m:cis(x.m),kg:cis(x.kg),W:cis(x.W),int:x.int,hore:x.hore}); // text z políčok → čísla
+const akX=x=>({min:cis(x.min),km:cis(x.km),kmh:cis(x.kmh),skl:cis(x.skl),m:cis(x.m),kg:cis(x.kg),W:cis(x.W),po:cis(x.po),sk:cis(x.sk),int:x.int,hore:x.hore}); // text z políčok → čísla

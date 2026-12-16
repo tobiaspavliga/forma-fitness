@@ -42,7 +42,7 @@ const aktHow=(a,x)=>{const r=kcalAkt(a,akX(x));return AKT_HOW[r.how]+(r.how=="me
 const aktVys=(a,x)=>{const X=akX(x),r=kcalAkt(a,X),m=a.typ=="p"&&X.skl>0?Math.round(X.kmh*X.min/60*1000*X.skl/100):0;
  return `<div style="font-size:34px;font-weight:800;margin-top:8px">≈ ${r.k} kcal</div><div class="mu sm">z toho ${r.net} kcal navyše oproti pokoju${r.v&&a.typ!="p"?" · "+f1(r.v).toString().replace(".",",")+" km/h":""}${a.typ=="p"&&r.v?" · "+f1(r.v*X.min/60).toString().replace(".",",")+" km":""}${m?" · nastúpaných "+m+" m":""}</div>`};
 const aktObn=()=>{const e=S[tab].at(-1),a=aktF(e.p);setT("aktV",aktVys(a,e.x),1);setT("aktHow",aktHow(a,e.x))};
-const AKT_MAX={min:1440,km:400,kmh:25,skl:40,m:9000,kg:60,W:600,vk:9999};
+const AKT_MAX={min:1440,km:400,kmh:25,skl:40,m:9000,kg:60,W:600,po:500,sk:250,vk:9999};
 // zápis hodnoty políčka: k = kľúč; vk = kalórie vlastnej aktivity, vn = jej názov
 function aktSet(k,v){if(k=="vn")return AQ.n=v;if(k=="vk")return AQ.k=v;S[tab].at(-1).x[k]=cis(v)>AKT_MAX[k]?AKT_MAX[k]:v;aktObn()}
 Object.assign(ACT,{

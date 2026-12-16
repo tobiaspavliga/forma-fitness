@@ -7,7 +7,7 @@ const JZ_I={EN:0,CS:1};
 if(typeof POTR_EN!="undefined")for(const[k,v]of Object.entries(POTR_EN))PREKLAD[k]??=[v,k];
 const JZ_PRED=["○ ","✓ ","✕ ","＋ ","+ ","⇄ ","‹ ","✨ "];       // značky pred textom – ostanú
 /* predpony pred názvom (cvik, jedlo…), ktorý sa sám prekladať nemusí */
-const JZ_PP={"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
+const JZ_PP={"Vlastné kardio „":["Custom cardio „","Vlastní kardio „"],"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
   "Dnes užité: ":["Taken today: ","Dnes užito: "],"Pridať do: ":["Add to: ","Přidat do: "],"Pridať: ":["Add: ","Přidat: "],
   "Pridať ":["Add ","Přidat "],"Odstrániť ":["Remove ","Odstranit "],"Zablokovať @":["Block @","Zablokovat @"],"Zapísané do: ":["Logged to: ","Zapsáno do: "],"Pridané do: ":["Added to: ","Přidáno do: "],"Zapísané: ":["Logged: ","Zapsáno: "],"Sleduješ @":["Following @","Sleduješ @"],"jedlo: ":["meal: ","jídlo: "]};
 const jzI=()=>JZ_I[ST.lang];                         // index do PREKLAD, pre SK undefined

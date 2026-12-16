@@ -37,7 +37,7 @@ VIEWS.teloDet=()=>{const W=DB.wt,L=W.at(-1),{bmi,t:tb}=tukBMI(),m=ST.bfm||{},z=j
 
 /* ---------- Sila a Zvýšenie sily ---------- */
 // cviky na výber: tie, ktoré majú záznam, + silové cviky zo splitov
-const silaCviky=()=>[...new Set([...Object.keys(DB.sess),...Object.values(DB.ex).flat().filter(x=>!isK(x))])];
+const silaCviky=()=>[...new Set([...Object.keys(DB.sess),...Object.values(DB.ex).flat()])].filter(x=>!isK(x));
 const silaChips=()=>`<div style="display:flex;gap:6px;overflow-x:auto;margin:8px 0">${silaCviky().map(x=>`<button class="btn ${x==sx?"":"g"}" style="white-space:nowrap;padding:6px 12px" data-a="sx" data-i="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
 // graf sily: čiara s jemnou výplňou, vodiace čiary s kg vľavo, posledný bod zvýraznený s hodnotou
 function silaGraf(ss){if(!ss.length)return '<div class="mu sm" style="padding:24px 0;text-align:center">Pri tomto cviku zatiaľ nie je zápis.</div>';

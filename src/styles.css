@@ -329,7 +329,7 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 /* tréning: zahrievacie + drop série, opakovania v zálohe (RIR), kardio (src/workout.js) */
 .wplus{display:flex;gap:6px;flex-wrap:wrap}.wplus .wwarm{margin-left:0}.wplus .wwarm:first-child{margin-left:4px}
 .wdrop{background:rgba(106,174,242,.16);color:#6aaef2}.wrow.d .wn{color:#6aaef2}
-.kgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kgr.k1{grid-template-columns:1fr}.kgr .wi input{max-width:70px}
+.kgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kgr.k1{grid-template-columns:1fr}.kgr .wi input{max-width:70px}.kgl{margin:0 4px 4px}
 /* riadok s políčkom RIR: číslo · kg × opak. · RIR · ✓ */
 .wrow.rr{grid-template-columns:30px 1fr 8px 1fr 52px 40px;gap:4px}.wrow.rr .wn{width:28px;height:28px}.wrow.rr .wi{padding:9px 4px}.wrow.rr .wi input{font-size:17px}
 .wrr{flex-direction:column;align-items:center;gap:0;padding:4px 4px!important}.wrr input{text-align:center!important;max-width:34px;font-size:16px!important}.wrr span{font-size:10px;line-height:1}
@@ -344,7 +344,7 @@ html.native input,html.native textarea{-webkit-user-select:text;user-select:text
 .sdc{display:flex;flex-wrap:wrap;gap:8px 12px;margin:8px 0 2px 30px}
 .stp{display:inline-flex;align-items:center;gap:6px;font-size:13px}.stp button{width:28px;height:28px;border-radius:50%;border:0;background:var(--line);color:var(--tx);font-size:16px;padding:0}.stp b{min-width:18px;text-align:center}
 /* súhrn tréningu (src/trening-suhrn.js) */
-.srow{display:grid;grid-template-columns:30px 1fr 10px 1fr 58px 34px;gap:5px;align-items:center;margin-top:6px}.srow.k{grid-template-columns:1fr 1fr 34px}
+.srow{display:grid;grid-template-columns:30px 1fr 10px 1fr 58px 34px;gap:5px;align-items:center;margin-top:6px}.srow.k{grid-template-columns:1fr 34px}
 .srow .wi{padding:7px 6px}.srow .wi input{font-size:16px}.srow .wn{width:26px;height:26px;font-size:13px}.srow.w .wn{color:#f59e0b}.srow.d .wn{color:#6aaef2}
 .srow select{padding:7px 4px;font-size:12.5px;border-radius:12px;min-width:0}
 
