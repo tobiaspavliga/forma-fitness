@@ -19,7 +19,7 @@ function woStats(W){const min=Math.max(1,Math.round(((W.t1||Date.now())-W.t0)/6e
   ser+=pw.length;P.forEach(s=>ton+=objS(s,e.uni));addSets(g,e.n,pw.length); // drop séria = objem, nie nová séria
   const top=Math.max(0,...pw.map(s=>Math.max(+s.kg||0,e.uni?+s.kg2||0:0))),b=best(e.n); // best = doteraz najťažšia séria (DB.sess)
   if(top>0&&b>0&&top>b)pr.push([e.n,top,b]);else if(top>0&&!b)nove.push([e.n,top])});
- const hr=W.hn>30?Math.round(W.hs/W.hn):0,silaMin=Math.min(180,Math.max(0,min-kmin)),
+ const hr=W.t1&&W.hrT===W.t1&&W.hr||0,silaMin=Math.min(180,Math.max(0,min-kmin)),
   ks=ser?kcalMET(MET_SILA,silaMin):0,kcal=hr?kcalHR(hr,min):ks+kk;
  return{min,ton,ser,pr,nove,g,kmin,kk,hr,silaMin,ks,kcal}}
 
@@ -53,7 +53,7 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
  // stručne: čísla, rekordy, postava, cviky na opravu, tipy – bez dlhých vysvetlení
  const tP=PARTIE.filter(m=>X.g[m]>=1); // hlavné partie dneška → na ne sa postava priblíži
  return{t:"Súhrn tréningu",h:`<div class="card wsh"><h2 style="margin:0">${esc(W.n)}</h2>
-  <div class="ftot">${tile(X.min+" min","čas")}${tile(kgS(jLb()?X.ton*2.2046:X.ton),jU()+" spolu")}${tile(X.ser,X.ser==1?"séria":X.ser>1&&X.ser<5?"série":"sérií")}${tile(X.kcal,"kcal")}</div></div>
+  <div class="ftot">${tile(X.min+" min","čas")}${tile(kgS(jLb()?X.ton*2.2046:X.ton),jU()+" spolu")}${tile(X.ser,X.ser==1?"séria":X.ser>1&&X.ser<5?"série":"sérií")}${tile(X.kcal,"kcal")}</div>${X.hr?`<div class="mu sm" style="margin-top:10px">❤️ Priemerný tep ${X.hr} · najvyšší ${W.hm} · z hodiniek</div>`:""}</div>
  ${X.pr.length||X.nove.length?`<div class="lab">Rekordy 🏆</div><div class="grp">${X.pr.map(([n,t,b])=>`<div class="rw"><b>${esc(n)}</b><span class="pill ok">${wt(t)} · +${wt(t-b)}</span></div>`).join("")}
   ${X.nove.map(([n,t])=>`<div class="rw"><b>${esc(n)}</b><span class="mu sm">prvýkrát · ${wt(t)}</span></div>`).join("")}</div>`:""}
  ${Object.keys(X.g).some(m=>PARTIE.includes(m))?`<div class="card zcard">${bodyZ(m=>X.g[m]?pcol(Math.min(100,Math.round(X.g[m]/6*100))):"",tP.length?tP:PARTIE.filter(m=>X.g[m]),1.35)}</div>`:""}
@@ -82,11 +82,12 @@ Object.assign(ACT,{
    const top=Math.max(...L.map(s=>s[0]));
    if(top>0)zapSila(e.n,top,k)});
   DB.ton0=(DB.ton0||0)+drop;
-  (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),x:H}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
+  (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),x:H,t:[W.t0,W.t1||Date.now()],...(X.hr?{hr:X.hr,hm:W.hm,kc:X.kcal}:{})}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
   const bol=DB.done[k];DB.done[k]=bol&&!bol.split(" + ").includes(W.n)?bol+" + "+W.n:bol||W.n; // druhý tréning v ten istý deň prvý neprepíše
   DB.trMin[k]=(DB.trMin[k]||0)+X.min; // dĺžka → hodiny v gyme na profile
-  if(!X.hr&&!dnes){if(DB.kcalD?.[k])DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku
-  else if(!X.hr){ // s hodinkami sú kalórie už v HR.kc (burn v mobile.js)
-   if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks});
-   W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:e.n+" · "+kTxt(e),k:kcalK(e)}))}
+  if(!dnes){if(DB.kcalD?.[k])DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku
+  else if(X.hr)DB.act.push({n:W.n+" · "+X.min+" min",k:X.kcal,hr:X.hr,t:W.t0}); // kalórie z tepu (zdravie.js)
+  else{ // t = začiatok tréningu: keď hodinky pošlú tep neskôr, kalórie sa spresnia (zdDopln)
+   if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks,t:W.t0});
+   W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:e.n+" · "+kTxt(e),k:kcalK(e),t:W.t0}))}
   DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${X.min} min · ${kgS(X.ton)} kg · ${X.kcal} kcal${X.pr.length?` · ${X.pr.length} PR 🏆`:""}`)}});

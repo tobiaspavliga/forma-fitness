@@ -56,10 +56,10 @@ const PLANS=[["Push/Pull/Legs + Upper/Lower",DB.split],["Upper/Lower 4×",{Po:"U
 /* --- stav --- */
 const S={home:[{v:"home"}],train:[{v:"train"}],food:[{v:"food"}],prog:[{v:"prog"}],prof:[{v:"prof"}]};
 let ADDM="Raňajky",curT="",planIx=0,buy=false,sx="Bench press",wI;
-const HR={v:128,dur:1520,kc:0},R={on:false,t:0,max:120,thr:115};
+const R={on:false,t:0};
 const split=()=>PLANS[planIx][1],MU=n=>isK(n)?"Kardio":(DB.lib.find(l=>l[0]==n)||LIB.find(l=>l[0]==n)||[0,"Core"])[1],exs=w=>[...(DB.ex[w]||[]),...(DB.extra[w]||[])];
 const fe=x=>typeof x=="number"?{...DB.fdb[x],g:0,x:1,e:DB.fdb[x].c=="Recepty"?"📖":"⭐"}:x; // záznam zjedeného jedla (staršie údaje = index do DB.fdb)
-const sum=k=>Object.values(DB.fm).flat().reduce((a,x)=>{x=fe(x);return a+(k=="caf"?cafX(x):x[k]||0)},0),burn=()=>(ST.watch?Math.round(HR.kc):0)+DB.act.reduce((a,x)=>a+x.k,0);
+const sum=k=>Object.values(DB.fm).flat().reduce((a,x)=>{x=fe(x);return a+(k=="caf"?cafX(x):x[k]||0)},0),burn=()=>DB.act.reduce((a,x)=>a+x.k,0);
 const left=()=>Math.ceil((new Date(DB.me.until)-TD)/864e5),best=x=>Math.max(0,...(DB.sess[x]||[]).map(s=>s[1]));
 const ton=()=>(DB.demo?128400:0)+(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
 /* --- svalová mapa: predný + zadný pohľad ---
@@ -173,7 +173,7 @@ const occHTML=()=>{const[t,s]=occTxt(),h=new Date().getHours(),b=bestHour(),m=Ma
 const fitOff=()=>`<button class="card" data-a="go" data-v="fitka" data-i="" style="display:block;width:100%;text-align:left"><div class="row"><b>Tvoje fitko</b><span class="pill no">Nepripojené</span></div>
  <p class="mu sm" style="margin:8px 0 0;line-height:1.5">${DB.me.fitId&&typeof FITKA!="undefined"&&FITKA.find(f=>f.id==DB.me.fitId)?esc(FITKA.find(f=>f.id==DB.me.fitId).n)+" zatiaľ nie je pripojené k NEXUS.":"Tvoje fitko zatiaľ nie je pripojené k NEXUS."} Keď ho majiteľ zaregistruje v portáli NEXUS, uvidíš tu svoju permanentku, kúpiš ju priamo v appke, vstúpiš cez turniket a uvidíš naživo, koľko ľudí práve cvičí.</p>
  <div style="margin-top:10px;color:var(--ac);font-weight:600">Prezrieť si fitká ›</div></button>`;
-const restHTML=()=>R.on?`<div class="timer">${fmt(R.t)}</div><div class="bar"><b style="width:${Math.max(0,Math.min(100,(150-HR.v)/(150-R.thr)*100))}%"></b></div><div class="mu sm" style="margin:8px 0">Oddych, kým tep klesne pod ${R.thr} BPM (teraz ${Math.round(HR.v)}) alebo uplynie ${R.max} s.</div><button class="btn g" data-a="skip">Preskočiť</button>`:`<div class="mu sm">Po zapísaní série sa spustí smart oddych podľa tepu z hodiniek.</div>`;
+const restHTML=()=>R.on?`<div class="timer">${fmt(Math.max(0,DB.rest-R.t))}</div><div class="bar"><b style="width:${Math.min(100,R.t/(DB.rest||1)*100)}%"></b></div><button class="btn g" style="margin-top:10px" data-a="skip">Preskočiť</button>`:`<div class="mu sm">Po zapísaní série sa spustí odpočet oddychu.</div>`;
 const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="set" style="grid-template-columns:1fr auto"><span>${p[0]}<span class="mu sm"> · +${p[2]} dní</span></span><button class="btn" data-a="plan" data-i="${i}">${String(p[1]).replace(".",",")} €</button></div>`).join("")}<div class="mu sm" style="margin-top:8px">Platba: ${payLabel()} · <button class="lnk2" data-a="go" data-v="cards" data-i="">zmeniť</button></div></div>`;
 /* kalórie: v strede koláčový graf – koľko máme zjesť (cieľ + aktivita), v ňom zjedené a percento;
    naľavo zjedené (ťuknutím zapíšeš jedlo), napravo spálené (ťuknutím zapíšeš spálené kalórie);
@@ -241,7 +241,7 @@ train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))
 /* bodyfull = analytika svalov (src/svaly-analytika.js) */
 exercise:x=>{if(isK(x)){const p=DB.prevK[x],a=kAkt(x); // kardio: čas a nastavenia, nie série s kilami
  return{t:x,h:`${kHTML(x)}${p?`<div class="lab">Naposledy</div><div class="card"><b>${kTxt({n:x,min:p[0],km:p[1],...p[3]})}</b></div>`:""}${a?`<button class="btn big" style="width:100%" data-a="go" data-v="akt" data-i="${esc(a.n)}">Zapísať aktivitu</button>`:""}`}}
- const L=DB.log[x]||[],last=L.at(-1)||[60,8];return{t:x,h:`${cvHTML(x)}<div class="lab">Zapísať sériu</div><div class="card"><b>Série</b>${L.map((s,j)=>`<div class="set"><span class="mu">${j+1}</span><span>${wt(s[0])}</span><span>${s[1]}×</span><span style="color:var(--ac)">${j&&s[0]>L[j-1][0]?"▲":""}</span></div>`).join("")||'<div class="mu sm" style="margin-top:6px">Zatiaľ žiadna séria.</div>'}<div class="row" style="gap:6px;margin-top:10px"><input type="number" step=".5" id="kg" value="${last[0]}" aria-label="kg"><input type="number" id="rp" value="${last[1]}" aria-label="opakovania"><button class="btn" data-a="setadd" data-i="${esc(x)}">Zapísať</button></div></div><div class="card"><b>Smart oddych</b><div class="row" style="gap:8px;margin:8px 0"><div><div class="mu sm">Tep pod (BPM)</div><input id="thr" type="number" value="${R.thr}"></div><div><div class="mu sm">Max. (s)</div><input id="mx" type="number" value="${R.max}"></div></div><div id="rest">${restHTML()}</div></div>`}},
+ const L=DB.log[x]||[],last=L.at(-1)||[60,8];return{t:x,h:`${cvHTML(x)}<div class="lab">Zapísať sériu</div><div class="card"><b>Série</b>${L.map((s,j)=>`<div class="set"><span class="mu">${j+1}</span><span>${wt(s[0])}</span><span>${s[1]}×</span><span style="color:var(--ac)">${j&&s[0]>L[j-1][0]?"▲":""}</span></div>`).join("")||'<div class="mu sm" style="margin-top:6px">Zatiaľ žiadna séria.</div>'}<div class="row" style="gap:6px;margin-top:10px"><input type="number" step=".5" id="kg" value="${last[0]}" aria-label="kg"><input type="number" id="rp" value="${last[1]}" aria-label="opakovania"><button class="btn" data-a="setadd" data-i="${esc(x)}">Zapísať</button></div></div><div class="card"><b>Oddych</b><div style="margin:8px 0"><div class="mu sm">Dĺžka (s)</div><input id="mx" type="number" min="0" max="900" value="${DB.rest}" aria-label="Dĺžka oddychu v sekundách"></div><div id="rest">${restHTML()}</div></div>`}},
 /* ===== 3) STRAVA: kruh · makrá · voda · aktivita + hodinky ===== */
 food:()=>{/* percentá makier majú 3 pevné farby podľa pc3(), pruh zelená → oranžová → červená podľa pc() */kcalZapis();/* dnešné kalórie do kalendára Stravy (strava.js) */const wp=Math.round(DB.water/DB.waterGoal*100),wc=pc(wp);
  return{t:tx("food"),h:`<div class="card"><b>Kalórie</b><div id="ringb" style="margin-top:8px">${calorieHTML()}</div></div>
@@ -251,7 +251,7 @@ food:()=>{/* percentá makier majú 3 pevné farby podľa pc3(), pruh zelená �
  ${stKalKarta()}
 
  ${suppHTML()}
- <div class="lab">Apple Watch</div><div class="grp"><div class="rw"><div><b>Apple Watch</b><div class="mu sm">${ST.watch?`Automaticky · ${Math.round(HR.v)} BPM · <span id="kcT">${Math.round(HR.kc)}</span> kcal`:"Odpojené"}</div></div>${sw("watch",ST.watch)}</div></div>
+ <div class="grp">${zdRiadok()}</div>
  <button class="btn big g aib" style="width:100%;margin-top:6px" data-a="go" data-v="aimakra">✨ Vypočítať kalórie a makrá pomocou AI</button>
  <p class="mu sm snote" style="text-align:center">Cieľ kalórií, makrá, pitný režim aj denný limit kofeínu si upravíš v <b>Nastavenia → Ciele a parametre</b> (ozubené koliesko dole vpravo). <button class="lnk2 und" data-a="goals">Nastaviť</button></p>`}},
 /* activity (spálené kalórie, hľadanie aktivít) a akt sú v src/aktivity-ui.js */
@@ -347,12 +347,11 @@ function hSkore(q,t){const W=hNrm(q).trim().split(/\s+/).filter(Boolean);if(!W.l
 // vyfiltruje a zoradí zoznam podľa zhody (pri rovnakom skóre ostane pôvodné poradie)
 const hFilter=(L,q,txt)=>{if(!q.trim())return L;return L.map((x,i)=>[x,hSkore(q,txt(x)),i]).filter(a=>a[1]>=0).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(a=>a[0])};
 const setT=(id,v,h)=>{const e=document.getElementById(id);if(e)h?e.innerHTML=v:e.textContent=v};
-const startRest=()=>{R.on=true;R.t=0;HR.v=Math.max(HR.v,150)};
-/* sekundový tik: tep z hodiniek, smart rest timer, živý kalorický limit, vyťaženosť */
-function tick(){HR.dur++;
- if(R.on){R.t++;HR.v=Math.max(62,HR.v-(1+Math.random()*3.2));if(HR.v<R.thr||R.t>=R.max){const lo=HR.v<R.thr;R.on=false;toast(lo?`Tep ${Math.round(HR.v)} BPM – môžeš na ďalšiu sériu`:"Limit oddychu uplynul – ďalšia séria",true)}}
- else HR.v=Math.min(150,Math.max(118,HR.v+(Math.random()-.5)*5));
- HR.kc+=HR.v*.0012;setT("rest",restHTML(),1);setT("ringb",calorieHTML(),1);setT("burnT","+"+burn()+" kcal");setT("burnT2","+"+burn()+" kcal");setT("kcT",Math.round(HR.kc));
+const startRest=()=>{R.on=true;R.t=0};
+/* sekundový tik: odpočet oddychu na obrazovke cviku, živé kalórie (hodinky: zdravie.js) */
+function tick(){
+ if(R.on&&++R.t>=DB.rest){R.on=false;toast("Oddych skončil – ďalšia séria 💪",true)}
+ setT("rest",restHTML(),1);setT("ringb",calorieHTML(),1);setT("burnT","+"+burn()+" kcal");setT("burnT2","+"+burn()+" kcal");
 }
 /* ---------- akcie ---------- */
 const num=id=>parseFloat(document.getElementById(id)?.value)||0,val=id=>(document.getElementById(id)?.value||"").trim(),popN=n=>{S[tab].length-=n;render("pop")};
@@ -365,7 +364,7 @@ const ACT={
    setadd:s=>{const kg=medza("kg",num("kg")),rp=medza("r",num("rp"));if(kg>0&&rp>0){(DB.log[s]??=[]).push([kg,rp]);logSets(s,1);zapSila(s,kg);startRest();render()}},skip:()=>{R.on=false;render()},
  delf:(s,t)=>{DB.fm[t.dataset.v].splice(s,1);render()},
  suppadd:()=>{const n=val("sn");if(n){DB.supps.push({n,d:val("sd")||"1 dávka",t:val("sh")||"Denne",left:30,cap:30,done:false});render()}},suppdel:s=>{DB.supps.splice(s,1);render()},wa:s=>{DB.water=Math.max(0,DB.water+s);render()},
- tg:s=>{if(s=="watch"){ST.watch=!ST.watch;if(ST.watch)toast("Hodinky sú zatiaľ ukážka – tep a kalórie sú simulované. Skutočné spojenie (Apple Zdravie) príde v natívnej appke.")}else{const k=s.split(":")[1];ST.n[k]=!ST.n[k]}render()},
+ tg:s=>{const k=s.split(":")[1];ST.n[k]=!ST.n[k];render()},
  set:s=>{const[k,v]=s.split(":");ST[k]=v;if(k=="theme")document.documentElement.dataset.theme=v=="Svetlý"?"light":"dark";render()},
  // nfc a vstupQR (vstup do fitka) sú v src/vstup.js
  renew:()=>{buy=!buy;render()}, // vstup: ostatní uvidia zelenú bodku „vo fitku“
@@ -378,5 +377,5 @@ const ACT={
 const root=$("#root");
 root.addEventListener("click",e=>{if(mode!="app")return;const t=e.target.closest("[data-a]");if(!t||!ACT[t.dataset.a])return;const i=t.dataset.i;ACT[t.dataset.a](/^-?\d+$/.test(i||"")?+i:i,t)});
 root.addEventListener("input",e=>{if(mode!="app")return});
-root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;if(t.dataset.k){const v=Math.max(0,parseFloat(t.value)||0),[a,b]=t.dataset.k.split(".");if(a=="water"){if(b=="goal")DB.waterGoal=v||2500;else DB.glass=v||250}else DB[a][b]=v;if(t.dataset.k=="g2.caf")render()}if(t.id=="thr")R.thr=Math.max(80,+t.value||115);if(t.id=="mx")R.max=Math.max(20,+t.value||120);});
+root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;if(t.dataset.k){const v=Math.max(0,parseFloat(t.value)||0),[a,b]=t.dataset.k.split(".");if(a=="water"){if(b=="goal")DB.waterGoal=v||2500;else DB.glass=v||250}else DB[a][b]=v;if(t.dataset.k=="g2.caf")render()}if(t.id=="mx"){DB.rest=Math.max(0,Math.min(900,Math.round(+t.value)||0));save()}});
 try{document.documentElement.dataset.theme="dark"}catch(e){}

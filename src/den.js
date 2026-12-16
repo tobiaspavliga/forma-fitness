@@ -28,7 +28,7 @@ function dnesVaha(){const k=isoOf(TD),l=DB.wt.at(-1);if(l[4]==k)return l;const n
 // denné počítadlá od nuly, história ostáva (volá aj load v native.js)
 function denNuluj(){
  DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
- DB.water=0;DB.act=[];DB.log={};DB.me.gym=false;HR.kc=0;DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
+ DB.water=0;DB.act=[];DB.log={};DB.me.gym=false;DB.supps.forEach(x=>x.done=false);for(const m in DB.fm)DB.fm[m]=[]}
 // jedlá skopírované na ďalšie dni (DB.fmPlan[dátum][jedlo]) – v ten deň sa pridajú do DB.fm, staršie dni sa zmažú
 function denPlanJedla(){const t=isoOf(TD);
  for(const k in DB.fmPlan||{})if(k<=t){if(k==t)for(const m in DB.fmPlan[k])(DB.fm[m]??=[]).push(...DB.fmPlan[k][m]);delete DB.fmPlan[k]}}

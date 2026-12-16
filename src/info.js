@@ -31,6 +31,7 @@ Object.assign(VIEWS,{
    "Potraviny a výrobky: Open Food Facts (licencia ODbL, fotky CC BY-SA). Obrázky jedál: Wikipédia / Wikimedia Commons (voľné licencie). Rozpoznanie jedla z fotky: Google Gemini.")}),
  zasady:()=>({t:"Ochrana osobných údajov",h:isec("Čo ukladáme a kde",
    "<b>V tvojom telefóne</b> (pamäť appky): tréningy, strava, voda, váha, suplementy, nastavenia. Zmažeš ich odinštalovaním appky alebo v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne.",
+   "<b>Hodinky a náramok</b> (Health Connect, len ak ich pripojíš): NEXUS číta tréningy, tep, kalórie, vzdialenosť, kroky a spánok. Tep počas dňa, kroky a denný výdaj ostávajú v telefóne. Kalórie a tep z tréningu a dĺžka spánku sa uložia medzi tvoje ostatné údaje, teda aj do tvojho účtu. Nikomu ich neposielame a na reklamu nepoužívame. Odpojíš ich v Nastavenia → Hodinky a náramok.",
    "<b>Účet</b> (Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovka. Heslo je uložené len ako bezpečný odtlačok (hash).",
    "<b>Server NEXUS</b>: Gym sociál (profil, príspevky, správy; pri súkromnom účte vidia tvoj split, tréningy a príspevky len ľudia, s ktorými sa sleduješ navzájom, správy len ty a ten, komu píšeš), recepty a produkty, ktoré zdieľaš, a anonymné opravy AI fotky (len názov jedla a gramy) na zlepšenie presnosti.",
    "<b>Fitko</b>: pri kúpe permanentky a vstupe cez turniket dostane fitko tvoje meno, kód člena a čas – ako na recepcii.")+

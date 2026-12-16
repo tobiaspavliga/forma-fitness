@@ -12,8 +12,8 @@ const CLK="nexus.cloud";                       // posledná synchronizácia v to
 const CL={t:0,nac:"",chyba:""};                // t = časovač odoslania, nac = účet, ktorého údaje sme už načítali
 const clStav=()=>{try{return JSON.parse(localStorage.getItem(CLK))||{}}catch(e){return{}}};
 const clZapis=(uid,cas)=>localStorage.setItem(CLK,JSON.stringify({uid,cas}));
-// čo sa ukladá: to isté ako v telefóne (save v native.js), bez sociálu (príspevky a fotky sú na serveri)
-const clData=()=>JSON.parse(JSON.stringify({day:ISO,DB:{...DB,soc:undefined},ST,planIx,plans:PLANS.map(p=>p[1])}));
+// čo sa ukladá: to isté ako v telefóne (save v native.js), bez sociálu (príspevky a fotky sú na serveri) a bez údajov z hodiniek (zdr)
+const clData=()=>JSON.parse(JSON.stringify({day:ISO,DB:{...DB,soc:undefined,zdr:undefined},ST,planIx,plans:PLANS.map(p=>p[1])}));
 // smú sa údaje v telefóne poslať pod prihlásený účet?
 const clSmie=u=>SB&&u&&!window.NEXUS_UKAZKA&&!window.ONB&&DB.demo===false&&clStav().uid===u.id;
 

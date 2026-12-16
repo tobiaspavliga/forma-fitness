@@ -20,7 +20,7 @@ Object.assign(VIEWS,{
  activity:()=>({t:"Aktivita",h:`<input class="srch" id="aq" value="${esc(AQ.q)}" placeholder="Hľadať aktivitu… (napr. beh, pás, kosenie)" style="margin-bottom:10px" aria-label="Hľadať aktivitu">
   <div class="chips">${[["","","Všetko"],...AKT_ZDROJ.map(z=>[z[0],z[1]+" ",z[0]])].map(([c,e,l])=>`<button class="btn ${AQ.c==c?"":"g"}" data-a="aktC" data-i="${c}">${e}${l}</button>`).join("")}</div>
   <div class="card"><h2 id="burnT">+${burn()} kcal</h2><div class="mu sm">spálené dnes · limit kalórií sa o toto navyšuje</div></div>
-  ${DB.act.length||ST.watch?`<div class="grp">${ST.watch?`<div class="rw"><div><b>Apple Watch</b><div class="mu sm">automaticky</div></div><b>${Math.round(HR.kc)} kcal</b></div>`:""}${DB.act.map((a,i)=>`<div class="rw"><div style="flex:1;min-width:0"><b>${esc(a.n)}</b><div class="mu sm">ručne</div></div><b>${a.k} kcal</b><button class="ib sm2" data-a="dela" data-i="${i}" aria-label="Odstrániť">✕</button></div>`).join("")}</div>`:""}
+  ${DB.act.length?`<div class="grp">${DB.act.map((a,i)=>`<div class="rw"><div style="flex:1;min-width:0"><b>${esc(a.n)}</b><div class="mu sm">${a.zid?"z hodiniek":"ručne"}${a.hr?` · priemerný tep ${a.hr}`:""}</div></div><b>${a.k} kcal</b><button class="ib sm2" data-a="dela" data-i="${i}" aria-label="Odstrániť">✕</button></div>`).join("")}</div>`:""}
   <div id="alst">${aktZoz()}</div>
   <div class="lab">Vlastná aktivita</div><div class="card"><input data-af="vn" value="${esc(AQ.n)}" placeholder="Názov aktivity" maxlength="60" aria-label="Názov aktivity">
    <div class="mu sm up" style="margin-top:12px">Koľko si spálil</div>${aktCis("vk",AQ.k,"kcal","","Spálené kalórie")}

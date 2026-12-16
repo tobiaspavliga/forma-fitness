@@ -44,8 +44,8 @@ Object.assign(VIEWS,{
    srow("supps",IC.pill,"Suplementy",DB.supps.map(s=>s.n).slice(0,2).join(", ")||"Zatiaľ žiadne",DB.supps.length+""))+
   sec("Oznámenia a zariadenia",
    srow("notif",IC.bell,"Notifikácie","Voda, tréningy, suplementy",Object.values(ST.n).filter(Boolean).length+" zap.")+
-   ssw(IC.watch,"Apple Watch / Zdravie",ST.watch?`Pripojené · ${Math.round(HR.v)} BPM`:"Tep a spálené kalórie z hodiniek","watch",ST.watch),
-   "Údaje zo zdravia zostávajú iba v tomto telefóne.")+
+   zdRiadok(),
+   "Tep a kroky z hodiniek zostávajú iba v tomto telefóne.")+
   sec("Aplikácia",srow("appset",IC.sun,"Vzhľad a jazyk",`${ST.theme} · ${ST.lang} · ${ST.unit}`)+srow("importTr",IC.ticket,"Prenos tréningov","Strong, Hevy, FitNotes, Jefit alebo CSV"))+
   sec("Pomoc a informácie",
    `<button class="rw srw" data-a="info" data-i="Podpora"><span class="sic">${IC.help}</span><span class="stx"><b>Pomoc a podpora</b><span class="mu sm">Časté otázky · nahlásiť problém</span></span><span class="chev">›</span></button>`+

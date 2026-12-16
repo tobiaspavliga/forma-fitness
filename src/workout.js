@@ -356,7 +356,6 @@ root.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".sdh");if(!h
 
 /* ---------- sekundový tik: čas tréningu a odpočet oddychu ---------- */
 setInterval(()=>{if(!DB.wo)return;setT("wclock",fmt((Date.now()-DB.wo.t0)/1000));
- if(ST.watch&&!DB.wo.t1){DB.wo.hs=(DB.wo.hs||0)+HR.v;DB.wo.hn=(DB.wo.hn||0)+1}   // tep z hodiniek počas tréningu → priemer pre kalórie
  if(!RT.run){RT.t=0;return}
  const uply=RT.t?Math.max(0,Math.round((Date.now()-RT.t)/1000)):1;RT.t=RT.t?RT.t+uply*1000:Date.now();RT.left-=uply;   // podľa hodín – telefón na pozadí časovače spomaľuje
  const b=$("#wrest");b?.style.setProperty("--p",1-RT.left/(DB.rest||1));setT("rtT",fmt(Math.max(0,RT.left)));

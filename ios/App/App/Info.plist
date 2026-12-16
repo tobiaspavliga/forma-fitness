@@ -16,6 +16,10 @@
 	</array>
   <key>NSCameraUsageDescription</key>
 	<string>NEXUS používa fotoaparát na fotky z tréningu do Gym sociálu a na odfotenie jedla, ktoré AI rozpozná a zapíše.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>NEXUS číta tréningy, tep, kalórie, kroky a spánok z hodiniek, aby presnejšie počítal spálené kalórie.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>NEXUS do Zdravia nič nezapisuje.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>NEXUS potrebuje prístup k fotkám, aby si mohol zdieľať fotku z tréningu.</string>
 	<key>CAPACITOR_DEBUG</key>
