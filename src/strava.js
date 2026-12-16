@@ -54,7 +54,7 @@ const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;
    Súčet kofeínu zo všetkého, čo je dnes zapísané (káva, energeťák, predtréningovka…, aj z AI fotky).
    Denný limit DB.g2.caf: dospelí 400 mg, mladiství ~3 mg na kg hmotnosti (odporúčanie EFSA) – mení sa v Nastaveniach. */
 DB.g2.caf??=DB.me.age<18?Math.round(3*(DB.wt.at(-1)?.[1]||70)/10)*10:400;
-function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(c/L*100),col=p>100?"#ef4444":p>=80?"#f59e0b":"#22c55e", // limit: pod 80 % zelená, blízko oranžová, nad limitom červená
+function kofHTML(){const c=Math.round(sum("caf")),L=DB.g2.caf||400,p=Math.round(c/L*100),col=!c?"var(--mu)":p>100?"#ef4444":p>=80?"#f59e0b":"#22c55e", // limit: pod 80 % zelená, blízko oranžová, nad limitom červená
  zdroje=Object.values(DB.fm).flat().map(fe).filter(x=>x.caf>0).map(x=>`${esc(x.n)} ${Math.round(x.caf)} mg`);
  return `<div class="card"><div class="row"><b>☕ Kofeín dnes</b><span class="mu sm">${c} / ${L} mg · <b style="color:${col}">${p} %</b></span></div>
  <div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,p)}%;background:${col}"></b></div><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="kofAdd" aria-label="Pridať kávu, energeťák alebo predtréningovku">＋</button></div>
@@ -81,10 +81,11 @@ const zivMi=x=>x.g&&typeof MIKRO!="undefined"?MIKRO[x.n]:null;                  
 function zivSuma(k){if(k=="sod")return sum("sa")*400;                           // sodík = soľ / 2,5 (v mg)
  const i=typeof MIKRO_K!="undefined"?MIKRO_K.indexOf(k):-1;if(i<0)return sum(k);
  return Object.values(DB.fm).flat().map(fe).reduce((a,x)=>{const m=zivMi(x);return a+(m?m[i]*x.g/100:0)},0)}
-const zivFarba=(q,t)=>t=="c"?pc3(q):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
+// limit (max) pri nule nie je „splnený“, len nič nezapísané → sivá, nie zelená
+const zivFarba=(q,t,v=1)=>t=="max"&&!v?"var(--mu)":t=="c"?pc3(q):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
 function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length)return "";
  const J=Object.values(DB.fm).flat().map(fe),mi=Z.some(z=>!["p","s","f","fi","su","sa","caf","sod"].includes(z[0]));
- return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4]);
+ return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4],v);
   return `<div style="margin-bottom:12px"><div class="row sm"><span>${z[1]}</span><span class="mu">${z[2]=="g"?f1(v):v<10?f1(v):Math.round(v)} / ${g} ${z[2]} · <b style="color:${c}">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}
   ${mi&&J.length?`<p class="mu sm" style="margin:0">Minerály a vitamíny poznáme pri ${J.filter(zivMi).length} z ${J.length} dnešných jedál (USDA).</p>`:""}</div>`}
 

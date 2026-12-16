@@ -1874,4 +1874,6 @@ const PREKLAD={
 "Naozaj {0} kg? Doteraz si mal najviac {1} kg.":["Really {0} kg? Your best so far is {1} kg.","Opravdu {0} kg? Dosud jsi měl nejvýše {1} kg."],
 "Naozaj {0} lb? Doteraz si mal najviac {1} lb.":["Really {0} lb? Your best so far is {1} lb.","Opravdu {0} lb? Dosud jsi měl nejvýše {1} lb."],
 "Naozaj {0} kg? To je veľmi veľa – nie je to preklep?":["Really {0} kg? That's a lot – is it a typo?","Opravdu {0} kg? To je velmi mnoho – není to překlep?"],
-"Naozaj {0} lb? To je veľmi veľa – nie je to preklep?":["Really {0} lb? That's a lot – is it a typo?","Opravdu {0} lb? To je velmi mnoho – není to překlep?"]};
+"Naozaj {0} lb? To je veľmi veľa – nie je to preklep?":["Really {0} lb? That's a lot – is it a typo?","Opravdu {0} lb? To je velmi mnoho – není to překlep?"],
+"Začni svojím tréningom":["Start with your workout","Začni svým tréninkem"],
+"＋ Vytvoriť si vlastný":["＋ Create your own","＋ Vytvořit vlastní"]};

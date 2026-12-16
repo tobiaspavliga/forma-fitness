@@ -816,3 +816,6 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 /* prenos tréningov z inej appky (src/import-treningov.js) */
 .imd{border-bottom:1px solid var(--line)}.imd:last-child{border:0}.imd summary{list-style:none;cursor:pointer;border:0}.imd summary::-webkit-details-marker{display:none}.imd[open] summary .mu{transform:rotate(90deg)}.imd p{margin:0 16px 14px}
 .imc{flex-direction:column;align-items:stretch;gap:8px}.imc>div{display:flex;justify-content:space-between;gap:10px}.imc select{width:100%;font-size:15px}
+
+/* karta „Začni svojím tréningom“ (nový účet bez tréningov) */
+.stt{display:grid;gap:8px;margin-top:10px}.stt b{font-size:17px;margin-bottom:4px}.stt .btn{width:100%}

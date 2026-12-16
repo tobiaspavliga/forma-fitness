@@ -252,7 +252,7 @@ Object.assign(ACT,{
   Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",...ciel,
    plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
-  for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];
+  prazdnaHistoria();prazdneTreningy();
   for(const m in DB.fm)DB.fm[m]=[];
   DB.supps.length=0;DB.cards.length=0;DB.act.length=0;DB.wt.length=0;DB.wt.push([datTxt(ISO),f1(w),0,null,ISO]);DB.tren=[];
   DB.freq.fill(0);DB.water=0;DB.ton0=0;DB.wo=null;Object.assign(DB.cnt,{ai:0,vstupy:0,ranne:0});
@@ -295,14 +295,19 @@ Object.assign(ACT,{
  vitajDemo:()=>{DB.demo=true;vitajKoniec();if(!STARE)toast("Ukážkové údaje – vlastné si nastavíš v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne")},
  // Nastavenia → Ciele a parametre: nový cieľ a aktivita → prepočítať kalórie, makrá, vodu a kofeín
  ciele:()=>{if($("#gl_c"))DB.me.ciel=+val("gl_c");DB.me.akt=+val("gl_t");if($("#gl_m"))DB.me.tempo=+val("gl_m");DB.me.kcalV=0;const g=ciele();render();toast(`Nový denný cieľ: ${g.kcal} kcal · ${g.p} g bielkovín`)}});
+// nový účet nezačína s cudzími údajmi: bez histórie, bez tréningov aj splitov – vytvorí si ich sám, cez AI alebo ich prenesie z inej appky
+function prazdnaHistoria(){for(const k of ["log","sess","prev","rek","done","skip","plan","wks"])for(const x in DB[k])delete DB[k][x];}
+function prazdneTreningy(){for(const k of ["ex","exc","extra"])for(const x in DB[k])delete DB[k][x];
+ DB.splity=[];DB.spA="";DB.spV=2;Object.assign(DB.rut,{on:false,start:ISO,days:[]})} // spV = starý týždenný plán sa už na split nepremení
 /* odtlačok hesla: 2000× HMAC-SHA256 (pomalé hádanie hesla), soľ = náhodné bajty uložené pri účte */
 function odtlacok(sol,heslo){let x=heslo;for(let i=0;i<2000;i++)x=[...hmac(sol,x)].map(b=>b.toString(16).padStart(2,"0")).join("");return x}
 // po prihlásení na novom telefóne (Supabase): profil z údajov pri registrácii
-function obProfil(m,em){const [fn]=(m.full_name||"").split(" ");Object.assign(DB.me,{name:m.full_name||"",fn,user:m.user||"",age:m.age,h:m.h,sex:m.sex||"m",
+function obProfil(m,em){if(DB.demo!==false){prazdnaHistoria();prazdneTreningy()} // v telefóne boli len ukážkové údaje
+ const [fn]=(m.full_name||"").split(" ");Object.assign(DB.me,{name:m.full_name||"",fn,user:m.user||"",age:m.age,h:m.h,sex:m.sex||"m",
  ciel:m.ciel??1,akt:m.akt??1,tempo:m.tempo??1,cvaha:m.cvaha||m.w,kcalV:m.kcalV||0});
  DB.wt.length=0;DB.wt.push([datTxt(ISO),f1(m.w),0,null,ISO]);DB.demo=false;DB.od=ISO;ciele()}
 // po prihlásení: appka s údajmi z tohto telefónu (ukážkové dáta z data.js sa nepoužijú)
-function obHotovo(){if(DB.demo!==false)DB.demo=false;vitajKoniec();setTimeout(()=>toast("Vitaj späť, "+(DB.me.fn||DB.me.name||"")+"!"),400)}
+function obHotovo(){if(DB.demo!==false){prazdnaHistoria();prazdneTreningy();DB.demo=false}vitajKoniec();setTimeout(()=>toast("Vitaj späť, "+(DB.me.fn||DB.me.name||"")+"!"),400)}
 /* návrat z Google/Facebooku (volá ucet.js po prihlásení): známy účet → rovno appka, nový → dokončiť registráciu */
 function obPoOAuth(u){if(!u||!localStorage.getItem(OAK)||u.app_metadata?.provider=="email")return;
  const m=u.user_metadata||{};
