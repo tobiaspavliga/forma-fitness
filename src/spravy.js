@@ -28,22 +28,19 @@ async function fotNacitaj(o){if(FOTC[o])return;FOTC[o]=1;
  catch(e){setTimeout(()=>{delete FOTC[o];if(topIs("chat"))chObnov()},8000)}}
 
 /* ---------- zoznam chatov ---------- */
-const casKr=ts=>{const m=Math.floor((Date.now()-ts)/MIN);return m<1?"teraz":m<60?m+" min":m<1440?Math.floor(m/60)+" h":m<10080?Math.floor(m/1440)+" d":new Date(ts).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})};
 VIEWS.inbox=()=>{const dm=id=>[...(SO.dm[id]||[]),...(PEND[id]||[])],cas=u=>dm(u.id).at(-1)?.ts||0,
   V=SO.users.filter(u=>!u.fitko&&!blokL().includes(u.id)&&(iFol(u.id)||dm(u.id).length)).sort((a,b)=>cas(b)-cas(a)),
   zi=u=>!iFol(u.id)&&dm(u.id).length&&!dm(u.id).some(m=>m.m), // žiadosť = píše mi niekto, koho nesledujem a neodpísal som
   rad=L=>L.map(u=>{u=usr(u.id);const m=dm(u.id).at(-1),n=sprN(u.id);
-   return `<button class="chr ${n?"nov":""}" data-a="go" data-v="chat" data-i="${u.id}">${av(u,56,true)}<span class="chrt"><b>${esc(u.u)}</b><span class="chrp">${m?(m.m?"Ty: ":"")+esc(sprTxt(m)):"Napíš prvú správu"}</span></span>
-    <span class="chrc">${m?casKr(m.ts):""}${n?`<i class="bdg">${n}</i>`:""}</span></button>`}).join(""),
+   return `<button class="chr ${n?"nov":""}" data-a="go" data-v="chat" data-i="${u.id}">${av(u,56,true)}<span class="chrt"><b>${esc(u.u)}</b><span class="chrp">${m?(m.m?"Ty: ":"")+esc(sprTxt(m)):"Napíš prvú správu"}</span></span>${n?`<i class="chbo" role="img" aria-label="Neprečítaná správa"></i>`:""}</button>`}).join(""),
   Z=V.filter(zi),L=V.filter(u=>!zi(u)),S0=L.filter(u=>dm(u.id).length),N=L.filter(u=>!dm(u.id).length);
  const up=upozStav();
- return{t:"Správy",r:`<button data-a="go" data-v="find" data-i="" aria-label="Nájsť ľudí">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',"none","currentColor",20)}</button>`,
+ return{t:"Správy",si:true,r:`<button data-a="go" data-v="find" data-i="" aria-label="Nájsť ľudí">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',"none","currentColor",20)}</button>`,
   h:`${up?`<div class="card chup"><span style="font-size:24px">🔔</span><div style="flex:1"><b>Upozornenia na správy</b><div class="mu sm">${up}</div></div><button class="btn sm" data-a="upozZap">Zapnúť</button></div>`:""}
   ${Z.length?`<div class="lab">Žiadosti o správu</div><div class="chl">${rad(Z)}</div>`:""}
   ${S0.length?`${Z.length?'<div class="lab">Chaty</div>':""}<div class="chl">${rad(S0)}</div>`:""}
   ${N.length?`<div class="lab">Kamaráti</div><div class="chl">${rad(N)}</div>`:""}
-  ${V.length?"":`<div class="chprazd">${I.send(44)}<b>Zatiaľ žiadne chaty</b><p class="mu sm">Nájdi kamaráta a na jeho profile ťukni na Napísať správu.</p></div>`}
-  <button class="btn g" style="width:100%;margin-top:14px" data-a="go" data-v="find" data-i="">🔍 Nájsť ľudí</button>`}};
+  ${V.length?"":`<div class="chprazd">${I.send(44)}<b>Zatiaľ žiadne chaty</b><p class="mu sm">Nájdi kamaráta a na jeho profile ťukni na Napísať správu.</p></div>`}`}};
 
 /* ---------- chat ---------- */
 const denTxt=ts=>{const d=new Date(ts),h=d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"}),k=Math.round((new Date(new Date().toDateString())-new Date(d.toDateString()))/864e5);

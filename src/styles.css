@@ -763,8 +763,9 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .ibs{position:relative}.bdg{font-style:normal;background:#ff3b30;color:#fff;font-size:11.5px;font-weight:700;line-height:18px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}
 .ibs .bdg{position:absolute;top:-3px;right:-4px;box-shadow:0 0 0 2px var(--bg)}
 .chl{margin:0 -6px}.chr{display:flex;align-items:center;gap:13px;width:100%;padding:9px 6px;background:none;border:0;border-radius:16px;color:var(--tx);font:inherit;text-align:left}.chr:active{background:var(--line)}
-.chrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.chrt b{font-weight:500;font-size:16px}.chrp{color:var(--mu);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chrc{display:flex;flex-direction:column;align-items:flex-end;gap:5px;color:var(--mu);font-size:12.5px}.chr.nov b{font-weight:700}.chr.nov .chrp{color:var(--tx);font-weight:600}
+/* riadok chatu: meno a hneď vedľa posledná správa; neprečítaná = tučne, jasnou farbou a s bodkou */
+.chrt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}.chrt b{font-weight:500;font-size:16px;flex:0 1 auto;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chrp{flex:1;min-width:0;color:var(--mu);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chbo{flex:none;width:11px;height:11px;border-radius:50%;background:var(--ac)}.chr.nov b,.chr.nov .chrp{color:var(--tx);font-weight:800}
 .chup{display:flex;align-items:center;gap:12px}.chprazd,.chuv,.pfl{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:34px 20px}.chprazd p,.pfl p,.chuv p{margin:4px 0 0;max-width:300px}.chprazd svg,.pfl svg{color:var(--mu)}.chuv .btn{margin-top:8px}
 .hd .ttc{pointer-events:auto;display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--tx);font:inherit;max-width:58%;padding:0}.ttc span:last-child{min-width:0;text-align:left;line-height:1.15}.ttc b,.ttc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ttc b{font-size:15.5px}.ttc small{font-size:11.5px;color:var(--mu);font-weight:400}
 .phone.sbr .nav{display:none}.phone.sbr .scr{padding-bottom:12px}
@@ -831,3 +832,4 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .hd.hdc .ttc{position:static;transform:none;max-width:100%;justify-self:center;flex-direction:column;gap:4px}.hd.hdc .ttc span:last-child{text-align:center;max-width:100%}.hd.hdc .rt{max-width:none}
 .phone.swi{overflow:hidden}.phone.swi>.pg{position:relative;z-index:2;box-shadow:-8px 0 24px rgba(0,0,0,.35);animation:none}.phone.swi>.chb{position:relative;z-index:2}
 .phone.swi>.pg.swp{position:absolute;inset:0;z-index:1;box-shadow:none;pointer-events:none}.phone.swi>.nav{z-index:3}
+.hd.hdc>b.tt{position:static;transform:none;max-width:100%;justify-self:center}.hd.hdc .rt{justify-self:end}
