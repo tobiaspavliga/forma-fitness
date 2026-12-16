@@ -128,12 +128,13 @@ async function splitAI(b = {}) {
 }
 
 /* ---------- 2) KALÓRIE A MAKRÁ ---------- */
+const MAKRA = require("../src/makra.js"); // rozdelenie makier – rovnaký výpočet ako v appke
 const ZASADY_MAKRA = `ZÁSADY Z VÝSKUMU (dodržuj ich):
 1. Bazálny metabolizmus (BMR): rovnica Mifflin-St Jeor (1990) je pre bežných ľudí najpresnejšia (Frankenfield a kol. 2005, J Am Diet Assoc – systematický prehľad).
 2. Celkový výdaj (TDEE) = BMR + pohyb mimo tréningu (NEAT – práca, kroky) + tréning + termický efekt potravy (trávenie, TEF).
    TEF je ~10 % prijatej energie (Westerterp 2004, Nutr Metab): bielkoviny 20–30 % ich energie, sacharidy 5–10 %, tuky 0–3 % – viac bielkovín = vyšší TEF.
-3. Bielkoviny: prírastok svalov sa pri tréningu ustáli okolo 1,6 g/kg/deň, horná hranica intervalu ~2,2 g/kg (Morton a kol. 2018, Br J Sports Med – metaanalýza). Pri diéte so silovým tréningom viac: 1,8–2,7 g/kg (u štíhlych až 2,3–3,1 g/kg beztukovej hmoty – Helms a kol. 2014). ISSN odporúča 1,4–2,0 g/kg (Jäger a kol. 2017). Pri veľkej nadváhe počítaj z cieľovej/beztukovej hmotnosti, nie z celej váhy.
-4. Tuky: 20–35 % energie (EFSA, IOM), nie menej ako ~0,6 g/kg kvôli hormónom; pri diéte môžu ísť k 20–25 %.
+3. Bielkoviny v appke: 0,8–1 g na libru (1,76–2,2 g/kg) – pri málo kalóriách na kg váhy spodná hranica, pri veľa kalóriách horná. Podklad: prírastok svalov sa pri tréningu ustáli okolo 1,6 g/kg/deň, horná hranica intervalu ~2,2 g/kg (Morton a kol. 2018, Br J Sports Med – metaanalýza). Pri diéte so silovým tréningom viac: 1,8–2,7 g/kg (u štíhlych až 2,3–3,1 g/kg beztukovej hmoty – Helms a kol. 2014). ISSN odporúča 1,4–2,0 g/kg (Jäger a kol. 2017). Pri veľkej nadváhe počítaj z cieľovej/beztukovej hmotnosti, nie z celej váhy.
+4. Tuky v appke: 0,3–0,5 g na libru (0,66–1,1 g/kg) – pri málo kalóriách spodná hranica, pri veľa kalóriách horná; nikdy menej ako ~0,6 g/kg kvôli hormónom.
 5. Sacharidy: zvyšok energie; pri silovom tréningu ~3–5 g/kg pri strednej záťaži (Thomas, Erdman & Burke 2016 – stanovisko ACSM/AND/DC), menej pri diéte je v poriadku.
 6. Tempo chudnutia: 0,5–1 % hmotnosti týždenne zachová viac svalov; pomalšie (~0,7 %/týždeň) je pre športovcov lepšie ako rýchle (Garthe a kol. 2011, Int J Sport Nutr Exerc Metab; Helms a kol. 2014). Deficit nikdy nie pod BMR.
 7. Naberanie: mierny prebytok ~5–15 % (asi 0,25–0,5 % hmotnosti týždenne, začiatočník viac, pokročilý menej) – väčší prebytok pridá hlavne tuk (Iraki a kol. 2019, Sports).
@@ -145,7 +146,8 @@ ${ZASADY_MAKRA}
 
 POSTUP: 1) BMR podľa Mifflin-St Jeor. 2) Pohyb mimo tréningu podľa práce a krokov. 3) Tréning podľa počtu a dĺžky tréningov. 4) TEF (trávenie) z výsledného príjmu a zloženia makier. 5) Cieľ (deficit/prebytok) podľa tempa a zásad 6–7. 6) Bielkoviny → tuky → sacharidy zvyšok.
 Dostaneš aj výpočet appky podľa rovnakých vzorcov – použi ho ako kontrolu, uprav ho len ak to zásady alebo zadanie odôvodnia.
-"vysvetlenie" = 2–4 vety po slovensky (prečo práve toto). "tipy" = 3–4 krátke praktické body. Čísla zaokrúhli (kcal na 10, gramy na celé).`;
+Bielkoviny a tuky rozdelí appka presne podľa zásad 3 a 4 z tvojich kalórií.
+"vysvetlenie" = 2–4 vety po slovensky (prečo práve toto), bez konkrétnych gramov makier. "tipy" = 3–4 krátke praktické body. Čísla zaokrúhli (kcal na 10, gramy na celé).`;
 
 const SCHEMA_MAKRA = { type: "object", additionalProperties: false,
   required: ["kcal", "bielkoviny", "sacharidy", "tuky", "vlaknina", "bmr", "pohyb", "trening", "travenie", "tdee", "zmena", "vysvetlenie", "tipy"],
@@ -158,18 +160,17 @@ function makraVypocet({ w, h, a, z, ciel = 1, tempo = 1, akt = 1, praca = 0 }) {
   const pohyb = bmr * [0.2, 0.35, 0.55][praca];                    // NEAT: sedavá práca ~1,2 × BMR, aktívna viac
   const trening = [2, 3.5, 5.5][akt] * 60 * 5 * w / 60 / 7 * 0.85; // tréningy × 60 min × MET 5 (silový) za týždeň → na deň (bez BMR počas tréningu)
   const zaklad = bmr + pohyb + trening;                             // výdaj bez trávenia
-  const p = Math.round(w * (ciel == 0 ? 2.2 : ciel == 2 ? 1.8 : 2.0)); // bielkoviny g/kg
-  const zmena = ciel == 1 ? 0 : ciel == 0 ? -[0.005, 0.0075, 0.01][tempo] * w * 7700 / 7 : [0.0025, 0.004, 0.005][tempo] * w * 7700 / 7;
+   const zmena = ciel == 1 ? 0 : ciel == 0 ? -[0.005, 0.0075, 0.01][tempo] * w * 7700 / 7 : [0.0025, 0.004, 0.005][tempo] * w * 7700 / 7;
   // trávenie (TEF) závisí od príjmu → pár krokov dopočítania: príjem = (základ + zmena) / (1 − podiel TEF)
   let kcal = zaklad + zmena, tef = 0;
   for (let i = 0; i < 5; i++) {
-    const f = Math.max(0.6 * w, kcal * 0.27 / 9), c = Math.max(0, (kcal - p * 4 - f * 9) / 4);
+    const { p, f, c } = MAKRA.rozdel({ w, h, kcal });
     tef = p * 4 * 0.25 + c * 4 * 0.075 + f * 9 * 0.02;
     kcal = zaklad + tef + zmena;
   }
   kcal = Math.max(Math.round(bmr * 1.05), Math.round(kcal / 10) * 10); // nikdy pod BMR
-  const f = Math.round(Math.max(0.6 * w, kcal * 0.27 / 9)), c = Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4));
-  return { kcal, bielkoviny: p, sacharidy: c, tuky: f, vlaknina: Math.round(Math.max(25, kcal / 1000 * 14)), bmr: Math.round(bmr), pohyb: Math.round(pohyb),
+  const { p, f, c } = MAKRA.rozdel({ w, h, kcal });
+  return { kcal, bielkoviny: p, sacharidy: c, tuky: f, vlaknina: MAKRA.mikro({ w, a, z, kcal, akt }).fi, bmr: Math.round(bmr), pohyb: Math.round(pohyb),
     trening: Math.round(trening), travenie: Math.round(tef), tdee: Math.round(zaklad + tef), zmena: Math.round(zmena) };
 }
 async function makraAI(b = {}) {
@@ -184,10 +185,10 @@ Výpočet appky (kontrola): ${JSON.stringify(base)}`;
   const r = await ai(SYSTEM_MAKRA, text, SCHEMA_MAKRA);
   const { vysvetlenie, tipy } = r || {};
   if (!r || !(r.kcal > 0)) return { ...base, demo: true, vysvetlenie: "Výpočet bez AI (na serveri nie je API kľúč) podľa rovnakých vzorcov: Mifflin-St Jeor, pohyb a tréning, trávenie podľa zloženia stravy, bielkoviny podľa metaanalýzy Morton 2018.", tipy: ["Po 2–3 týždňoch porovnaj zmenu váhy a uprav kalórie o 100–200.", "Bielkoviny rozdeľ do 3–5 jedál po 0,3–0,4 g/kg.", "Väčšinu sacharidov daj okolo tréningu."] };
-  // kontrola AI: najviac ±20 % od výpočtu, nikdy pod BMR, bielkoviny 1,4–3,1 g/kg, tuky aspoň 0,6 g/kg; sacharidy dopočítané, aby sedeli kalórie
+  // kontrola AI: najviac ±20 % od výpočtu, nikdy pod BMR; bielkoviny, tuky, sacharidy a vláknina sa z kalórií dopočítajú podľa makra.js
   const kcal = Math.round(medze(r.kcal, Math.max(base.bmr * 1.05, base.kcal * 0.8), base.kcal * 1.2) / 10) * 10;
-  const p = Math.round(medze(r.bielkoviny, 1.4 * v.w, 3.1 * v.w)), f = Math.round(medze(r.tuky, 0.6 * v.w, kcal * 0.4 / 9));
-  return { demo: false, kcal, bielkoviny: p, tuky: f, sacharidy: Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4)), vlaknina: Math.round(medze(r.vlaknina, 20, 60)),
+  const { p, f, c } = MAKRA.rozdel({ ...v, kcal });
+  return { demo: false, kcal, bielkoviny: p, tuky: f, sacharidy: c, vlaknina: MAKRA.mikro({ ...v, kcal }).fi,
     bmr: Math.round(r.bmr || base.bmr), pohyb: Math.round(r.pohyb || base.pohyb), trening: Math.round(r.trening || base.trening), travenie: Math.round(r.travenie || base.travenie),
     tdee: Math.round(r.tdee || base.tdee), zmena: Math.round(r.zmena ?? base.zmena), vysvetlenie: String(vysvetlenie || ""), tipy: (tipy || []).slice(0, 5).map(String) };
 }

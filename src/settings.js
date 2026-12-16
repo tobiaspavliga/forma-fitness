@@ -37,6 +37,8 @@ Object.assign(VIEWS,{
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:DB.ucet&&ST.prihl?esc(DB.ucet.email):"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:DB.ucet&&ST.prihl?'<span class="pill ok">v telefóne</span>':'<span class="pill no">Neprihlásený</span>')+
    srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k NEXUS":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
+  sec("Súkromie",ssw(IC.shield,"Súkromný účet",DB.me.priv!==false?"Split, tréningy a príspevky vidia len kamaráti":"Verejný – tvoj profil vidí každý v appke","priv",DB.me.priv!==false),
+   "Kamarát = sledujete sa navzájom. Meno, prezývku, fotku a štatistiky v hľadaní vidí každý, aj pri súkromnom účte.")+
   sec("Tréning a strava",
    srow("goals",IC.target,"Ciele a parametre","Vek, výška, kalórie, makrá, voda, kofeín")+
    srow("supps",IC.pill,"Suplementy",DB.supps.map(s=>s.n).slice(0,2).join(", ")||"Zatiaľ žiadne",DB.supps.length+""))+
@@ -81,7 +83,7 @@ Object.assign(VIEWS,{
   // čo sa ukáže v Strave v karte makier: prepínač pri každej živine, pri mineráloch a vitamínoch aj cieľ
   sec("Čo ukazovať v Strave",ZIV.map(z=>{const on=DB.g2.zob.includes(z[0]),vl=typeof z[3]!="function";
    return `<div class="rw srw"><span style="flex:1;min-width:0">${z[1]}</span>${vl&&on?`<input data-k="g2.${z[0]}" type="number" step="any" value="${zivCiel(z)}" style="width:72px;text-align:right" aria-label="${z[1]} – cieľ"><span class="mu sm" style="width:26px">${z[2]}</span>`:""}<button class="sw ${on?"on":""}" role="switch" aria-checked="${on}" data-a="zobT" data-i="${z[0]}" aria-label="${z[1]}"></button></div>`}).join(""),
-   "Vybrané živiny uvidíš v Strave pod kalóriami. Ciele minerálov a vitamínov = referenčné hodnoty príjmu EÚ (nariadenie 1169/2011), limity: nasýtené tuky 20 g (EÚ), sodík 2 000 mg (WHO), cholesterol 300 mg. Minerály a vitamíny sú z databázy USDA – započítajú sa len jedlá, pri ktorých ich poznáme.")}}});
+   "Vybrané živiny uvidíš v Strave pod kalóriami. Ciele minerálov a vitamínov = referenčné hodnoty príjmu EÚ (nariadenie 1169/2011), limity: nasýtené tuky 20 g (EÚ), sodík 2 000 mg (WHO), cholesterol 300 mg. Po prepočítaní cieľov alebo výpočte AI sa nastavia osobné ciele podľa veku, pohlavia, váhy a kalórií (EFSA). Minerály a vitamíny sú z databázy USDA – započítajú sa len jedlá, pri ktorých ich poznáme.")}}});
 /* ---------- fáza stravy (Nastavenia → Ciele a parametre) ---------- */
 const fazaJa=()=>({w:+DB.wt.at(-1)[1],h:+DB.me.h||175,a:+DB.me.age||25,z:DB.me.sex=="z",t:DB.me.akt??1});
 const kcT=n=>Math.round(n).toLocaleString("sk-SK");
@@ -97,14 +99,16 @@ ACT.fazaSet=k=>{const F=fazaOf(k);Object.assign(DB.me,{faza:k,fazaP:F.df,ciel:F.
 root.addEventListener("input",e=>{if(e.target.id=="fzP"){const l=document.getElementById("fzL");if(l)l.innerHTML=fazaRiadok(DB.me.faza,+e.target.value)}});
 root.addEventListener("change",e=>{if(e.target.id=="fzP"&&fazaOf(DB.me.faza)){DB.me.fazaP=+e.target.value;DB.me.kcalV=0;ciele();save();render()}});
 // návod k fázam: kedy ktorú, tempo, kalórie, makrá a štúdie
-VIEWS.fazaNavod=()=>{const mlad=(+DB.me.age||25)<18,b=(t,x)=>`<div class="card"><b>${t}</b><div class="sm" style="margin-top:6px;line-height:1.5">${x}</div></div>`;
+VIEWS.fazaNavod=()=>{const mlad=(+DB.me.age||25)<18,b=(t,x)=>`<div class="card"><b>${t}</b><div class="sm" style="margin-top:6px;line-height:1.5">${x}</div></div>`,
+  mk=k=>{const R=fazaVypocet({...fazaJa(),fz:k});return `<b>Tvoje makrá:</b> bielkoviny ${R.p} g · tuky ${R.f} g · sacharidy ${R.c} g`}; // pre moju váhu a stred fázy
  return{t:"Fázy stravy",h:`<p class="mu sm" style="margin:0 4px 10px">Fáza určuje, či ješ menej, rovnako alebo viac, ako spáliš. Appka vypočíta tvoje udržiavacie kalórie (Mifflin-St Jeor × aktivita) a podľa fázy pridá alebo uberie.</p>
  ${mlad?`<div class="card warn"><b>Máš menej ako 18 rokov</b><div class="sm" style="margin-top:6px">Ešte rastieš – agresívny cut nepoužívaj. Bezpečné je udržiavanie, lean bulk alebo mierny cut a pri chudnutí sa poraď s lekárom.</div></div>`:""}
- ${b("✂️ Cut – chudnutie bez straty svalov",`<b>Kedy:</b> chceš zhodiť tuk a udržať svaly.<br><b>Tempo:</b> −0,5 až −1 % váhy týždenne (asi 10–25 % menej kalórií).<br><b>Bielkoviny:</b> 2,2 g na kg váhy · <b>tuky:</b> 25 % kalórií · zvyšok sacharidy.<br><b>Dĺžka:</b> 8–16 týždňov, potom 1–2 týždne udržiavanie.<br><span class="mu">Pomalší úbytok (0,7 % týždenne) zachoval viac svalov a sily ako rýchly (1,4 %) – Garthe a kol. 2011.</span>`)}
- ${b("🔥 Agresívny cut",`<b>Kedy:</b> krátko pred súťažou, fotkou alebo pri vyššom tuku.<br><b>Tempo:</b> −1 až −1,5 % váhy týždenne (asi 25–35 % menej kalórií).<br><b>Bielkoviny:</b> 2,4 g na kg · <b>tuky:</b> 20 % (najmenej 0,6 g na kg).<br><b>Dĺžka:</b> najviac 4–6 týždňov. Rátaj s väčším hladom a slabšou silou.<br><span class="mu">Čím väčší deficit, tým viac bielkovín treba (2,3–3,1 g na kg beztukovej hmoty) – Helms a kol. 2014.</span>`)}
- ${b("⚖️ Udržiavanie",`<b>Kedy:</b> po cute, pri prestávke alebo keď si spokojný.<br><b>Kalórie:</b> ako spáliš (±5 %).<br><b>Bielkoviny:</b> 1,8 g na kg · <b>tuky:</b> 30 %.<br><span class="mu">Aj tu rastú svaly, hlavne začiatočníkom („recomp“).</span>`)}
- ${b("🌱 Lean bulk – naberanie s minimom tuku",`<b>Kedy:</b> chceš svaly a nechceš veľa tuku. Najlepšia voľba pre väčšinu ľudí.<br><b>Tempo:</b> +0,25 až +0,5 % váhy týždenne (asi 5–12 % viac kalórií).<br><b>Bielkoviny:</b> 2 g na kg · <b>tuky:</b> 25 %.<br><span class="mu">Malý prebytok stačí – väčší pridá hlavne tuk, nie viac svalov (Slater a kol. 2019, Iraki a kol. 2019).</span>`)}
- ${b("💪 Bulk",`<b>Kedy:</b> si chudý, ťažko priberáš alebo si úplný začiatočník.<br><b>Tempo:</b> +0,5 až +1 % váhy týždenne (asi 12–20 % viac kalórií).<br><b>Bielkoviny:</b> 1,8 g na kg · <b>tuky:</b> 25 %.<br><span class="mu">Sleduj pás – keď rastie rýchlejšie ako sila, prejdi na lean bulk.</span>`)}
+ ${b("✂️ Cut – chudnutie bez straty svalov",`<b>Kedy:</b> chceš zhodiť tuk a udržať svaly.<br><b>Tempo:</b> −0,5 až −1 % váhy týždenne (asi 10–25 % menej kalórií).<br>${mk("cut")}.<br><b>Dĺžka:</b> 8–16 týždňov, potom 1–2 týždne udržiavanie.<br><span class="mu">Pomalší úbytok (0,7 % týždenne) zachoval viac svalov a sily ako rýchly (1,4 %) – Garthe a kol. 2011.</span>`)}
+ ${b("🔥 Agresívny cut",`<b>Kedy:</b> krátko pred súťažou, fotkou alebo pri vyššom tuku.<br><b>Tempo:</b> −1 až −1,5 % váhy týždenne (asi 25–35 % menej kalórií).<br>${mk("acut")}.<br><b>Dĺžka:</b> najviac 4–6 týždňov. Rátaj s väčším hladom a slabšou silou.<br><span class="mu">Čím väčší deficit, tým viac bielkovín treba (2,3–3,1 g na kg beztukovej hmoty) – Helms a kol. 2014.</span>`)}
+ ${b("⚖️ Udržiavanie",`<b>Kedy:</b> po cute, pri prestávke alebo keď si spokojný.<br><b>Kalórie:</b> ako spáliš (±5 %).<br>${mk("udr")}.<br><span class="mu">Aj tu rastú svaly, hlavne začiatočníkom („recomp“).</span>`)}
+ ${b("🌱 Lean bulk – naberanie s minimom tuku",`<b>Kedy:</b> chceš svaly a nechceš veľa tuku. Najlepšia voľba pre väčšinu ľudí.<br><b>Tempo:</b> +0,25 až +0,5 % váhy týždenne (asi 5–12 % viac kalórií).<br>${mk("lbulk")}.<br><span class="mu">Malý prebytok stačí – väčší pridá hlavne tuk, nie viac svalov (Slater a kol. 2019, Iraki a kol. 2019).</span>`)}
+ ${b("💪 Bulk",`<b>Kedy:</b> si chudý, ťažko priberáš alebo si úplný začiatočník.<br><b>Tempo:</b> +0,5 až +1 % váhy týždenne (asi 12–20 % viac kalórií).<br>${mk("bulk")}.<br><span class="mu">Sleduj pás – keď rastie rýchlejšie ako sila, prejdi na lean bulk.</span>`)}
+ ${b("🥩 Ako sa delia makrá",`<b>Bielkoviny:</b> 0,8 – 1 g na libru váhy (1,8 – 2,2 g na kg).<br><b>Tuky:</b> 0,3 – 0,5 g na libru (0,7 – 1,1 g na kg).<br><b>Sacharidy:</b> zvyšok kalórií.<br>Pri nízkych kalóriách platia spodné hranice, aby ostalo na sacharidy a silu v tréningu, pri vyšších kalóriách horné.<br><span class="mu">Pri BMI nad 30 sa z váhy navyše ráta len štvrtina.</span>`)}
  ${b("Ako to upraviť",`Váž sa ráno nalačno a sleduj <b>týždenný priemer</b>, nie jeden deň. Keď sa 2–3 týždne váha hýbe pomalšie alebo rýchlejšie, ako má, posuň posuvník o pár percent. Bielkoviny nad ~1,6 g na kg už svaly ďalej veľmi nepridávajú, 2,2 g je horná hranica úžitku (Morton a kol. 2018).`)}
  <p class="mu sm snote">Zdroje: Helms, Aragon & Fitschen 2014, J Int Soc Sports Nutr · Garthe a kol. 2011, Int J Sport Nutr Exerc Metab · Morton a kol. 2018, Br J Sports Med (metaanalýza 49 štúdií) · Iraki a kol. 2019, Sports · Slater a kol. 2019, Front Nutr · Mifflin a kol. 1990, Am J Clin Nutr. Appka neradí lekársky – pri chorobe alebo poruche príjmu potravy sa poraď s lekárom.</p>`}};
 ACT.zobT=k=>{const Z=DB.g2.zob,i=Z.indexOf(k);if(i<0)Z.push(k);else Z.splice(i,1);Z.sort((a,b)=>ZIV.findIndex(z=>z[0]==a)-ZIV.findIndex(z=>z[0]==b));save();render()};
@@ -151,7 +155,8 @@ Object.assign(ACT,{
   if(AU.user)SB.auth.updateUser({data:{full_name:cele}}).catch(()=>{}); // prihlásený účet: rovnaké meno aj v Supabase
   popN(1);const ok=await soc("profil",prof());
   toast(!ok?"Uložené v telefóne – do Gym sociálu sa pošle, keď budeš online":DB.me.user!=u?`Prezývku ${u} už niekto má – máš @${DB.me.user}`:"Profil uložený")},
- tg:s=>{if(s=="wallet"){ST.wallet=!ST.wallet;render()}else tg0(s)},
+ tg:s=>{if(s=="wallet"){ST.wallet=!ST.wallet;render()}
+  else if(s=="priv"){DB.me.priv=DB.me.priv===false;save();render();soc("profil",prof());toast(DB.me.priv?"Účet je súkromný":"Účet je verejný")}else tg0(s)},
  cadd:()=>{const n=val("cnum").replace(/\D/g,""),ex=val("cexp"),cvc=val("ccvc"),[mm,yy]=ex.split("/").map(Number);
   if(!luhn(n))return toast("Neplatné číslo karty");
   if(!(mm>=1&&mm<=12)||new Date(2000+yy,mm)<=TD)return toast("Neplatný dátum platnosti (MM/RR)");

@@ -34,7 +34,7 @@ function sCvik(e,i){
  if(e.k){if(!e.done)return "";const K=kardio(e.n);
   return `<div class="card"><div class="row"><b>${esc(e.n)}</b><span class="mu sm">${INT[e.int??1]} · ≈ ${kcalK(e)} kcal</span></div>
    <div class="srow k"><label class="wi"><input inputmode="numeric" data-wk="${i}:c:min" value="${e.min}" aria-label="Minúty"><span>min</span></label>
-   ${K[4]?`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:km" value="${e.km}" aria-label="Vzdialenosť"><span>km</span></label>`:"<span></span>"}
+   ${kPol(e.n).includes("km")?`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:km" value="${e.km}" aria-label="Vzdialenosť"><span>km</span></label>`:+e.kmh?`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:kmh" value="${e.kmh}" aria-label="Rýchlosť"><span>km/h</span></label>`:"<span></span>"}
    <button class="ib sm2" data-a="wsDel" data-i="${i}:c" aria-label="Odstrániť">✕</button></div></div>`}
  const D=e.sets.map((s,j)=>[s,j]).filter(([s])=>s.done);if(!D.length)return "";let n=0;
  const ob=D.filter(([s])=>!s.w).reduce((a,[s])=>a+(+s.kg||0)*(+s.r||0),0);
@@ -76,7 +76,7 @@ Object.assign(ACT,{
  /* uloženie: pracovné série → história (DB.log, DB.sess, DB.prev aj s RIR), drop série → celková tonáž,
     kardio → DB.prevK, kalórie → DB.act (Strava „spálené“), deň sa označí ako odcvičený */
  wsave:()=>{const W=DB.wo,X=woStats(W),d=TD.getDate()+"."+(TD.getMonth()+1)+".";let drop=0;
-  W.ex.forEach(e=>{if(e.k){if(e.done)DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1];return}
+  W.ex.forEach(e=>{if(e.k){if(e.done)DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1,Object.fromEntries(["kmh","skl","m","W"].filter(p=>+e[p]).map(p=>[p,e[p]]))];return}
    e.sets.filter(s=>s.done&&s.d).forEach(s=>drop+=(+s.kg||0)*(+s.r||0));
    const P=e.sets.filter(s=>s.done&&!s.w&&!s.d),L=P.map(s=>[+s.kg||0,+s.r||0]);if(!L.length)return;
    (DB.log[e.n]??=[]).push(...L);logSets(e.n,L.length);/* svalová mapa */DB.prev[e.n]=P.map(s=>[+s.kg||0,+s.r||0,s.rir??null]);
@@ -85,5 +85,5 @@ Object.assign(ACT,{
   DB.ton0=(DB.ton0||0)+drop;DB.done[isoOf(TD)]=W.n;DB.trMin[isoOf(TD)]=(DB.trMin[isoOf(TD)]||0)+X.min; // dĺžka → hodiny v gyme na profile
   if(!X.hr){ // s hodinkami sú kalórie už v HR.kc (burn v mobile.js)
    if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks});
-   W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:`${e.n} · ${kMin(e)} min${+e.km?" · "+String(e.km).replace(".",",")+" km":""}`,k:kcalK(e)}))}
+   W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:`${e.n} · ${kMin(e)} min${+e.km?" · "+String(e.km).replace(".",",")+" km":+e.kmh?" · "+String(e.kmh).replace(".",",")+" km/h":""}${+e.skl?" · sklon "+String(e.skl).replace(".",",")+" %":""}${+e.m?" · +"+e.m+" m":""}`,k:kcalK(e)}))}
   DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${X.min} min · ${kgS(X.ton)} kg · ${X.kcal} kcal${X.pr.length?` · ${X.pr.length} PR 🏆`:""}`)}});

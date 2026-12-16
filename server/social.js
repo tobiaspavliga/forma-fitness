@@ -6,15 +6,16 @@
    Uloženie: súbor server/data/social.json + trvalo v Supabase (server/trvale.js), lebo
    bezplatný Render po reštarte disk zmaže. Pri štarte sa číta najprv Supabase.
    Súkromie stráži SERVER (nie appka): split, tréningy, zoznam sledovaných a správy
-   pošle len pri vzájomnom sledovaní.
+   pošle len pri vzájomnom sledovaní (alebo ak má človek verejný účet).
    API (jedna adresa, pole op = čo sa má urobiť):
    POST /api/social {op, me, …} → odpoveď je vždy aktuálny stav pre používateľa me
-     op: stav · profil · fol · post · pdel · like · cm · cml · msg · oznam
+     op: stav · profil · obnov · blok · fol · post · pdel · like · cm · cml · msg · oznam
      op prezyvka {u, n} → {volna, navrhy} (kontrola prezývky, nič neukladá)
    ============================================================ */
 const fs = require("fs"), path = require("path");
 const J = require("../src/social-jadro.js"); // logika sociálu (spoločná s ukážkou v prehliadači)
 const TRV = require("./trvale");
+const { over } = require("./overenie");
 
 const FILE = path.join(__dirname, "data", "social.json");
 let D = null;
@@ -23,6 +24,7 @@ function dopln(x) {
   x ??= { users: {}, posts: [], dm: {} };
   x.users.fitko ??= { id: "fitko", n: "NEXUS Gym", u: "nexus.gym", fitko: true, fol: [] }; // účet fitka pre oznamy
   if (x.users.fitko.u === "forma.gym") x.users.fitko.u = "nexus.gym"; // prezývka z čias, keď sa appka volala FORMA
+  for (const u of Object.values(x.users)) if (u.fol.length && !u.folT) u.folT = 2; // staršie profily bez času zmeny
   return x;
 }
 const zoSuboru = () => { try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch (e) { return null; } };
@@ -64,4 +66,14 @@ function akcia(b) {
   return r;
 }
 
-module.exports = { akcia, pripravene, _sync: () => bezi };
+// požiadavka z internetu: najprv overiť, že me je naozaj ten, za koho sa vydáva (server/overenie.js)
+async function zvonka(b, hlavicka) {
+  if (b.op == "prezyvka") return akcia({ op: "prezyvka", me: b.me, u: b.u, n: b.n }); // len kontrola voľnej prezývky, nič súkromné
+  const U = () => Object.prototype.hasOwnProperty.call(load().users, b.me) ? load().users[b.me] : null;
+  const h = await over(b.me, hlavicka, b.kl, () => U()?.kl);
+  const r = akcia(b), u = U();
+  if (h && u && !u.kl) { u.kl = h; save(); }
+  return r;
+}
+
+module.exports = { zvonka, akcia, pripravene, _sync: () => bezi };

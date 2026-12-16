@@ -32,7 +32,7 @@ Object.assign(VIEWS,{
  zasady:()=>({t:"Ochrana osobných údajov",h:isec("Čo ukladáme a kde",
    "<b>V tvojom telefóne</b> (pamäť appky): tréningy, strava, voda, váha, suplementy, nastavenia. Zmažeš ich odinštalovaním appky alebo v Nastavenia → Vzhľad a jazyk → Vymazať dáta v telefóne.",
    "<b>Účet</b> (Supabase, servery v EÚ – Frankfurt): e-mail, meno, profilovka. Heslo je uložené len ako bezpečný odtlačok (hash).",
-   "<b>Server NEXUS</b>: Gym sociál (profil, príspevky, správy – len medzi tými, ktorí sa navzájom sledujú), recepty a produkty, ktoré zdieľaš, a anonymné opravy AI fotky (len názov jedla a gramy) na zlepšenie presnosti.",
+   "<b>Server NEXUS</b>: Gym sociál (profil, príspevky, správy; pri súkromnom účte vidia tvoj split, tréningy a príspevky len ľudia, s ktorými sa sleduješ navzájom, správy len ty a ten, komu píšeš), recepty a produkty, ktoré zdieľaš, a anonymné opravy AI fotky (len názov jedla a gramy) na zlepšenie presnosti.",
    "<b>Fitko</b>: pri kúpe permanentky a vstupe cez turniket dostane fitko tvoje meno, kód člena a čas – ako na recepcii.")+
   isec("Komu čo posielame",
    "Fotka jedla sa pošle na rozpoznanie do Google Gemini (alebo Anthropic Claude) a neukladá sa u nás. Hľadanie výrobkov ide do Open Food Facts bez tvojich údajov.",

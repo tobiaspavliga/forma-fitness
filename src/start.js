@@ -169,27 +169,28 @@ root.addEventListener("input",e=>{const id=e.target.id;if(id!="ob_h1"&&id!="ob_h
    c: 0 schudnúť, 1 udržať, 2 nabrať · t: 0 = 1–2×, 1 = 3–4×, 2 = 5× a viac týždenne · tm: tempo 0 – 2 (TEMPO) */
 function vypocet({w,h,a,z,c=1,t=1,tm=1,kv=0}){const bmr=10*w+6.25*h-5*a+(z?-161:5),zm=c==1?0:(c==0?-1:1)*TEMPO[c][tm]*7700/7;
  const kcal=kv||Math.max(z?1200:1500,Math.round((bmr*[1.375,1.55,1.725][t]+zm)/50)*50);
- const p=Math.round(w*(c==0?2.2:2)),f=Math.round(kcal*.25/9);return{kcal,p,c:Math.max(0,Math.round((kcal-p*4-f*9)/4)),f}}
-/* fázy stravy (Nastavenia → Ciele a parametre): kalórie = TDEE ± % v rozsahu od–do (posuvník), bielkoviny g/kg, tuky % kalórií
+ return MAKRA.rozdel({w,h,kcal})}   // bielkoviny, tuky a sacharidy podľa váhy a kalórií (makra.js)
+/* fázy stravy (Nastavenia → Ciele a parametre): kalórie = TDEE ± % v rozsahu od–do (posuvník); makrá delí makra.js podľa váhy a kalórií
    Zdroje: Helms, Aragon & Fitschen 2014 (JISSN) · Garthe a kol. 2011 (IJSNEM) · Morton a kol. 2018 (BJSM) · Iraki a kol. 2019 (Sports) · Slater a kol. 2019 (Front Nutr) */
 const FAZY=[
- {k:"acut",n:"Agresívny cut",c:0,od:-35,do:-25,df:-30,p:2.4,f:.2,tm:"−1 až −1,5 % váhy týždenne"},
- {k:"cut",n:"Cut",c:0,od:-25,do:-10,df:-18,p:2.2,f:.25,tm:"−0,5 až −1 % váhy týždenne"},
- {k:"udr",n:"Udržiavanie",c:1,od:-5,do:5,df:0,p:1.8,f:.3,tm:"váha sa nemení"},
- {k:"lbulk",n:"Lean bulk",c:2,od:5,do:12,df:8,p:2,f:.25,tm:"+0,25 až +0,5 % váhy týždenne"},
- {k:"bulk",n:"Bulk",c:2,od:12,do:20,df:15,p:1.8,f:.25,tm:"+0,5 až +1 % váhy týždenne"}];
+ {k:"acut",n:"Agresívny cut",c:0,od:-35,do:-25,df:-30,tm:"−1 až −1,5 % váhy týždenne"},
+ {k:"cut",n:"Cut",c:0,od:-25,do:-10,df:-18,tm:"−0,5 až −1 % váhy týždenne"},
+ {k:"udr",n:"Udržiavanie",c:1,od:-5,do:5,df:0,tm:"váha sa nemení"},
+ {k:"lbulk",n:"Lean bulk",c:2,od:5,do:12,df:8,tm:"+0,25 až +0,5 % váhy týždenne"},
+ {k:"bulk",n:"Bulk",c:2,od:12,do:20,df:15,tm:"+0,5 až +1 % váhy týždenne"}];
 const fazaOf=k=>FAZY.find(f=>f.k==k);
 // TDEE = BMR (Mifflin-St Jeor 1990) × aktivita
 const tdeeOf=({w,h,a,z,t=1})=>(10*w+6.25*h-5*a+(z?-161:5))*[1.375,1.55,1.725][t];
-// fáza → kalórie a makrá (tuky aspoň 0,6 g/kg kvôli hormónom, sacharidy = zvyšok); kgT = očakávaná zmena váhy za týždeň
+// fáza → kalórie a makrá; kgT = očakávaná zmena váhy za týždeň
 function fazaVypocet({w,h,a,z,t=1,fz,fp,kv=0}){const F=fazaOf(fz),pct=Math.max(F.od,Math.min(F.do,fp??F.df)),T=tdeeOf({w,h,a,z,t});
- const kcal=kv||Math.max(z?1200:1500,Math.round(T*(1+pct/100)/50)*50),p=Math.round(w*F.p),f=Math.max(Math.round(kcal*F.f/9),Math.round(w*.6));
- return{kcal,p,c:Math.max(0,Math.round((kcal-p*4-f*9)/4)),f,tdee:Math.round(T),pct,kgT:(kcal-T)*7/7700}}
+ const kcal=kv||Math.max(z?1200:1500,Math.round(T*(1+pct/100)/50)*50);
+ return{...MAKRA.rozdel({w,h,kcal}),tdee:Math.round(T),pct,kgT:(kcal-T)*7/7700}}
+// vláknina, cukor, soľ, kofeín, minerály, vitamíny a voda podľa váhy, kalórií, veku a pohlavia
+function cieleMikro(kcal){const{voda,...m}=MAKRA.mikro({w:+DB.wt.at(-1)[1],a:+DB.me.age||25,z:DB.me.sex=="z",kcal,akt:DB.me.akt??1});Object.assign(DB.g2,m);DB.waterGoal=voda}
 /* denné ciele v appke z DB.me (faza + fazaP, alebo staršie ciel/tempo; akt, kcalV = vlastné kalórie) + pitný režim a kofeín */
 function ciele(){const w=+DB.wt.at(-1)[1],a=DB.me.age,z=DB.me.sex=="z";
  const g=fazaOf(DB.me.faza)?fazaVypocet({w,h:DB.me.h,a,z,t:DB.me.akt??1,fz:DB.me.faza,fp:DB.me.fazaP,kv:DB.me.kcalV||0}):vypocet({w,h:DB.me.h,a,z,c:DB.me.ciel??1,t:DB.me.akt??1,tm:DB.me.tempo??1,kv:DB.me.kcalV||0}),{kcal,p}=g;
- Object.assign(DB.goal,{kcal,p,c:g.c,f:g.f});Object.assign(DB.g2,{fi:z?25:30,su:50,sa:5,caf:a<18?Math.round(3*w/10)*10:400});
- DB.waterGoal=Math.round(w*35/250)*250;DB.glass=250;return{kcal,p}}
+ Object.assign(DB.goal,{kcal,p,c:g.c,f:g.f});cieleMikro(kcal);DB.glass=250;return{kcal,p}}
 
 Object.assign(ACT,{
  // krok 1: e-mail a heslo (účet vznikne až po 3. kroku)

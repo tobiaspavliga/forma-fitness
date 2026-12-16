@@ -59,7 +59,7 @@ const SYSTEM = `Si skúsený nutričný analytik vo fitness appke. Na fotke je j
 1. Rozpoznaj každú samostatnú zložku (hlavné jedlo, prílohy, omáčky, dresingy, pečivo, nápoje). Ak je zjavne použitý olej alebo maslo, uveď ho ako samostatnú zložku s odhadom gramov.
    Hotové jedlo, ktoré je v databáze ako celok (napr. Špagety bolonské, Bryndzové halušky, Segedínsky guláš), uveď ako JEDNU položku s celkovou hmotnosťou – nerozdeľuj ho na suroviny, aby sa nič nezarátalo dvakrát. Samostatne uveď len to, čo je na tanieri zjavne oddelené (príloha vedľa, pečivo, šalát, nápoj).
 2. Pri každej zložke NAJPRV vyplň "popis": čo presne vidíš – tvar a veľkosť kúskov, farbu, textúru, spôsob úpravy a rozmery kopčeka v cm voči mierke. Až potom podľa popisu zvoľ názov. Pomôž si príručkou nižšie.
-3. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu, kostí, šupky) podľa postupu nižšie.
+3. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu, kostí, šupky) podľa postupu nižšie. Pri nápojoch a polievkach je to objem v ml (1 ml ≈ 1 g).
 4. Pre každú zložku uveď hodnoty na 100 g v stave, v akom je na fotke (varené, pečené, vyprážané): kcal, bielkoviny, sacharidy, tuky, vláknina, cukry a soľ v gramoch a kofeín v miligramoch (káva, energetický nápoj, predtréningovka; inak 0).
 5. Ak zložka zodpovedá potravine z databázy nižšie, do "match" napíš presne jej názov z databázy (bez gramov v zátvorke). Inak daj prázdny reťazec.
 6. Do "alternativy" daj 0 až 3 iné názvy z databázy, ktoré by na fotke mohli byť namiesto tvojej voľby (najpravdepodobnejšie prvé). Ak si istý, nechaj prázdne.
@@ -73,6 +73,7 @@ TYP FOTKY – najprv urči "typ":
   hodnoty PRESNE prepíš z tabuľky na 100 g (alebo 100 ml). Ak je tabuľka len na porciu, prepočítaj ju na 100 g podľa hmotnosti porcie. Energiu ber v kcal (ak je len kJ, vydeľ 4,184).
   Ak chýba soľ a je uvedený sodík, soľ = sodík × 2,5. Chýbajúci údaj = 0. "nazov" a "znacka" opíš z obalu, ak ich vidno (inak krátky popis výrobku po slovensky),
   "balenie" = hmotnosť celého balenia v g (napr. "250 g" → 250), "porcia" = odporúčaná porcia v g; čo nevidno, daj 0.
+  "jednotka" = "ml", ak je výrobok nápoj alebo iná tekutina (tabuľka na 100 ml, objem v ml alebo l) – vtedy aj "balenie" a "porcia" uveď v ml; inak "g".
 - "recept": recept so zoznamom surovín (screenshot, fotka kuchárky, text). Každú surovinu daj do "items" s gramami PODĽA RECEPTU (neodhaduj z obrázka):
   kusy, lyžice, hrnčeky a ml prepočítaj na gramy (polievková lyžica oleja 10 g, cukru 12 g, múky 10 g; čajová lyžica 5 g; vajce 55 g; hrnček múky 130 g, ryže 190 g, mlieka 240 g; stredná cibuľa 110 g; strúčik cesnaku 5 g).
   Hodnoty na 100 g sú pre surovinu v stave, v akom sa do receptu dáva (väčšinou surová), "match" z databázy ako pri jedle, "popis" = riadok z receptu.
@@ -100,8 +101,8 @@ const SCHEMA = {
     // etiketa = tabuľka nutričných hodnôt z obalu (na 100 g), recept = suroviny sú v items
     typ: { type: "string", enum: ["jedlo", "etiketa", "recept"] },
     etiketa: { type: "object", additionalProperties: false,
-      required: ["nazov", "znacka", "balenie", "porcia", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine"],
-      properties: { nazov: { type: "string" }, znacka: { type: "string" }, balenie: num, porcia: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num } },
+      required: ["nazov", "znacka", "jednotka", "balenie", "porcia", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt", "caffeine"],
+      properties: { nazov: { type: "string" }, znacka: { type: "string" }, jednotka: { type: "string", enum: ["g", "ml"] }, balenie: num, porcia: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num, caffeine: num } },
     recept: { type: "object", additionalProperties: false, required: ["nazov", "porcie", "hmotnost"],
       properties: { nazov: { type: "string" }, porcie: num, hmotnost: num } }
   }

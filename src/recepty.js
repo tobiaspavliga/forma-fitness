@@ -21,7 +21,7 @@ async function recLoad(){RC.st="load";
  const v=S[tab].at(-1).v;if(["recepty","recdet","add"].includes(v))render()}
 
 /* recept ako jedlo do výberu (hodnoty na 1 porciu) – id "r<id>" */
-const recFood=r=>({n:r.n,c:"Recepty",e:"📖",por:true,u:`porcia (${r.gp} g)`,...r.hp,id:"r"+r.id});
+const recFood=r=>({n:r.n,c:"Recepty",e:"📖",por:true,u:`porcia (${r.gp} g)`,gp:r.gp,h100:r.h100,...r.hp,id:"r"+r.id});
 
 /* riadok receptu v zozname */
 const recRow=r=>`<button class="rw fr" data-a="go" data-v="recdet" data-i="${esc(r.id)}"><span class="fth femo">📖</span><div style="flex:1;min-width:0"><b>${esc(r.n)}</b>
@@ -38,7 +38,7 @@ function redTot(){const t={k:0,p:0,s:0,f:0},por=Math.max(1,RED.por||1);let g=0;
  <div class="mu sm" style="text-align:center;margin-top:8px">${g?`Spolu ${Math.round(g)} g · <b>${Math.round(t.k/g*100)} kcal / 100 g</b>`:"Pridaj suroviny"}</div>`}
 // výsledky hľadania surovín v editore
 const redFind=q=>{q=nrm(q.trim());if(q.length<2)return"";
- return `<div class="grp">${POTR.filter(p=>nrm(p.n).includes(q)).slice(0,8).map(p=>`<button class="rw fr" data-a="redAdd" data-i="${esc(p.n)}">${fimg(p)}<div style="flex:1;min-width:0"><b>${esc(p.n)}</b><div class="mu sm">${p.k} kcal / 100 g</div></div><span style="color:var(--ac);font-size:20px">＋</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>`};
+ return `<div class="grp">${POTR.filter(p=>nrm(p.n).includes(q)).slice(0,8).map(p=>`<button class="rw fr" data-a="redAdd" data-i="${esc(p.n)}">${fimg(p)}<div style="flex:1;min-width:0"><b>${esc(p.n)}</b><div class="mu sm">${na100J(p).k} kcal / 100 ${jG(p)}</div></div><span style="color:var(--ac);font-size:20px">＋</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>`};
 
 Object.assign(VIEWS,{
  /* prehľad receptov komunity */
@@ -54,20 +54,20 @@ Object.assign(VIEWS,{
    <div class="row" style="margin-top:10px;justify-content:flex-start;gap:10px">${stars(r.avg,20)}<span class="mu sm">${r.cnt?r.avg.toFixed(1).replace(".",",")+" z 5 · "+r.cnt+" "+(r.cnt==1?"hodnotenie":r.cnt<5?"hodnotenia":"hodnotení"):"zatiaľ bez hodnotenia"}</span></div></div>
    <div class="lab">Výživové hodnoty</div><div class="grp"><div class="rw sub"><span></span><span class="mu sm" style="display:flex;gap:18px"><span style="width:70px;text-align:right">100 g</span><span style="width:84px;text-align:right">porcia ${r.gp} g</span></span></div>
     ${R.map(([l,k,u],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><span style="display:flex;gap:18px"><b style="width:70px;text-align:right">${H[k]} ${u}</b><b style="width:84px;text-align:right">${P[k]} ${u}</b></span></div>`).join("")}</div>
-   <div class="lab">Suroviny (na ${r.por} ${r.por==1?"porciu":"porcie"})</div><div class="grp">${r.items.map(x=>{const p=POTR.find(p=>p.n==x.n)||{};return `<div class="rw fr">${fimg(p)}<span style="flex:1">${esc(x.n)}</span><b>${x.g} g</b></div>`}).join("")}</div>
+   <div class="lab">Suroviny (na ${r.por} ${r.por==1?"porciu":"porcie"})</div><div class="grp">${r.items.map(x=>{const p=POTR.find(p=>p.n==x.n)||{};return `<div class="rw fr">${fimg(p)}<span style="flex:1">${esc(x.n)}</span><b>${mnT(x,x.g)}</b></div>`}).join("")}</div>
    <div class="lab">Postup prípravy ${r.demo?"":'<span class="pill ok" style="margin-left:6px">✨ AI</span>'}</div>
    <div class="card"><ol class="kroky">${r.kroky.map(k=>`<li>${esc(k)}</li>`).join("")}</ol>${r.tip?`<div class="sm" style="margin-top:10px">💡 ${esc(r.tip)}</div>`:""}</div>
    <div class="lab">Tvoje hodnotenie</div><div class="card" style="text-align:center"><div class="rate">${[1,2,3,4,5].map(i=>`<button class="${my>=i?"on":""}" data-a="recRate" data-v="${esc(r.id)}" data-i="${i}" aria-label="${i} z 5">★</button>`).join("")}</div>
     <div class="mu sm">${my?"Ďakujeme! Hodnotenie môžeš kedykoľvek zmeniť.":"Ťukni na hviezdičky"}</div></div>
-   <div class="lab">Zapísať do jedla</div><div class="card"><div class="row" style="gap:8px"><label class="wi" style="flex:1"><input id="rpor" inputmode="decimal" value="1" aria-label="Počet porcií"><span>porcie</span></label>
-    <select id="rmeal" style="flex:1">${(d=>MEALS.map(m=>`<option ${m==d?"selected":""}>${m}</option>`).join(""))(S[tab].some(e=>e.v=="add")?ADDM:mealNow())}</select></div>
+   <div class="lab">Zapísať do jedla</div><div class="card">${mnHTML(recFood(r))}
+    <select id="rmeal" style="width:100%;margin-top:12px" aria-label="Jedlo dňa">${(d=>MEALS.map(m=>`<option ${m==d?"selected":""}>${m}</option>`).join(""))(S[tab].some(e=>e.v=="add")?ADDM:mealNow())}</select>
     <button class="btn big" style="width:100%;margin-top:10px" data-a="recEat" data-i="${esc(r.id)}">Zapísať</button></div>`}},
  /* nový recept / vlastné jedlo */
  recnew:()=>{RED??={n:"",por:1,items:[]};
   return{t:"Nové jedlo / recept",h:`<div class="card"><input id="ren" value="${esc(RED.n)}" placeholder="Názov (napr. Moja ovsená kaša)" maxlength="60">
    <div class="row" style="margin-top:8px"><span>Počet porcií</span><label class="wi" style="width:110px;flex:none"><input id="repor" inputmode="numeric" value="${RED.por}" aria-label="Počet porcií"><span>porcie</span></label></div></div>
    <div class="lab">Suroviny</div><div class="grp">${RED.items.map((x,i)=>{const p=POTR.find(p=>p.n==x.n)||{};return `<div class="rw fr">${fimg(p)}<span style="flex:1;min-width:0">${esc(x.n)}</span>
-    <label class="wi sg"><input data-rg="${i}" inputmode="numeric" value="${x.g}" aria-label="Gramy: ${esc(x.n)}"><span>g</span></label><button class="ib sm2" data-a="redDel" data-i="${i}" aria-label="Odstrániť">✕</button></div>`}).join("")||'<div class="rw mu sm">Zatiaľ žiadne – nájdi surovinu nižšie.</div>'}</div>
+    <label class="wi sg"><input data-rg="${i}" inputmode="numeric" value="${vJ(x,x.g)}" aria-label="Množstvo: ${esc(x.n)}"><span>${jG(x)}</span></label><button class="ib sm2" data-a="redDel" data-i="${i}" aria-label="Odstrániť">✕</button></div>`}).join("")||'<div class="rw mu sm">Zatiaľ žiadne – nájdi surovinu nižšie.</div>'}</div>
    <input id="req" placeholder="＋ Pridať surovinu (napr. vločky, kuracie)…" style="margin-bottom:8px"><div id="rel"></div>
    <div class="card" id="retot">${redTot()}</div>
    <button class="btn big" style="width:100%" data-a="recSave" ${RC.save?"disabled":""}>${RC.save?"✨ AI píše postup…":"Uložiť a zdieľať"}</button>
@@ -89,8 +89,8 @@ Object.assign(ACT,{
   try{const x=await fetch(`${API}/api/recepty/${encodeURIComponent(id)}/hodnotenie`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({by:DB.me.user,stars:s})});
    const d=await x.json();if(!x.ok)throw new Error(d.error);Object.assign(r,d);render();toast("Hodnotenie uložené: "+s+" ★")}
   catch(e){toast("Hodnotenie sa neuložilo – skontroluj internet")}},
- recEat:id=>{const r=recF(id),x=parseFloat((val("rpor")||"0").replace(",","."));if(!(x>0))return toast("Zadaj počet porcií");const m=val("rmeal")||mealNow();
-  (DB.fm[m]??=[]).push(entry(recFood(r),0,x));S.food=[{v:"food"}];tab="food";render("pop");toast(`Pridané do: ${m} · ${r.n}`)}
+ recEat:id=>{const r=recF(id),m=val("rmeal")||mealNow();if(!mnZapisat(recFood(r),m))return;
+  S.food=[{v:"food"}];tab="food";render("pop");toast(`Pridané do: ${m} · ${r.n}`)}
 });
 
 /* písanie bez prekreslenia (kurzor ostane v políčku) */
@@ -99,4 +99,4 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.id=="req")setT("rel",redFind(t.value),1);
  if(t.id=="ren")RED.n=t.value;
  if(t.id=="repor"){RED.por=Math.min(20,Math.max(1,parseInt(t.value)||1));setT("retot",redTot(),1)}
- if(t.dataset.rg){RED.items[+t.dataset.rg].g=Math.max(0,Math.round(parseFloat(t.value)||0));setT("retot",redTot(),1)}});
+ if(t.dataset.rg){const x=RED.items[+t.dataset.rg];x.g=Math.max(0,Math.round((parseFloat(t.value.replace(",","."))||0)*hust(x)));setT("retot",redTot(),1)}});

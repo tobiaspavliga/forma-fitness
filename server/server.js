@@ -49,7 +49,7 @@ http.createServer((req, res) => {
   // mobilná appka beží z inej adresy (capacitor://, https://localhost) → povolíme jej volať API
   if (url.pathname.startsWith("/api/")) {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   }
   // portál majiteľa (prihlásenie, dáta fitka) a prepojenie s appkou (nákup permanentky, vstup)
@@ -113,8 +113,8 @@ http.createServer((req, res) => {
     let body = "";
     req.on("data", c => { body += c; if (body.length > 3e6) req.destroy(); }); // fotka príspevku je zmenšená, 3 MB stačí
     req.on("end", () => {
-      social.pripravene.then(() => {   // pri štarte servera sa najprv načítajú uložené údaje (Supabase)
-        try { json(res, 200, social.akcia(JSON.parse(body || "{}"))); }
+      social.pripravene.then(async () => {   // pri štarte servera sa najprv načítajú uložené údaje (Supabase)
+        try { json(res, 200, await social.zvonka(JSON.parse(body || "{}"), req.headers.authorization)); }
         catch (e) { json(res, e.code || 400, { error: e.code ? e.message : "Neplatná požiadavka" }); }
       });
     });

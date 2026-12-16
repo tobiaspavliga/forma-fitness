@@ -9,7 +9,7 @@ const JZ_PRED=["○ ","✓ ","✕ ","＋ ","+ ","⇄ ","‹ ","✨ "];       // 
 /* predpony pred názvom (cvik, jedlo…), ktorý sa sám prekladať nemusí */
 const JZ_PP={"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
   "Dnes užité: ":["Taken today: ","Dnes užito: "],"Pridať do: ":["Add to: ","Přidat do: "],"Pridať: ":["Add: ","Přidat: "],
-  "Pridať ":["Add ","Přidat "],"Odstrániť ":["Remove ","Odstranit "],"jedlo: ":["meal: ","jídlo: "]};
+  "Pridať ":["Add ","Přidat "],"Odstrániť ":["Remove ","Odstranit "],"Zablokovať @":["Block @","Zablokovat @"],"Zapísané do: ":["Logged to: ","Zapsáno do: "],"Pridané do: ":["Added to: ","Přidáno do: "],"Zapísané: ":["Logged: ","Zapsáno: "],"Sleduješ @":["Following @","Sleduješ @"],"jedlo: ":["meal: ","jídlo: "]};
 const jzI=()=>JZ_I[ST.lang];                         // index do PREKLAD, pre SK undefined
 /* jeden text: presne → so zámenou čísel → po častiach " · " → bez známej predpony / emoji */
 function jzT(s,h){
@@ -23,6 +23,7 @@ function jzN(t,i,h){
   const n=[];const k=t.replace(/\d+(?:[.,]\d+)?/g,m=>"{"+(n.push(m)-1)+"}");   // čísla → {0}…
   if(n.length&&(p=PREKLAD[k]))return p[i].replace(/\{(\d+)\}/g,(m,j)=>n[j]??m);
   if(h>3)return null;
+  const j=t.match(/^(.+) (\(\d+(?:[.,]\d+)? (?:g|ml)\))$/);if(j){const r=jzN(j[1],i,h+1);return r==null?null:r+" "+j[2]}   // „rožok (40 g)“
   if(t.includes(", ")&&!t.includes(". ")){const c=t.split(", ").map(x=>jzN(x,i,h+1));if(c.some(x=>x!=null))return c.map((x,j)=>x??t.split(", ")[j]).join(", ");}
   if(t.includes(" · ")){const c=t.split(" · ").map(x=>jzN(x,i,h+1)??x);return c.join(" · ");}
   for(const q of JZ_PRED)if(t.startsWith(q)&&t.length>q.length){const r=jzN(t.slice(q.length).trim(),i,h+1);if(r!=null)return q+r;}

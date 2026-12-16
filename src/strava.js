@@ -10,7 +10,7 @@ const API=window.NEXUS_API||"";   // adresa servera; v natívnej appke treba zve
 const NK=["k","p","s","f","fi","su","sa","caf"]; // kcal, živiny a kofeín (mg)
 const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // hľadanie bez diakritiky
 // záznam do jedla: hodnoty na 100 g × gramy, alebo hodnoty porcie × počet porcií
-function entry(f,g,x){const e={n:f.n,g:x?0:g,w:f.w||"",e:f.e||"🍽️"};if(f.img)e.img=f.img;if(x){e.x=x;e.u=f.u}
+function entry(f,g,x){const e={n:f.n,g:x?0:f1(g),w:f.w||"",e:f.e||"🍽️"};if(f.img)e.img=f.img;if(f.ml!=null)e.ml=f.ml;else if(f.off)e.ml=jeTek(f);if(x){e.x=x;e.u=f.u}
  NK.forEach(k=>e[k]=f1((f[k]||0)*(x?x:g/100)));e.k=Math.round(e.k);return e}
 // obrázok jedla: fotka produktu (Open Food Facts) alebo z Wikipédie, inak emoji kategórie
 // obrázok: vlastná fotka/produkt (img) > vybraná fotka podľa názvu (POBR[n]) > podľa článku Wikipédie (POBR[w]) > SVG ilustrácia > emoji
@@ -98,12 +98,11 @@ function foodList(q=""){q=nrm(q.trim());
   akcie=`<button class="rw fr" data-a="recNew"><span class="fth femo" style="color:var(--ac)">＋</span><div style="flex:1"><b style="color:var(--ac)">Vytvoriť vlastné jedlo alebo recept</b><div class="mu sm">Zo surovín – hodnoty sa prepočítajú samy</div></div></button>
   <button class="rw fr" data-a="go" data-v="recepty" data-i=""><span class="fth femo">⭐</span><div style="flex:1"><b>Recepty komunity</b><div class="mu sm">Hľadanie, hodnotenia a postupy prípravy</div></div><span class="mu">›</span></button>`;
  return `${own?`<div class="grp">${akcie}</div>`:""}<div class="grp">${L.slice(0,150).map(f=>`<button class="rw fr" data-a="go" data-v="${f.id[0]=="r"?"recdet":"fdet"}" data-i="${f.id[0]=="r"?f.id.slice(1):f.id}">${fimg(f)}<div style="flex:1;min-width:0"><b>${esc(f.n)}</b>
-  <div class="mu sm">${f.z?`☕ ${Math.round(f.caf*f.g/100)} mg kofeínu · ${esc(f.u.split(" (")[0])}`:f.por?`${f.k} kcal / ${esc(f.u)}`:`${f.k} kcal / 100 ${f.c.includes("nápoje")?"ml":"g"} · B ${f.p} · S ${f.s} · T ${f.f}`}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
+  <div class="mu sm">${f.z?`☕ ${Math.round(f.caf*f.g/100)} mg kofeínu · ${esc(f.u.split(" (")[0])}`:f.por?`${f.k} kcal / ${esc(f.u)}${f.gp&&!/\(/.test(f.u)?` (${f.gp} g)`:""}`:(x=>`${x.k} kcal / 100 ${jG(f)} · B ${x.p} · S ${x.s} · T ${x.f}`)(na100J(f))}</div></div><span class="mu">›</span></button>`).join("")||'<div class="rw mu">Nič sa nenašlo</div>'}</div>
   ${L.length>150?`<div class="mu sm" style="text-align:center">…a ďalších ${L.length-150}. Spresni hľadanie.</div>`:""}
   ${own?"":`<p class="mu sm" style="text-align:center;margin:4px 0 14px">Nenašiel si jedlo? <button class="lnk2 und" data-a="recNew">Vytvor vlastné jedlo alebo recept</button></p>`}`}
-// súčty vybraného množstva v detaile jedla
+// súčty vybraného množstva v detaile jedla (výber jednotky a počtu je v mnozstvo.js)
 const totH=e=>`<div class="ftot"><div><b>${e.k}</b><span>kcal</span></div><div><b>${e.p}</b><span>bielkoviny</span></div><div><b>${e.s}</b><span>sacharidy</span></div><div><b>${e.f}</b><span>tuky</span></div></div>`;
-const ftot=(f,v)=>{const e=entry(f,f.por?0:v,f.por?v:0);return `${totH(e)}${e.caf?`<div class="sm" style="text-align:center;margin-top:8px">☕ <b>${Math.round(e.caf)} mg</b> kofeínu</div>`:""}`};
 
 /* ---------- AI fotka jedla ---------- */
 let SCAN=null; // {img, st:"load"|"ok"|"err", items:[{n,g,per,w,e,conf,sel}], note, meal, demo, msg}
@@ -141,7 +140,7 @@ async function analyze(){SCAN.st="load";const me=SCAN;
    per:m?{k:m.k,p:m.p,s:m.s,f:m.f,fi:m.fi,su:m.su,sa:m.sa,caf:m.caf}:{k:x.kcal,p:x.protein,s:x.carbs,f:x.fat,fi:x.fiber,su:x.sugar,sa:x.salt,caf:x.caffeine||0}}});
   me.typ=d.typ||"jedlo";me.demo=!!d.demo;me.msg=d.note||"";me.st="ok";
   // etiketa z obalu: hodnoty na 100 g; predvolené množstvo = celé balenie, inak porcia, inak 100 g
-  const t=d.etiketa;if(me.typ=="etiketa"&&t)me.et={n:[t.znacka,t.nazov].filter(Boolean).join(" ")||"Výrobok z etikety",bal:Math.round(t.balenie)||0,por:Math.round(t.porcia)||0,
+  const t=d.etiketa;if(me.typ=="etiketa"&&t)me.et={n:[t.znacka,t.nazov].filter(Boolean).join(" ")||"Výrobok z etikety",ml:t.jednotka=="ml",bal:Math.round(t.balenie)||0,por:Math.round(t.porcia)||0,
    per:{k:t.kcal,p:t.protein,s:t.carbs,f:t.fat,fi:t.fiber,su:t.sugar,sa:t.salt,caf:t.caffeine||0}};
   if(me.et)me.et.g=me.et.bal||me.et.por||100;
   // recept: hmotnosť hotového jedla z receptu (inak súčet surovín), „cele“ = zapísať celé jedlo, inak moje odvážené gramy
@@ -163,17 +162,15 @@ Object.assign(VIEWS,{
   <p class="mu sm" style="text-align:center">Rozšírená databáza potravín: Max Rubner-Institut, BLS 4.0 (CC BY 4.0), názvy preložené do slovenčiny.</p>`}},
  /* detail jedla: hodnoty na 100 g (alebo na porciu) + koľko si zjedol */
  fdet:id=>{if(id[0]=="o"&&!OFF.p[id.slice(1)])return offLoading(id); // produkt: najprv načítať živiny
-  const f=getF(id),v=f.por?1:f.g;
+  const f=getF(id),x=na100J(f);
   if(f.nok)return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="card warn" style="margin-top:12px">Tento produkt v databáze Open Food Facts nemá nutričné hodnoty. Vyber podobný produkt alebo potravinu.</div>`};
-  const R=[["Energia",f.k+" kcal"],["Bielkoviny",f.p+" g"],["Sacharidy",f.s+" g"],["z toho cukry",f.su+" g"],["Tuky",f.f+" g"],["Vláknina",f.fi+" g"],["Soľ",f.sa+" g"],...(f.caf?[["Kofeín",Math.round(f.caf)+" mg"]]:[])];
+  const T=x=>[["Energia",Math.round(x.k)+" kcal"],["Bielkoviny",x.p+" g"],["Sacharidy",x.s+" g"],["z toho cukry",x.su+" g"],["Tuky",x.f+" g"],["Vláknina",x.fi+" g"],["Soľ",x.sa+" g"],...(x.caf?[["Kofeín",Math.round(x.caf)+" mg"]]:[])],
+   tab100=(l,x)=>`<div class="lab">${l}</div><div class="grp">${T(x).map(([l,v],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
   return{t:f.n,h:`<div class="fhero">${fimg(f,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(f.n)}</h2><div class="mu sm">${esc(f.c)}${f.caf&&f.u?` · ☕ ${Math.round(f.caf*f.g/100)} mg kofeínu v dávke`:""}</div>
    ${f.z?`<div class="lab">Zloženie · ${esc(f.u)}</div><div class="card sm">${esc(f.z)}<div class="mu" style="font-size:11.5px;margin-top:8px">Podľa etikety výrobcu – receptúry sa menia, platí údaj na balení.</div></div>`:""}
-   <div class="lab">${f.por?"Na "+(/^\d/.test(f.u)?"":"1 ")+esc(f.u):"Na 100 "+(f.c.includes("nápoje")?"ml":"g")}</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
+   ${f.por?tab100("Na "+(/^\d/.test(f.u)?"":"1 ")+esc(f.u)+(f.gp?` (${f.gp} g)`:""),f):""}${tab100("Na 100 "+jG(f),x)}
    ${f.r?`<div class="lab">Suroviny</div><div class="card sm">${esc(f.i)}</div><div class="lab">Postup</div><div class="card sm">${esc(f.r)}</div>`:""}
-   <div class="lab">${f.por?"Koľko porcií":"Koľko si zjedol"}</div><div class="card">
-    <div class="row" style="gap:10px"><label class="wi" style="flex:1"><input id="fg" inputmode="decimal" value="${v}" aria-label="Množstvo"><span>${f.por?"porcie":"g"}</span></label></div>
-    <div class="chips" style="margin:10px 0 0">${(f.por?[[0.5,"½"],[1,"1"],[1.5,"1½"],[2,"2"]]:[...(f.off&&f.g==100?[]:[[f.g,(f.off?"1 porcia":f.u)+" ("+f.g+" g)"]]),[50,"50 g"],[100,"100 g"],[150,"150 g"],[200,"200 g"],[300,"300 g"]]).map(([g,l])=>`<button class="btn g" data-a="fgq" data-i="${g}">${esc(l)}</button>`).join("")}</div>
-    <div id="ftot">${ftot(f,v)}</div></div>
+   <div class="lab">${jeTek(f)?"Koľko si vypil":"Koľko si zjedol"}</div><div class="card">${mnHTML(f)}</div>
    <button class="btn big" style="width:100%" data-a="fadd" data-i="${id}">Pridať do: ${ADDM}</button>`}},
  /* výsledok AI z fotky: čo je na tanieri, gramy sa dajú upraviť, zapíše sa len vybrané */
  scan:()=>{const s=SCAN;if(!s)return{t:"Fotka jedla",h:""};
@@ -181,7 +178,7 @@ Object.assign(VIEWS,{
   // zoznam položiek (jedlá na tanieri alebo suroviny receptu) – vybrať, upraviť gramy, opraviť názov
   const zoz=lab=>`<div class="lab">${lab}</div><div class="grp">${s.items.map((x,i)=>`<div class="rw sitem ${x.sel?"":"off"}"><button class="sck ${x.sel?"on":""}" data-a="ssel" data-i="${i}" aria-label="Vybrať">✓</button>
       ${fimg(x)}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b>${x.conf<.6?' <span class="pill wa">odhad</span>':""}<div class="mu sm" id="sk${i}">${scanLine(x)}</div></div>
-      <label class="wi sg"><input data-sg="${i}" inputmode="numeric" value="${x.g}" aria-label="Gramy: ${esc(x.n)}"><span>g</span></label></div>
+      <label class="wi sg"><input data-sg="${i}" inputmode="numeric" value="${vJ(x,x.g)}" aria-label="Množstvo: ${esc(x.n)}"><span>${jG(x)}</span></label></div>
       <div class="salt">${x.ed?`<input data-sn="${i}" list="potrl" placeholder="Napíš správne jedlo…" aria-label="Iné jedlo">`
        :`${x.alt.length?'<span class="mu">Možno:</span>':'<span class="mu">Nie je to ono?</span>'}${x.alt.map((n,j)=>`<button class="btn g" data-a="salt" data-i="${i}" data-v="${j}">${esc(n)}</button>`).join("")}<button class="btn g" data-a="sed" data-i="${i}">Iné…</button>`}</div>`).join("")}</div>
      <datalist id="potrl">${POTR.map(p=>`<option value="${esc(p.n)}">`).join("")}</datalist>`;
@@ -189,9 +186,9 @@ Object.assign(VIEWS,{
   // ETIKETA: hodnoty z tabuľky na 100 g + koľko som zjedol
   const et=t=>{const R=[["Energia",f1(t.per.k)+" kcal"],["Bielkoviny",f1(t.per.p)+" g"],["Sacharidy",f1(t.per.s)+" g"],["z toho cukry",f1(t.per.su)+" g"],["Tuky",f1(t.per.f)+" g"],["Vláknina",f1(t.per.fi)+" g"],["Soľ",f1(t.per.sa)+" g"],...(t.per.caf?[["Kofeín",Math.round(t.per.caf)+" mg"]]:[])];
    return `<div class="lab">Názov</div><input id="etn" value="${esc(t.n)}" maxlength="80" aria-label="Názov výrobku">
-    <div class="lab">Na 100 g · z etikety</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
-    <div class="lab">Koľko si zjedol</div><div class="card"><label class="wi"><input id="etg" inputmode="decimal" value="${t.g}" aria-label="Gramy"><span>g</span></label>
-     <div class="chips" style="margin:10px 0 0">${[...(t.bal?[[t.bal,"Celé balenie ("+t.bal+" g)"]]:[]),...(t.por&&t.por!=t.bal?[[t.por,"Porcia ("+t.por+" g)"]]:[]),[50,"50 g"],[100,"100 g"],[150,"150 g"],[200,"200 g"]].map(([g,l])=>`<button class="btn g" data-a="etq" data-i="${g}">${esc(l)}</button>`).join("")}</div>
+    <div class="lab">Na 100 ${t.ml?"ml":"g"} · z etikety</div><div class="grp">${R.map(([l,x],i)=>`<div class="rw ${i==3?"sub":""}"><span>${l}</span><b>${x}</b></div>`).join("")}</div>
+    <div class="lab">Koľko si zjedol</div><div class="card"><label class="wi"><input id="etg" inputmode="decimal" value="${t.g}" aria-label="Množstvo"><span>${t.ml?"ml":"g"}</span></label>
+     <div class="chips" style="margin:10px 0 0">${(j=>[...(t.bal?[[t.bal,"Celé balenie ("+t.bal+j+")"]]:[]),...(t.por&&t.por!=t.bal?[[t.por,"Porcia ("+t.por+j+")"]]:[]),...[50,100,150,200].map(g=>[g,g+j])])(t.ml?" ml":" g").map(([g,l])=>`<button class="btn g" data-a="etq" data-i="${g}">${esc(l)}</button>`).join("")}</div>
      <div id="ettot">${etTot()}</div></div>${zapis("etadd")}`};
   // RECEPT: suroviny → celé jedlo alebo moja odvážená porcia
   const rec=r=>{const o=recSum();return `<div class="lab">Názov jedla</div><input id="rn" value="${esc(r.n)}" maxlength="80" aria-label="Názov jedla">
@@ -218,9 +215,8 @@ Object.assign(ACT,{
  goals:()=>{tab="prof";S.prof=[{v:"prof"},{v:"goals",bt:tx("prof")}];render("push")},
  // ＋ pri kofeíne: výber nápojov a predtréningoviek s kofeínom do aktuálneho jedla dňa
  kofAdd:()=>{S.food.push({v:"add",p:mealNow(),fk:"S kofeínom",bt:tx("food")});render("push")},
- fgq:g=>{const i=$("#fg");if(i){i.value=g;i.dispatchEvent(new Event("input",{bubbles:true}))}},
- fadd:id=>{const f=getF(id),v=parseFloat((val("fg")||"0").replace(",","."));if(!(v>0))return toast("Zadaj množstvo");
-  (DB.fm[ADDM]??=[]).push(entry(f,f.por?0:v,f.por?v:0));S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},
+ fadd:id=>{const f=getF(id);if(!mnZapisat(f,ADDM))return;
+  S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},
  /* fotoaparát: panel s kamerou zdola – ACT.foto je v kamera.js */
  sre:()=>{SCAN.note=val("snote");render();analyze()},
  ssel:i=>{SCAN.items[i].sel=!SCAN.items[i].sel;render()},
@@ -230,7 +226,7 @@ Object.assign(ACT,{
  // etiketa: rýchle gramy a zápis jedného záznamu
  etq:g=>{SCAN.et.g=+g;const i=$("#etg");if(i)i.value=g;setT("ettot",etTot(),1)},
  etadd:()=>{const t=SCAN.et,m=val("smeal")||SCAN.meal,n=(val("etn")||t.n).trim();if(!(t.g>0))return toast("Zadaj gramy");
-  (DB.fm[m]??=[]).push(entry({...t.per,n,e:"🛒"},t.g));SCAN=null;S.food=[{v:"food"}];render("pop");toast(`Zapísané do: ${m} · ${n}`)},
+  (DB.fm[m]??=[]).push(entry({...t.per,n,e:"🛒",ml:t.ml},t.g));SCAN=null;S.food=[{v:"food"}];render("pop");toast(`Zapísané do: ${m} · ${n}`)},
  // recept: celé jedlo / odvážim si
  rcel:v=>{SCAN.rec.cele=v=="Celé jedlo";SCAN.rec.n=val("rn")||SCAN.rec.n;render();if(!SCAN.rec.cele)$("#rg")?.focus()},
  rq:g=>{SCAN.rec.g=+g;const i=$("#rg");if(i)i.value=g;setT("rtot",recTot(),1)},
@@ -246,8 +242,7 @@ Object.assign(ACT,{
 /* vstupy bez prekreslenia (kurzor ostane v políčku) */
 root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.id=="q"&&S.food.at(-1)?.v=="add"){setT("lst",foodList(t.value),1);offFind(t.value)}
- if(t.id=="fg"){const top=S[tab].at(-1);if(top.v=="fdet")setT("ftot",ftot(getF(top.p),parseFloat(t.value.replace(",","."))||0),1)}
- if(t.dataset.sg&&SCAN){const x=SCAN.items[+t.dataset.sg];x.g=Math.max(0,parseFloat(t.value)||0);setT("sk"+t.dataset.sg,scanLine(x));setT("stot",scanTot()+" kcal")}
+ if(t.dataset.sg&&SCAN){const x=SCAN.items[+t.dataset.sg];x.g=Math.max(0,parseFloat(t.value.replace(",","."))||0)*hust(x);setT("sk"+t.dataset.sg,scanLine(x));setT("stot",scanTot()+" kcal")}
  if(t.id=="snote"&&SCAN)SCAN.note=t.value;
  if(SCAN?.rec&&t.dataset.sg){const o=recSum();setT("rsum",`suroviny ${Math.round(o.g)} g · ${Math.round(o.k)} kcal`);if(!SCAN.rec.hm)$("#rhm").value=Math.round(o.g);setT("rtot",recTot(),1)}
  if(t.id=="rhm"&&SCAN?.rec){SCAN.rec.hm=Math.max(0,parseFloat(t.value)||0);setT("rtot",recTot(),1)}

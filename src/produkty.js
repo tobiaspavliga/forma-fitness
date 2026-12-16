@@ -63,7 +63,7 @@ function vyrFind(q){const n=nrm(q).trim(),en=OFF_EN.find(([r])=>r.test(n))?.[1],
  return R.sort((a,b)=>sk(a)-sk(b)).slice(0,40).map(i=>{const x=VYR.r[i],[c,nm,b,qt,k,pr,sc,f,fi,su,so,caf,g,o]=x;
   // rovno uložíme aj živiny → detail výrobku sa otvorí hneď, bez ďalšej požiadavky
   const cm=celeMeno(nm,b,qt);
-  OFF.p[c]??={n:cm,c:b||"Produkt",e:"🛒",img:vyrImg(c,o,400),k,p:pr,s:sc,f,fi,su,sa:so,caf,g:g||100,u:g?g+" g (porcia)":"100 g",off:true};
+  OFF.p[c]??={n:cm,c:b||"Produkt",e:"🛒",img:vyrImg(c,o,400),k,p:pr,s:sc,f,fi,su,sa:so,caf,g:g||100,u:g?"porcia":"",off:true};
   return{code:c,n:cm,b,q:qt,img:vyrImg(c,o)}})}
 
 // zoznam nájdených produktov vo výbere jedla

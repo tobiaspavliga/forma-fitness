@@ -22,7 +22,7 @@ POTR.forEach(p=>{const k=Object.keys(KODY).find(k=>KODY[k]==p.n);if(k)p.kod=k});
 let KOMP=[],kodStream=null;
 async function komLoad(){try{const r=await fetch(API+"/api/produkty");if(r.ok)KOMP=await r.json()}catch(e){}}
 document.addEventListener("DOMContentLoaded",komLoad);
-const komF=kod=>{const p=KOMP.find(p=>p.kod==kod);return p&&{...p,e:"🛒",u:"balenie"}};
+const komF=kod=>{const p=KOMP.find(p=>p.kod==kod);return p&&{...p,e:"🛒",u:"balenie",ml:!!p.ml}};
 
 /* hľadanie kódu: naša databáza → komunita → Open Food Facts → nový produkt */
 async function kodFind(c){c=kz(c);if(c.length<6)return toast("Zadaj celé číslo pod čiarovým kódom");
@@ -36,7 +36,7 @@ async function kodFind(c){c=kz(c);if(c.length<6)return toast("Zadaj celé čísl
   const d=await r.json();
   if(d.status==1&&offName(d.product)){OFF.h[c]={code:c,n:offName(d.product),b:brand(d.product.brands),img:d.product.image_front_small_url||""};return open("fdet","o"+c)}}
  catch(e){return msg("Nepodarilo sa spojiť s databázou produktov. Skontroluj internet.")}
- NP2={kod:c,n:"",img:"",k:"",p:"",s:"",f:"",su:"",fi:"",sa:"",g:""};open("kodnew",c)}
+ NP2={kod:c,n:"",img:"",k:"",p:"",s:"",f:"",su:"",fi:"",sa:"",g:"",ml:false};open("kodnew",c)}
 
 /* kamera: video + BarcodeDetector každých 250 ms; po odchode z obrazovky sa kamera vypne */
 function kodStop(){kodStream?.getTracks().forEach(t=>t.stop());kodStream=null}
@@ -64,12 +64,14 @@ Object.assign(VIEWS,{
  kodnew:c=>{const n=NP2||{kod:c};return{t:"Nový produkt",h:`<div class="card warn">Produkt s kódom <b>${esc(c)}</b> sme nenašli. Pridaj ho – uvidia ho všetci používatelia NEXUS.</div>
   <div class="lab">Fotka obalu</div><button class="kodph" data-a="kodfoto" aria-label="Odfotiť produkt">${n.img?`<img src="${n.img}" alt="">`:`${CAM}<span>Odfotiť produkt</span>`}</button>
   <div class="lab">Názov</div><input id="pn2" value="${esc(n.n||"")}" placeholder="napr. Proteínová tyčinka Lieskový orech" maxlength="80">
-  <div class="lab">Hodnoty na 100 g / ml (z etikety)</div><div class="grp">${NUT.map(([k,l,u])=>`<label class="rw ${k=="su"?"sub":""}"><span>${l}</span><span class="row" style="gap:6px"><input id="pv${k}" inputmode="decimal" value="${esc(n[k]??"")}" style="width:88px;text-align:right" aria-label="${l}"><span class="mu sm" style="width:28px">${u}</span></span></label>`).join("")}
-   <label class="rw"><span>Balenie / porcia</span><span class="row" style="gap:6px"><input id="pg2" inputmode="numeric" value="${esc(n.g||"")}" placeholder="100" style="width:88px;text-align:right" aria-label="Balenie v gramoch"><span class="mu sm" style="width:28px">g</span></span></label></div>
+  <div class="lab">Čo to je</div>${seg("kodml","",["Jedlo (g)","Nápoj (ml)"],n.ml?"Nápoj (ml)":"Jedlo (g)")}
+  <div class="lab">Hodnoty na 100 ${n.ml?"ml":"g"} (z etikety)</div><div class="grp">${NUT.map(([k,l,u])=>`<label class="rw ${k=="su"?"sub":""}"><span>${l}</span><span class="row" style="gap:6px"><input id="pv${k}" inputmode="decimal" value="${esc(n[k]??"")}" style="width:88px;text-align:right" aria-label="${l}"><span class="mu sm" style="width:28px">${u}</span></span></label>`).join("")}
+   <label class="rw"><span>Balenie / porcia</span><span class="row" style="gap:6px"><input id="pg2" inputmode="numeric" value="${esc(n.g||"")}" placeholder="100" style="width:88px;text-align:right" aria-label="Balenie"><span class="mu sm" style="width:28px">${n.ml?"ml":"g"}</span></span></label></div>
   <button class="btn big" style="width:100%;margin-top:14px" data-a="kodsave">Pridať produkt</button>`}}
 });
 Object.assign(ACT,{
  // kodOpen (tlačidlo vo výbere jedla) otvára panel s kamerou – kamera.js
+ kodml:v=>{kodRead();NP2.ml=v=="Nápoj (ml)";render()},
  kodok:()=>kodFind(val("kodq")),
  kodfoto:()=>{kodRead();const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");i.onchange=()=>kodImg(i.files[0]);i.click()},
  kodsave:async()=>{kodRead();const b={...NP2,by:DB.me.name||""};

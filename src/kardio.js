@@ -3,7 +3,7 @@
    a odhad spálených kalórií (tréning aj kardio idú do „spálené“ v Strave).
    Zápis: [názov, MET ľahko, MET stredne, MET naplno, vzdialenosť áno/nie, krátky popis].
    MET = koľkokrát viac energie ako v pokoji – orientačné hodnoty podľa
-   Compendium of Physical Activities (Ainsworth a kol., 2011/2024).
+   Compendium of Physical Activities (Ainsworth a kol., 2011/2024). Veľký zoznam aktivít pre Stravu: aktivity.js.
    Načítava sa hneď po cviky.js (MU v mobile.js už pozná KARDIO).
    ============================================================ */
 const KARDIO=[
@@ -51,18 +51,24 @@ const isK=n=>!!kardio(n);
 const ja=()=>({w:+(DB.wt.at(-1)?.[1])||75,h:+DB.me.h||178,a:+DB.me.age||25,z:DB.me.sex=="z"});
 // bazálny metabolizmus (Mifflin-St Jeor), kcal za deň
 const bmr=()=>{const{w,h,a,z}=ja();return 10*w+6.25*h-5*a+(z?-161:5)};
-/* Bez tepu: MET × váha × hodiny. MET je počítaný na „priemerného“ človeka (pokoj 3,5 ml O₂/kg/min),
-   preto ho opravíme podľa vlastného pokojového výdaja z váhy, výšky, veku a pohlavia
-   (corrected MET – Kozey a kol., 2010). Výsledok = kcal. */
-function kcalMET(met,min){const{w}=ja(),pokoj=bmr()/1440/5*1000/w; // pokojová spotreba O₂ v ml/kg/min
- return Math.round(met*3.5/pokoj*w*min/60)}
+/* Spotreba kyslíka (ml O₂ na kg za minútu) → kcal. Pokojová časť (3,5 ml) je priemer ľudí, preto ju nahradíme vlastným
+   pokojovým výdajom z váhy, výšky, veku a pohlavia; energia samotného pohybu rastie s váhou (1 liter O₂ ≈ 5 kcal). */
+function kcalO2(vo2,min){return Math.round(((vo2-3.5)*.005*ja().w+bmr()/1440)*min)}
+// bez tepu: MET × 3,5 = spotreba kyslíka pri aktivite
+const kcalMET=(met,min)=>kcalO2(met*3.5,min);
 /* S tepom (hodinky): rovnica Keytel a kol. (2005) – z priemerného tepu, váhy, veku a pohlavia. */
 function kcalHR(bpm,min){const{w,a,z}=ja();
  const zaMin=z?(-20.4022+.4472*bpm-.1263*w+.074*a)/4.184:(-55.0969+.6309*bpm+.1988*w+.2017*a)/4.184;
  return Math.max(0,Math.round(zaMin*min))}
 // kardio cvik v tréningu: minúty × MET podľa intenzity
 const kMin=e=>+e.min||0;
-const kcalK=e=>{const k=kardio(e.n);return k&&kMin(e)?kcalMET(k[1+(e.int??1)],kMin(e)):0};
+/* keď je zadaná rýchlosť, sklon, vzdialenosť alebo prevýšenie, ráta sa presnejšie – rovnako ako v Strave (aktivity.js) */
+const KAKT={"Beh vonku":"Beh","Beh na páse":"Bežiaci pás","Chôdza do kopca na páse":"Bežiaci pás","Bicykel vonku":"Bicykel (cesta)","Plávanie":"Plávanie – kraul"};
+const kAkt=n=>aktF(KAKT[n]||n);
+const kPol=n=>{const a=kAkt(n);return a?aktPol(a).filter(p=>p!="kg"):kardio(n)?.[4]?["km"]:[]}; // políčka kardia v tréningu
+const kPres=e=>{const x=akX(e);return kPol(e.n).some(p=>x[p]>0&&p!="skl")}; // zadal rýchlosť, vzdialenosť, metre alebo watty?
+const kcalK=e=>{const k=kardio(e.n),min=kMin(e);if(!k||!min)return 0;const a=kAkt(e.n),x=akX({...e,min});
+ return a&&kPres(e)?kcalAkt(a,{...x,beh:e.n=="Beh na páse"&&x.kmh>6||undefined}).k:kcalMET(k[1+(e.int??1)],min)};
 const MET_SILA=5; // silový tréning so sériami a oddychmi (Compendium: 3,5 mierne – 6 intenzívne)
 
 /* ---------- detail kardia (namiesto animovanej postavičky pri silových cvikoch) ---------- */

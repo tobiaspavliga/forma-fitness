@@ -13,22 +13,39 @@ const kluc = (a, b) => [a, b].sort().join("|");              // konverzácia dvo
 const obr = x => typeof x == "string" && (/^data:image\/jpeg;base64,[\w+/=]+$/.test(x) && x.length < 2e6 || /^https:\/\/\S+$/.test(x) && x.length < 600) ? x : "";
 
 
+/* --- súkromie a správy ---
+   priv = súkromný účet (predvolene áno): split, tréningy, príspevky, zoznam sledovaných a „vo fitku“ vidia len ľudia,
+   s ktorými sa sledujem navzájom; pri verejnom účte každý v appke.
+   Písať môže každý každému. Kým príjemca neodpíše alebo odosielateľa nesleduje, dostane od neho najviac ZIAD správ (žiadosť o správu). */
+const ZIAD = 3;
+const je = (d, id) => Object.prototype.hasOwnProperty.call(d.users, id);
+const sleduje = (d, a, b) => je(d, a) && d.users[a].fol.includes(b);
+const blok = (d, a, b) => je(d, a) && (d.users[a].blok || []).includes(b);          // a zablokoval b
+const vidi = (d, me, id) => { const u = je(d, id) && d.users[id]; // smie me vidieť obsah profilu id?
+  return !!u && (id == me || !!u.fitko || !blok(d, id, me) && !blok(d, me, id) && (u.priv === false || sleduje(d, me, id) && sleduje(d, id, me))); };
+const prijal = (d, me, od, L) => sleduje(d, me, od) || L.some(x => x.f == me);       // prijal me konverzáciu od človeka od?
+
 /* stav pre používateľa me: ľudia, feed (ja + koho sledujem + oznamy fitka), moje správy */
-function stav(d, me) {
+function stav(d, me, kto) {
   const M = d.users[me];
-  const iF = id => M.fol.includes(id), fM = id => !!d.users[id]?.fol.includes(me), mut = id => id == me || iF(id) && fM(id);
+  const iF = id => M.fol.includes(id), fM = id => sleduje(d, id, me), mut = id => vidi(d, me, id);
   const fl = id => Object.values(d.users).filter(u => u.fol.includes(id)).map(u => u.id); // kto ho sleduje
   const pub = u => ({ id: u.id, n: u.n, u: u.u, img: u.img || "", fitko: !!u.fitko,
-    gym: Date.now() - (u.gymTs || 0) < VO_FITKU, note: u.id == me || iF(u.id) ? u.note || "" : "", fme: fM(u.id),
+    gym: mut(u.id) && Date.now() - (u.gymTs || 0) < VO_FITKU, note: u.id == me || iF(u.id) && mut(u.id) ? u.note || "" : "", fme: fM(u.id),
+    priv: u.priv !== false, otv: mut(u.id), ...(u.id == me ? { folT: u.folT || 0, blok: u.blok || [] } : {}), // otv = jeho obsah vidím
+    np: d.posts.filter(p => p.uid == u.id && p.img).length,
     nfo: u.fol.length, nfl: fl(u.id).length, st: u.st || null,          // štatistiky profilu sú verejné
     ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [], sx: u.sx || null } : { fol: [], fl: [] }) });
-  const vidim = new Set([me, "fitko", ...M.fol]);
+  const vidim = new Set([me, "fitko", ...M.fol, kto].filter(id => id && vidi(d, me, id))); // kto = práve otvorený (verejný) profil
   const feed = d.posts.filter(p => vidim.has(p.uid)).sort((a, b) => b.ts - a.ts).slice(0, 100).map(p => ({ ...p,
     liked: p.likes.includes(me), likes: p.likes.length, lb: p.likes.find(x => x != me && iF(x)) || "",
     cm: p.cm.map(c => ({ ...c, liked: c.likes.includes(me), likes: c.likes.length })) }));
   const dm = {};
-  for (const k in d.dm) { const [a, b] = k.split("|"); if (a == me || b == me) dm[a == me ? b : a] = d.dm[k].map(x => ({ m: x.f == me ? 1 : 0, t: x.t, ts: x.ts, p: x.p })); }
-  return { me: pub(M), users: Object.values(d.users).filter(u => u.id != me).map(pub), feed, dm };
+  for (const k in d.dm) { const [a, b] = k.split("|"); if (a != me && b != me) continue;
+    const on = a == me ? b : a, L = d.dm[k]; if (blok(d, me, on)) continue;
+    let c = 0; const ok = prijal(d, me, on, L);                                        // neprijatá žiadosť = len prvé správy
+    dm[on] = L.filter(x => x.f == me || ok || c++ < ZIAD).map(x => ({ m: x.f == me ? 1 : 0, t: x.t, ts: x.ts, p: x.p })); }
+  return { me: pub(M), users: Object.values(d.users).filter(u => u.id != me && !blok(d, u.id, me)).map(pub), feed, dm };
 }
 
 /* je prezývka voľná? + návrhy podobných voľných prezývok (z prezývky a mena, bez náhodných dlhých čísel) */
@@ -58,7 +75,7 @@ function akcia(d, b) {
   const me = s(b.me, 64);
   if (!/^[\w-]{5,64}$/.test(me)) throw chyba("Chýba používateľ", 400);
   if (b.op == "prezyvka") return prezyvka(d, me, b);          // kontrola pred uložením (aj počas úvodnej obrazovky)
-  let M = d.users[me];
+  let M = je(d, me) ? d.users[me] : undefined;
   if (b.op == "profil") {                                    // založenie / úprava môjho profilu
     M ??= d.users[me] = { id: me, fol: [] };
     if (!M.fitko) {
@@ -66,28 +83,42 @@ function akcia(d, b) {
       while (Object.values(d.users).some(x => x.id != me && x.u == u)) u += Math.floor(Math.random() * 10); // prezývka musí byť jedinečná
       Object.assign(M, { n: s(b.n, 40) || u, u, img: obr(b.img), note: s(b.note, 60),
         split: b.split && typeof b.split == "object" ? Object.fromEntries(Object.entries(b.split).slice(0, 7).map(([k, v]) => [s(k, 3), s(v, 30)])) : null,
+        priv: b.priv !== false,
         tr: Array.isArray(b.tr) ? b.tr.slice(0, 5).map(t => [s(t[0], 20), s(t[1], 30), s(t[2], 60)]) : [],
         st: cislaSt(b.st), sx: splity(b.sx) });
     }
+    obnov(d, me, M, b.kam);
     if (b.vstup) M.gymTs = Date.now();                       // pípnutie turniketu
   } else if (!M) throw chyba("Profil neexistuje", 404);
   else if (b.op == "fol") {                                   // sledovať / prestať sledovať
     const id = s(b.id, 64);
-    if (!d.users[id] || id == me) throw chyba("Neznámy používateľ", 404);
-    M.fol = M.fol.includes(id) ? M.fol.filter(x => x != id) : [...M.fol, id];
+    if (id == me || !je(d, id) && !M.fol.includes(id) || blok(d, id, me)) throw chyba("Neznámy používateľ", 404);
+    M.fol = M.fol.includes(id) ? M.fol.filter(x => x != id) : [...M.fol, id]; M.folT = Date.now();
+    if (M.fol.includes(id)) M.blok = (M.blok || []).filter(x => x != id);
+  } else if (b.op == "blok") {                                // zablokovať / odblokovať (zruší sledovanie oboma smermi)
+    const id = s(b.id, 64); if (!je(d, id) || id == me || d.users[id].fitko) throw chyba("Neznámy používateľ", 404);
+    const bol = blok(d, me, id); M.blok = bol ? M.blok.filter(x => x != id) : [...(M.blok || []), id]; M.folT = Date.now();
+    if (!bol) { M.fol = M.fol.filter(x => x != id); const U = d.users[id]; if (U.fol.includes(me)) { U.fol = U.fol.filter(x => x != me); U.folT = Date.now(); } }
+  } else if (b.op == "obnov") {                               // záloha z telefónu po výpadku servera
+    obnov(d, me, M, b.kam);
   } else if (b.op == "post" || b.op == "oznam") {             // nový príspevok; oznam = príspevok fitka (z portálu majiteľa)
     if (b.op == "oznam" && me != "fitko") throw chyba("Oznamy píše len fitko", 403); // ostrá verzia: overí sa prihlásenie majiteľa
     const txt = s(b.txt, b.op == "oznam" ? 500 : 200), img = obr(b.img), uid = me;
     if (b.op == "post" ? !img : !txt) throw chyba(b.op == "post" ? "Príspevok musí mať fotku" : "Napíš text oznamu", 400); // text bez fotky = poznámka
     d.posts.push({ id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), uid, txt, w: s(b.w, 40), img, ts: Date.now(), likes: [], cm: [], sh: 0 });
-  } else if (b.op == "msg") {                                 // správa – len pri vzájomnom sledovaní
+  } else if (b.op == "msg") {                                 // správa – komukoľvek (neznámemu najviac ZIAD správ, kým neodpíše)
     const to = s(b.id, 64), t = s(b.t, 500);
-    if (!t || !d.users[to] || !M.fol.includes(to) || !d.users[to].fol.includes(me)) throw chyba("Písať si môžete len pri vzájomnom sledovaní", 403);
-    (d.dm[kluc(me, to)] ??= []).push({ f: me, t, ts: Date.now(), p: s(b.p, 40) || undefined });
+    if (!t) throw chyba("Napíš správu", 400);
+    if (!/^[\w-]{5,64}$/.test(to) || to == me || to == "fitko" || !je(d, to) && !M.fol.includes(to)) throw chyba("Neznámy používateľ", 404); // kamarát po výpadku servera: správa naňho počká
+    if (blok(d, me, to)) throw chyba("Tohto človeka máš zablokovaného", 403);
+    if (blok(d, to, me)) throw chyba("Tomuto človeku nemôžeš písať", 403);
+    const L = d.dm[kluc(me, to)] ??= [];
+    if (je(d, to) && !prijal(d, to, me, L) && L.filter(x => x.f == me).length >= ZIAD) throw chyba("Kým ti neodpíše alebo ťa nezačne sledovať, môžeš poslať najviac " + ZIAD + " správy", 403);
+    L.push({ f: me, t, ts: Date.now(), p: s(b.p, 40) || undefined });
     const p = b.p && d.posts.find(p => p.id == b.p); if (p) p.sh++;   // zdieľaný príspevok
   } else if (b.op != "stav") {                                // akcie s príspevkom
     const p = d.posts.find(p => p.id == b.id);
-    if (!p) throw chyba("Príspevok už neexistuje", 404);
+    if (!p || p.uid != me && !vidi(d, me, p.uid)) throw chyba("Príspevok už neexistuje", 404);
     const prepni = (L, x) => L.includes(x) ? L.splice(L.indexOf(x), 1) : L.push(x);
     if (b.op == "pdel") { if (p.uid != me) throw chyba("Nie je to tvoj príspevok", 403); d.posts.splice(d.posts.indexOf(p), 1); }
     else if (b.op == "like") prepni(p.likes, me);
@@ -95,7 +126,24 @@ function akcia(d, b) {
     else if (b.op == "cml") { const c = p.cm[+b.j]; if (c) prepni(c.likes, me); }
     else throw chyba("Neznáma akcia", 400);
   }
-  return stav(d, me);
+  return stav(d, me, s(b.kto, 64));
+}
+
+/* obnova zo zálohy v telefóne {t, fol, blok, dm}: server bez trvalého úložiska po reštarte všetko zabudne.
+   Sledovaní a zablokovaní sa vrátia, len ak je záloha novšia ako stav na serveri; zo správ sa berú iba MOJE
+   (cudzie vráti telefón toho druhého, nikto tak nemôže podvrhnúť správu za iného). */
+function obnov(d, me, M, k) {
+  if (!k || typeof k != "object" || M.fitko) return;
+  const ids = L => [...new Set((Array.isArray(L) ? L : []).map(x => s(x, 64)).filter(x => /^[\w-]{5,64}$/.test(x) && x != me))].slice(0, 2000);
+  const t = Math.min(Date.now(), +k.t || 0);
+  if (t > (M.folT || 0)) { M.fol = ids(k.fol); M.blok = ids(k.blok); M.folT = t; }
+  for (const [id, L] of Object.entries(k.dm && typeof k.dm == "object" ? k.dm : {}).slice(0, 300)) {
+    if (!ids([id]).length || id == "fitko" || !Array.isArray(L)) continue;
+    const D = d.dm[kluc(me, id)] ??= [];
+    for (const x of L.slice(-300)) { const tx = s(x?.t, 500), ts = Math.min(Date.now(), +x?.ts || 0);
+      if (tx && ts && !D.some(y => y.f == me && y.ts == ts && y.t == tx)) D.push({ f: me, t: tx, ts, p: s(x.p, 40) || undefined }); }
+    D.sort((a, b) => a.ts - b.ts); if (!D.length) delete d.dm[kluc(me, id)];
+  }
 }
 
 

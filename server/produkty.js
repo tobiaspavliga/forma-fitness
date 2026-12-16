@@ -31,7 +31,7 @@ function pridaj(b) {
   const num = (x, max) => Math.min(max, Math.max(0, r1(+x || 0)));
   if (load().some(p => p.kod == kod)) throw chyba("Produkt s týmto kódom už niekto pridal", 409);
   const p = { kod, n, c: "Produkty komunity", k: Math.round(k), p: num(b.p, 100), s: num(b.s, 100), f: num(b.f, 100), su: num(b.su, 100),
-    fi: num(b.fi, 100), sa: num(b.sa, 100), g: Math.round(num(b.g, 2000)) || 100, img, by: String(b.by || "").slice(0, 40), at: new Date().toISOString().slice(0, 10) };
+    fi: num(b.fi, 100), sa: num(b.sa, 100), g: Math.round(num(b.g, 2000)) || 100, ml: b.ml === true, img, by: String(b.by || "").slice(0, 40), at: new Date().toISOString().slice(0, 10) };
   DB.push(p); save();
   return p;
 }

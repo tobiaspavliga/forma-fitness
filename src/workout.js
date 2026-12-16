@@ -37,7 +37,7 @@ const r25k=x=>Math.round(x/2.5)*2.5; // zaokrúhlenie na kotúče 2,5 kg
    Sivé hodnoty = minulý tréning. Ak ti minule ostali 3+ opakovania v zálohe (RIR), navrhne o 2,5 kg viac
    (postupné zvyšovanie záťaže – progressive overload). */
 function newEx(x,c={}){
- if(isK(x)){const p=DB.prevK[x]||[];return{n:x,k:1,sets:[],min:"",km:"",int:p[2]??1,done:false,ph:[c.min||p[0]||20,p[1]||""]}}
+ if(isK(x)){const p=DB.prevK[x]||[];return{n:x,k:1,sets:[],min:"",km:"",int:p[2]??1,done:false,kmh:"",skl:"",m:"",W:"",ph:[c.min||p[0]||20,p[1]||""],pk:p[3]||{}}}
  const L=DB.prev[x]||(DB.log[x]?.length?DB.log[x]:null),b=best(x),p=L?[...L[0]]:[b||"",parseInt(c.op)||10];
  const viac=L&&p[2]>=3&&+p[0]>0,ph=[viac?r25k(+p[0]+2.5):p[0],p[1]],top=+ph[0]||0,wu=c.wu||0,ds=c.ds||0,ps=c.s||1;
  // pracovné série: počet zo splitu (predvolene 1), sivé hodnoty zo zodpovedajúcej minulej série
@@ -166,12 +166,12 @@ function wCard(e,i){if(e.k)return kCard(e,i);const W=DB.wo,g=MU(e.n);let k=0;con
 /* kardio v tréningu: čas, (vzdialenosť), intenzita → spálené kalórie hneď počas zadávania */
 function kCard(e,i){const K=kardio(e.n);
  return `<div class="wcard ${e.done?"kok":""}">${wHead(e,i)}<div class="wuni">Kardio · ${esc(K[5])}</div>
- <div class="wsets"><div class="kgr${K[4]?"":" k1"}"><label class="wi"><input inputmode="numeric" data-wk="${i}:c:min" value="${e.min}" placeholder="${e.ph[0]}" aria-label="Minúty"><span>min</span></label>
-  ${K[4]?`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:km" value="${e.km}" placeholder="${e.ph[1]||0}" aria-label="Vzdialenosť"><span>km</span></label>`:""}</div>
+ <div class="wsets"><div class="kgr${kPol(e.n).length?"":" k1"}"><label class="wi"><input inputmode="numeric" data-wk="${i}:c:min" value="${e.min}" placeholder="${e.ph[0]}" aria-label="Minúty"><span>min</span></label>
+  ${kPol(e.n).map(p=>`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:${p}" value="${e[p]??""}" placeholder="${(p=="km"?e.ph[1]:e.pk?.[p])||0}" aria-label="${AKT_P[p][0]}"><span>${{skl:"% sklon",m:"m ↑"}[p]||AKT_P[p][1]}</span></label>`).join("")}</div>
   <div class="seg w" style="margin:10px 0">${INT.map((t,k)=>`<button class="${k==(e.int??1)?"on":""}" data-a="kint" data-i="${i}:${k}">${t}</button>`).join("")}</div>
   <button class="btn big kchk" data-a="kchk" data-i="${i}">${e.done?"✓ Hotovo":"Odfajknúť"}</button></div>
  <div class="wweek"><div class="row"><span class="mu up">Spálené kalórie</span><b>≈ <span id="kc${i}">${kcalK({...e,min:e.min||e.ph[0]})}</span> kcal</b></div>
-  <div class="mu sm">MET ${String(K[1+(e.int??1)]).replace(".",",")} · podľa tvojej váhy, výšky a veku${ST.watch?" · s hodinkami z tepu":""}</div></div></div>`}
+  <div class="mu sm">${kPres(e)?"Podľa zadaných údajov":`MET ${String(K[1+(e.int??1)]).replace(".",",")}`} · podľa tvojej váhy, výšky a veku${ST.watch?" · s hodinkami z tepu":""}</div></div></div>`}
 // po vykreslení posunie karty na aktuálny cvik (vykreslenie inak vráti posun na začiatok)
 function wScroll(){const c=$(".wcar");if(c&&c.children[DB.wo.i])c.scrollLeft=c.children[DB.wo.i].offsetLeft-c.children[0].offsetLeft}
 // lišta oddychu: Reset · čas s ikonou upraviť (✎ otvorí panel s dĺžkou oddychu) · Štart/Pauza
@@ -279,7 +279,7 @@ Object.assign(ACT,{
  rirOn:()=>{DB.rirOn=!DB.rirOn;SH=null;render()},
  /* kardio */
  kint:s=>{const[i,k]=pair(s);DB.wo.ex[i].int=k;DB.wo.i=i;render()},
- kchk:i=>{const e=DB.wo.ex[i];if(!e.done){e.min=e.min||String(e.ph[0]||"");if(!(+e.min>0))return toast("Zadaj čas v minútach");if(!e.km&&+e.ph[1])e.km=String(e.ph[1])}
+ kchk:i=>{const e=DB.wo.ex[i];if(!e.done){e.min=e.min||String(e.ph[0]||"");if(!(+e.min>0))return toast("Zadaj čas v minútach");if(!e.km&&+e.ph[1]&&kPol(e.n).includes("km"))e.km=String(e.ph[1]);for(const p in e.pk||{})if(!e[p])e[p]=e.pk[p]}
   e.done=!e.done;DB.wo.i=+i;render()},
  wdel:i=>{const e=DB.wo.ex[i];if(e.sets.length)e.sets.pop();DB.wo.i=i;render()},
  wswap:i=>{SH=null;PK={to:"swap",i};PKg=MU(DB.wo.ex[i].n);PKe="";PKq="";S[tab].push({v:"lib",bt:curT});render("push")},

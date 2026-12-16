@@ -225,13 +225,15 @@ if (typeof FITKA_OSM != "undefined") {
   const nz = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const MJ = { SNV: "Spišská Nová Ves", Poprad: "Poprad" }, uz = new Set(FITKA.map(f => nz(f.n.replace(/\(.*\)/, "")) + "|" + nz(MJ[f.m] || f.m)));
   for (const [id, n, K, mesto, a, lat, lon, oh, tel, web, mail] of FITKA_OSM) {
-    const k = nz(n) + "|" + nz(mesto); if (uz.has(k)) continue; uz.add(k);   // overené alebo rovnaké fitko 2× v OSM
-    const { H, raw } = ohParse(oh), osm = OSM_Z.url || "https://www.openstreetmap.org/" + { n: "node", w: "way", r: "relation" }[id[0]] + "/" + id.slice(1);
+    if (uz.has(nz(n) + "|" + nz(mesto))) continue;   // už je medzi overenými (ostatné duplicity rieši scripts/fitka-zoznam.js)
+    const { H, raw } = ohParse(oh), osm = id[0] == "v" ? OSM_Z.url : "https://www.openstreetmap.org/" + { n: "node", w: "way", r: "relation" }[id[0]] + "/" + id.slice(1);
     FITKA.push({ id: "o" + id, osm: 1, m: mesto, kr: K, n, typ: "Fitko · " + (K == "SK" ? "Slovensko" : "Česko"), a: a || mesto || "adresa neuvedená",
       ll: lat + "," + lon, tel, web, mail, hod: H, hp: raw ? "Otváracie hodiny v OpenStreetMap: " + raw : "", c: [],
       cp: `Cenník neuvedený – v ${OSM_Z.n} nie je.` + (web ? " Aktuálne ceny nájdeš na webe fitka." : ""), v: ["neuvedené"], z: [osm] });
   }
 }
+// M GYM v Spišskej bol v zozname 2× – kto mal vybraný duplikát, dostane ten overený
+addEventListener("DOMContentLoaded", () => { if (DB.me.fitId == "ov26eadc69-85b") { DB.me.fitId = "mgym"; save() } });
 const FIT_NEOVERENE = { SNV: "Do zoznamu nie sú zaradené plavárne, tanečné, jogové a bojové kluby bez posilňovne.",
   Poprad: "Do zoznamu nie sú zaradené plavárne a štúdiá bez posilňovne (AquaCity, IZI Shape, Flexity, Skill Lab…). P.O. Private Fitness (Zdravotnícka 5266) – Google Mapy o ňom nič neuvádzajú. Fitneska (Nám. sv. Egídia 16) podľa svojej stránky skončila 31. 10. 2026." };
 const MESTA = { SNV: "Spišská Nová Ves", Poprad: "Poprad" };
@@ -254,7 +256,7 @@ VIEWS.fitka = () => {
   return { t: "Dostupné fitká", h: `<input id="fitq" class="srch" placeholder="🔍 Názov fitka alebo mesto" value="${esc(FITQ)}">
     <div class="chips" style="margin-top:10px"><button class="btn ${ST.fms ? "" : "g"}" data-a="fitMS">${ST.fms ? "✓ " : ""}Len s MultiSport</button></div>
     <div id="fitl">${fitZoznam()}</div>
-    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" && FITKA_OSM.length ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: ${OSM_Z.n} (${OSM_Z.lic}), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v ${OSM_Z.n} – čo chýba, je „neuvedené“. Údaje nie sú overené, fitko mohlo skončiť alebo sa presťahovať.</p>` : ""}
+    <p class="mu sm snote">Údaje sú z oficiálnych stránok fitiek, Google Máp a mapy partnerov MultiSport, overené ${FIT_OVERENE}. Ceny a hodiny sa môžu zmeniť – pri každom fitku je odkaz na zdroj. Cena vpravo = bežná mesačná permanentka.</p>${typeof FITKA_OSM != "undefined" && FITKA_OSM.length ? `<p class="mu sm snote">Ostatné fitká na Slovensku a v Česku: ${OSM_Z.n} (${OSM_Z.lic}), stiahnuté ${FITKA_OSM_DATUM}. Pri nich je len to, čo je zapísané v ${OSM_Z.n} – čo chýba, je „neuvedené“. Zo zoznamu sme vyradili duplicity, miesta bez posilňovne a fitká s nefunkčným webom, no nie všetky sú overené ručne – fitko mohlo skončiť alebo sa presťahovať. Chýba ti nejaké? Napíš nám cez Pomoc a podporu.</p>` : ""}
     <p class="mu sm snote">Pozn.: ${esc(Object.values(FIT_NEOVERENE).join(" "))}</p>
     <p class="mu sm snote">Žiadne z týchto fitiek zatiaľ nie je pripojené k NEXUS. Keď sa majiteľ zaregistruje v portáli NEXUS, uvidíš tu permanentku, vstup cez turniket a obsadenosť naživo.</p>` }
 };

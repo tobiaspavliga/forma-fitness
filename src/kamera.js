@@ -8,9 +8,11 @@
      Čítanie kódu: BarcodeDetector (Android Chrome), inak knižnica ZXing (iPhone Safari) –
      src/vendor/zxing.js sa stiahne až pri prvom otvorení, aby appka štartovala rýchlo.
    - "vstup": QR kód fitka pri pulte / turnikete → vstupQRkod v src/vstup.js
+   Vpravo hore je baterka – zapne skutočné svetlo telefónu pri fotke jedla, čiarovom kóde aj QR.
    Panel nie je súčasťou render() – pri prekreslení appky ho len znova vložíme do .phone.
    Načítava sa po kody.js (používa scanData, kodFind, scanFile, toast).
    ============================================================ */
+const BATERKA='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v4l-2.5 3.5V20a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-9.5L7 7z"/><path d="M7 7h10M12 13v2.5"/></svg>'; // ikona baterky
 let KAM=null; // {el, video, stream, mode, beh} – otvorená kamera
 const KOD_F=["ean_13","ean_8","upc_a","upc_e"];
 
@@ -20,6 +22,7 @@ function kamOpen(mode){kamClose();
   <div class="kamp" role="dialog" aria-label="${vst?"QR kód pri vstupe":kod?"Čiarový kód":"Fotka jedla"}">
    <video playsinline muted autoplay></video>${kod?`<i class="kamr ${vst?"sq":""}"></i>`:""}
    <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód NEXUS pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo, etiketu alebo recept – AI spočíta kalórie"}</div>
+   <button class="kamt" data-k="t" aria-label="Zapnúť baterku" aria-pressed="false">${BATERKA}</button>
    <button class="kamc kl" data-k="x" aria-label="Zavrieť">‹</button>
    ${kod?"":'<button class="kams" data-k="s" aria-label="Odfotiť"></button>'}
    ${vst?"":`<button class="kamc kr" data-k="m" aria-label="${kod?"Napísať číslo kódu":"Vybrať fotku z galérie"}">${kod?"123":"⋯"}</button>`}
@@ -27,6 +30,7 @@ function kamOpen(mode){kamClose();
  el.onclick=e=>{const k=e.target.closest("[data-k]")?.dataset.k;
   if(k=="x")kamClose();
   else if(k=="s")kamFoto();
+  else if(k=="t")kamSvetlo(!KAM.svetlo);
   else if(k=="m"){kamClose();kod?(S[tab].push({v:"kod",p:"r",bt:curT}),render("push")):kamGaleria()}};
  KAM={el,video:el.querySelector("video"),stream:null,mode,beh:true};
  $(".phone")?.appendChild(el);kamStart(KAM)}
@@ -35,7 +39,15 @@ function kamOpen(mode){kamClose();
    sa znova nepýta na povolenie (iPhone Safari sa pýta pri každom novom spustení kamery). */
 let KSTR=null,KSTO=0; // odložený stream kamery a časovač jeho vypnutia
 const kamStop=()=>{clearTimeout(KSTO);KSTR?.getTracks().forEach(t=>t.stop());KSTR=null};
+/* Baterka: svetlo sa ovláda cez nastavenie kamery „torch“. Nevie to každý prehliadač ani telefón –
+   či sa naozaj zaplo, overíme z getSettings, inak to používateľovi povieme. */
+async function kamSvetlo(on){const K=KAM,tr=K?.stream?.getVideoTracks()[0];if(!tr)return toast("Kamera sa ešte spúšťa");
+ const nejde=()=>toast("Baterka sa v tomto telefóne alebo prehliadači nedá zapnúť");
+ try{await tr.applyConstraints({advanced:[{torch:on}]})}catch(e){if(on)return nejde()}
+ if(on&&!tr.getSettings?.().torch&&!tr.getCapabilities?.().torch)return nejde(); // prehliadač požiadavku len ticho ignoroval
+ K.svetlo=on;const b=K.el.querySelector(".kamt");b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",on?"Vypnúť baterku":"Zapnúť baterku")}
 function kamClose(){if(!KAM)return;KAM.beh=false;
+ if(KAM.svetlo)KAM.stream?.getVideoTracks()[0]?.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}); // svetlo nesmie ostať svietiť
  if(KAM.stream){KSTR=KAM.stream;clearTimeout(KSTO);KSTO=setTimeout(kamStop,45000)}
  KAM.el.remove();KAM=null}
 // appka ide do pozadia → kameru vypneme hneď (zelená bodka nesvieti zbytočne)

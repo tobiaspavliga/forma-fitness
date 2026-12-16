@@ -85,8 +85,15 @@ async function aiMakra(){AIM.st="load";render();const w=+DB.wt.at(-1)[1];
  catch(e){AIM.st="err";AIM.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
  if(S[tab].at(-1)?.v=="aimakra")render()}
 
+/* rozmedzia bielkovín a tukov pre moju váhu + kde v nich som, a ostatné živiny vypočítané podľa váhy, kalórií, veku a pohlavia */
+function aimRoz(R){const w=+DB.wt.at(-1)[1],M=MAKRA.rozdel({w,h:DB.me.h,kcal:R.kcal}),m=MAKRA.mikro({w,a:+DB.me.age||25,z:DB.me.sex=="z",kcal:R.kcal,akt:DB.me.akt??1}),lb=x=>String(Math.round(x*100)/100).replace(".",",");
+ const pas=(n,v,[a,b],g,l)=>`<div style="margin-top:12px"><div class="row sm"><span>${n} · ${l} g na libru</span><b>${v} g</b></div><div class="bar" style="margin-top:6px"><b style="width:${Math.max(4,Math.round((v-a)/((b-a)||1)*100))}%"></b></div><div class="row mu sm" style="margin-top:3px"><span>${a} g</span><span>${lb(g)} g/lb</span><span>${b} g</span></div></div>`;
+ return `<div class="lab">Rozmedzia pre tvoju váhu</div><div class="card">${pas("Bielkoviny",R.bielkoviny,M.pR,M.pLb,"0,8 – 1")}${pas("Tuky",R.tuky,M.fR,M.fLb,"0,3 – 0,5")}
+  <p class="mu sm" style="margin:12px 0 0">${M.q<.34?"Kalórií je na tvoju váhu málo, preto sú bielkoviny a tuky pri spodnej hranici a zvyšok sú sacharidy.":M.q>.66?"Kalórií je na tvoju váhu dosť, preto sú bielkoviny a tuky pri hornej hranici a zvyšok sú sacharidy.":"Kalórie sú stredné, preto sú bielkoviny a tuky v strede rozmedzia a zvyšok sú sacharidy."}</p></div>
+ <div class="lab">Ostatné živiny na deň</div><div class="grp"><div class="rw"><span>Voda</span><b>${m.voda} ml</b></div>${ZIV.filter(z=>m[z[0]]!=null).map(z=>`<div class="rw"><span>${z[1]}</span><b>${z[4]=="max"||z[0]=="su"||z[0]=="sa"?"do ":""}${String(m[z[0]]).replace(".",",")} ${z[2]}</b></div>`).join("")}</div>`}
+
 VIEWS.aimakra=()=>{const R=AIM.res,W=DB.wt.at(-1)[1],sl=(k,L,v)=>`<select data-aim="${k}" style="width:auto;max-width:190px">${L.map((t,i)=>`<option value="${i}" ${i==v?"selected":""}>${t}</option>`).join("")}</select>`;
- const vstup=`<div class="card aiint">✨ AI vypočíta, koľko máš denne zjesť, podľa tvojho tela, pohybu, tréningov aj energie na trávenie – podľa štúdií (Mifflin-St Jeor, Morton 2018, Helms 2014…).</div>
+ const vstup=`<div class="card aiint">✨ AI vypočíta, koľko máš denne zjesť, podľa tvojho tela, pohybu, tréningov aj energie na trávenie – podľa štúdií (Mifflin-St Jeor, Morton 2018, Helms 2014…). Bielkoviny 0,8 – 1 g a tuky 0,3 – 0,5 g na libru váhy, zvyšok sacharidy.</div>
   <div class="lab">Tvoje údaje</div><div class="grp">
    <div class="rw"><span>Telo</span><span class="mu">${DB.me.sex=="z"?"žena":"muž"} · ${DB.me.age} r. · ${DB.me.h} cm · ${wt(W)} · BMI ${f1(W/((DB.me.h/100)**2))}</span></div>
    <div class="rw"><span>Chcem</span>${sl("ciel",["Schudnúť","Udržať váhu","Nabrať svaly"],DB.me.ciel??1)}</div>
@@ -100,6 +107,7 @@ VIEWS.aimakra=()=>{const R=AIM.res,W=DB.wt.at(-1)[1],sl=(k,L,v)=>`<select data-a
   <div class="card aires"><div class="mu sm">Denne zjedz</div><div class="aikc"><b>${R.kcal}</b> kcal</div>
    ${totH({k:R.kcal,p:R.bielkoviny,s:R.sacharidy,f:R.tuky}).replace(/<div><b>\d+<\/b><span>kcal<\/span><\/div>/,"")}
    <div class="mu sm" style="margin-top:8px">Vláknina aspoň ${R.vlaknina} g</div></div>
+  ${aimRoz(R)}
   <div class="lab">Odkiaľ to je</div><div class="grp">
    <div class="rw"><span>Bazálny metabolizmus</span><b>${R.bmr} kcal</b></div>
    <div class="rw"><span>Pohyb cez deň</span><b>${R.pohyb} kcal</b></div>
@@ -116,8 +124,8 @@ VIEWS.aimakra=()=>{const R=AIM.res,W=DB.wt.at(-1)[1],sl=(k,L,v)=>`<select data-a
 
 Object.assign(ACT,{
  aimGo:()=>aiMakra(),
- // výsledok AI → denné ciele (makrá, vláknina) + voda a kofeín ako doteraz; vlastné kcal = výsledok AI
- aimUse:()=>{const R=AIM.res;if(!R)return;Object.assign(DB.goal,{kcal:R.kcal,p:R.bielkoviny,c:R.sacharidy,f:R.tuky});DB.g2.fi=R.vlaknina;
+ // výsledok AI → denné ciele (makrá, vláknina, minerály, vitamíny, voda, kofeín); vlastné kcal = výsledok AI
+ aimUse:()=>{const R=AIM.res;if(!R)return;Object.assign(DB.goal,{kcal:R.kcal,p:R.bielkoviny,c:R.sacharidy,f:R.tuky});cieleMikro(R.kcal);
   DB.me.kcalV=R.kcal;save();popN(1);toast(`Nový denný cieľ: ${R.kcal} kcal · ${R.bielkoviny} g bielkovín`)}
 });
 // výber v zozname údajov hneď uloží (cieľ, tempo, tréningy do DB.me; práca do DB.me.praca)
