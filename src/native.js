@@ -91,6 +91,12 @@ if(PLOCHA)document.addEventListener("focusout",()=>setTimeout(()=>{
  const p=$(".phone"),s=$(".scr"),y=s?.scrollTop;if(!p)return;
  p.style.display="none";void p.offsetHeight;p.style.display="";if(s)s.scrollTop=y;fit()},140));
 
+/* iPhone appka (Capacitor): plugin @capacitor/keyboard skryje lištu s fajkou nad klávesnicou. Číselná klávesnica
+   nemá Enter, preto ju zavrie ťuknutie mimo poľa a tlačidiel. Na webe lištu kreslí Safari a skryť sa nedá. */
+function tukMimo(e){const a=document.activeElement;
+ if(a?.matches?.("input,textarea")&&!e.target.closest?.("input,textarea,select,label,button,a,[data-a]"))a.blur()}
+if(CAP?.getPlatform?.()=="ios")document.addEventListener("click",tukMimo);
+
 // webová appka: service worker (sw.js) – po zmene na GitHube sa hneď načíta nová verzia, bez internetu posledná uložená
 if(!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())&&"serviceWorker" in navigator&&location.protocol=="https:")
  navigator.serviceWorker.register("sw.js").catch(()=>{});

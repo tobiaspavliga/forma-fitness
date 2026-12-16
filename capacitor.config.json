@@ -17,5 +17,17 @@
   },
   "ios": {
     "contentInset": "never"
+  },
+  "android": {
+    "includePlugins": [
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications",
+      "@capacitor/share",
+      "@capacitor/splash-screen",
+      "@capacitor/status-bar",
+      "@capgo/capacitor-health"
+    ]
   }
 }
