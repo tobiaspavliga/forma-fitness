@@ -285,7 +285,9 @@ Object.assign(ACT,{
   const zap=await fetch(CFG.url+"/auth/v1/settings",{headers:{apikey:CFG.key}}).then(r=>r.json()).then(s=>s.external?.[k]).catch(()=>null);
   if(zap===false)return toast(`Prihlásenie cez ${n} ešte nie je zapnuté v Supabase (návod: supabase/NAVOD.md) – zatiaľ sa prihlás e-mailom`);
   localStorage.setItem(OAK,k);uloz(); // po návrate appka vie, že pokračuje prihlásenie
-  const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back()}:{redirectTo:"sk.nexus.fitness://login",skipBrowserRedirect:true}});
+  // Google: prompt=select_account → Google vždy ukáže výber účtu (inak potichu použije účet prihlásený v prehliadači)
+  const qp=k=="google"?{queryParams:{prompt:"select_account"}}:{};
+  const r=await SB.auth.signInWithOAuth({provider:k,options:OAUTH?{redirectTo:back(),...qp}:{redirectTo:"sk.nexus.fitness://login",skipBrowserRedirect:true,...qp}});
   if(r.error){localStorage.removeItem(OAK);return toast(AUERR(r.error))}
   if(!OAUTH)PL.Browser?PL.Browser.open({url:r.data.url}):window.open(r.data.url,"_system")},
  // registrácia: pohlavie = prepínač Muž | Žena (hodnota v skrytom políčku ob_s – číta ju ACT.registr)
