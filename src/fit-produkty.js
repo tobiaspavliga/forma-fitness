@@ -3,12 +3,13 @@
    zero sirupy a ochucovacie kvapky (takmer bez kalórií, sladené sukralózou, často s vlákninou)
    Hodnoty na 100 g / 100 ml podľa etikiet v Open Food Facts (ODbL) a e-shopov – stav december 2026.
    Receptúry sa menia – pri konkrétnom balení platí etiketa.
-   Riadok: [názov so značkou, značka, kcal, bielkoviny, sacharidy, tuky, vláknina, cukry, soľ, porcia g/ml, porcia, príchute]
+   Riadok: [názov so značkou, značka, kcal, bielkoviny, sacharidy, tuky, vláknina, cukry, soľ, porcia g/ml, porcia, príchute, fotka]
+   Fotka = fotka produktu z Open Food Facts (CC BY-SA, zdroj uvedený v Nastavenia → Info).
    Načítava sa po src/predtreningovky.js – dopĺňa POTR a PKAT.
    ============================================================ */
 (()=>{
  const K=(c,e,L)=>{if(!PKAT.some(k=>k[0]==c))PKAT.push([c,e]);
-  L.forEach(([n,b,k,p,s,f,fi,su,sa,g,u,pr])=>POTR.push({n,b,c,e,k,p,s,f,fi,su,sa,caf:0,g,u,w:"",pr:pr||""}))};
+  L.forEach(([n,b,k,p,s,f,fi,su,sa,g,u,pr,img])=>POTR.push({n,b,c,e,k,p,s,f,fi,su,sa,caf:0,g,u,w:"",pr:pr||"",...(img?{img}:{})}))};
  K("Proteínové a fit potraviny","💪",[
   ["Milbona High Protein puding čokoláda","Milbona",76,10,5.2,1.5,0.9,4,0.12,200,"kelímok 200 g"],
   ["Milbona High Protein puding vanilka","Milbona",75,10,5.2,1.5,0.2,4,0.12,200,"kelímok 200 g"],
@@ -25,6 +26,9 @@
  K("Zero sirupy a ochucovadlá","🍯",[
   ["Myprotein Sugar-Free Syrup (zero sirup)","Myprotein",3,0,0.6,0,0,0.1,0.34,10,"1 lyžica (10 ml)","golden syrup, malina, jablko a škorica, mango, yuzu, čučoriedka"],
   ["Myprotein FlavDrops (ochucovacie kvapky)","Myprotein",0,0,0,0,0,0,0,0.5,"1 dávka 0,5 ml (7–10 kvapiek)","~20 príchutí, napr. karamel (toffee), biela čokoláda, vanilka, broskyňa, banán, mango"],
+  // Open Food Facts 5059883235882 (etiketa: 10 kcal na dávku 3 g, s kúskami horkej čokolády; soľ na etikete v OFF chýba)
+  ["Myprotein FlavPowders Chocolate Brownie (ochucovací prášok)","Myprotein",330,10,30,11,35,17,0,3,"1 odmerka 3 g","čokoládové brownie s kúskami horkej čokolády",
+   "https://images.openfoodfacts.org/images/products/505/988/323/5882/front_en.3.400.jpg"],
   ["GymBeam Zero Syrup","GymBeam",9,0,10.6,0,0,0,0.6,10,"1 lyžica (10 ml)","viac príchutí (pozri etiketu)"],
   ["GymBeam Zero Syrup Pumpkin Spice","GymBeam",14,0.1,3.5,0,0,0.8,0.11,10,"1 lyžica (10 ml)"],
   ["GymBeam Zero Syrup jablko a škorica","GymBeam",8,0.1,2,0,0,0,0.13,10,"1 lyžica (10 ml)"],

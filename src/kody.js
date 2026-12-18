@@ -8,7 +8,7 @@
    Kamera: panel zdola v kamera.js (BarcodeDetector, na iPhone knižnica ZXing). Obrazovka „kod“ s p="r" = ručné zadanie čísla.
    Načítava sa po strava.js a produkty.js (používa VIEWS, ACT, getF, offProduct, API).
    ============================================================ */
-const KODY={"90453922":"Red Bull","90456435":"Red Bull Sugarfree","5060335632302":"Monster Energy","5056784901120":"Monster Ultra (bez cukru)",
+const KODY={"90453922":"Red Bull","90456435":"Red Bull Sugarfree","5060335632302":"Monster Energy","5059883235882":"Myprotein FlavPowders Chocolate Brownie (ochucovací prášok)","5056784901120":"Monster Ultra (bez cukru)",
  "9317293902074":"Burn","5942204005915":"Rockstar","5999884034483":"Hell Energy","8595681009296":"Big Shock! Original","8595231217676":"Semtex",
  "5900334023247":"Tiger Energy","4056489968436":"Kong Strong (Lidl)","852480007112":"Celsius","810044577501":"Redcon1 Total War",
  "810085819837":"Ghost Legend","850017020436":"Gorilla Mode","810131951863":"Bucked Up","850006414659":"Kaged Pre-Kaged",
