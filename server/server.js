@@ -3,6 +3,7 @@
    - servíruje frontend (index.html + src/)
    - ukážkové REST API: GET /api/health, GET /api/occupancy, POST /api/checkin
    - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
+   - AI návrh jedla do makier: POST /api/navrh-ai (server/ai-navrh.js)
    - produkty komunity: GET/POST /api/produkty (server/produkty.js)
    - recepty komunity: GET/POST /api/recepty, POST /api/recepty/<id>/hodnotenie (server/recepty.js)
    - PORTÁL MAJITEĽA FITKA: web /portal/ + API /api/portal/* a prepojenie s appkou /api/app/* (server/portal.js)
@@ -25,6 +26,7 @@ try {
 } catch (e) {} // súbor .env nemusí existovať
 const { analyzujJedlo, provider } = require("./ai-jedlo");
 const PLAN = require("./ai-plan"); // AI split a kalórie/makrá
+const NAVRH = require("./ai-navrh"); // AI návrh jedla do makier (Strava → ＋ → AI)
 const UCENIE = require("./ai-ucenie"); // opravy výsledkov AI fotky od používateľov
 const recepty = require("./recepty");
 const social = require("./social");
@@ -64,13 +66,13 @@ http.createServer((req, res) => {
     return;
   }
   // AI plán: split s cvikmi a kalórie/makrá podľa štúdií (server/ai-plan.js)
-  if (["/api/split-ai", "/api/makra-ai", "/api/rozcvicka-ai"].includes(url.pathname) && req.method === "POST") {
+  if (["/api/split-ai", "/api/makra-ai", "/api/rozcvicka-ai", "/api/navrh-ai"].includes(url.pathname) && req.method === "POST") {
     let body = "";
     req.on("data", c => { body += c; if (body.length > 20000) req.destroy(); });
     req.on("end", async () => {
-      try { const b = JSON.parse(body || "{}"), co = url.pathname.slice(5, -3); // split | makra | rozcvicka
-        const r = await PLAN[co + "AI"](b);
-        json(res, 200, { ...r, zdroje: PLAN.ZDROJE[co] }); }
+      try { const b = JSON.parse(body || "{}"), co = url.pathname.slice(5, -3); // split | makra | rozcvicka | navrh
+        const r = await (co == "navrh" ? NAVRH.navrhAI : PLAN[co + "AI"])(b);
+        json(res, 200, { ...r, zdroje: PLAN.ZDROJE[co] || [] }); }
       catch (e) { console.error("AI plán:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri výpočte" }); }
     });
     return;

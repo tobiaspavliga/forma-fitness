@@ -1,0 +1,126 @@
+/* ============================================================
+   AI NÁVRH JEDLA – Strava → ＋ → tlačidlo AI (src/ai-navrh.js)
+   • POST /api/navrh-ai {jedlo, kcal, p, s, f, poTreningu, jazyk, vylucit} → jedno jedlo do zadaných makier:
+     {nazov, cas_min, suroviny:[{n, g, kcal, p, s, f}], postup:[…], spolu:{kcal, p, s, f}}
+   • Jedlo sa hodí k času dňa (raňajky, obed, večera, po tréningu), je stredne náročné (nie triviálne, nie reštauračné).
+   • Server súčty prepočíta zo surovín a gramy upraví, aby kalórie sedeli na cieľ (±5 %).
+   Bez API kľúča (alebo keď AI zlyhá) vyberie jedlo z malej zásoby nižšie a prepočíta gramy (demo: true).
+   ============================================================ */
+const { gemini, claude, provider } = require("./ai-jedlo");
+
+const num = { type: "number" }, str = { type: "string" };
+const chyba = (msg, code) => Object.assign(new Error(msg), { code });
+const medze = (x, a, b) => Math.min(b, Math.max(a, Number(x) || 0));
+const r1 = x => Math.round(x * 10) / 10;
+
+async function ai(system, text, schema) {
+  const p = provider();
+  try {
+    if (p === "gemini") return await gemini(system, [{ type: "text", text }], schema);
+    if (p === "claude") return await claude(system, [{ type: "text", text }], schema);
+  } catch (e) { console.warn("AI návrh jedla:", e.message); }
+  return null;
+}
+
+const JAZYK = { SK: "po slovensky", EN: "in English", CS: "česky" };
+const TYP = {
+  "Raňajky": "raňajky – raňajkové jedlo (napr. ovsená kaša, omeleta, palacinky, toasty, tvarohové jedlá, vajíčka)",
+  "Desiata": "desiata – menšie jedlo medzi raňajkami a obedom, dá sa zobrať so sebou",
+  "Obed": "obed – teplé hlavné jedlo (mäso alebo ryba alebo strukoviny + príloha + zelenina)",
+  "Olovrant": "olovrant – menšie jedlo popoludní, dá sa zobrať so sebou",
+  "Večera": "večera – typické večerné jedlo, skôr ľahšie na trávenie, viac bielkovín a zeleniny",
+  "Druhá večera": "druhá večera – malé ľahké jedlo pred spaním, hlavne pomaly stráviteľné bielkoviny (tvaroh, cottage, skyr, kazeín)"
+};
+
+const SYSTEM = `Si kuchár a výživový poradca vo fitness appke NEXUS. Navrhni JEDNO konkrétne jedlo pre jedného človeka.
+PRAVIDLÁ:
+1. Makrá: súčet surovín musí sedieť na zadaný cieľ – kalórie ±5 %, bielkoviny aspoň cieľ mínus 10 %, sacharidy a tuky čo najbližšie.
+2. Jedlo musí sedieť k času dňa a typu jedla (raňajky = raňajkové jedlo, večera = večerné jedlo). Po tréningu: viac sacharidov a bielkovín, menej tuku.
+3. Náročnosť: stredná. Nie triviálne (nie „tvaroh s ovocím“ ani „kuracie prsia s ryžou“ bez úpravy), ale ani reštauračné. 15–40 minút, najviac 9 surovín, bežné suroviny z obchodov na Slovensku a v Česku (Lidl, Kaufland, Billa, Albert).
+4. Suroviny: gramy v surovom/nevarenom stave (ryža, cestoviny, mäso surové), olej v gramoch. Pri každej surovine kcal, bielkoviny (p), sacharidy (s), tuky (f) pre dané gramy podľa bežných nutričných tabuliek (USDA, BLS).
+5. Postup: 3–7 krátkych krokov, každý jedna veta, s teplotou a časmi tam, kde treba. Bez úvodu a bez rád navyše.
+6. Názov: krátky a výstižný (najviac 6 slov).
+Vráť len JSON podľa schémy.`;
+const SCHEMA = { type: "object", additionalProperties: false, required: ["nazov", "cas_min", "suroviny", "postup"],
+  properties: { nazov: str, cas_min: num, postup: { type: "array", items: str },
+    suroviny: { type: "array", items: { type: "object", additionalProperties: false, required: ["n", "g", "kcal", "p", "s", "f"],
+      properties: { n: str, g: num, kcal: num, p: num, s: num, f: num } } } } };
+
+// súčet surovín
+const spolu = S => S.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, s: a.s + x.s, f: a.f + x.f }), { kcal: 0, p: 0, s: 0, f: 0 });
+// gramy všetkých surovín (okrem korenia do 5 g) vynásobí tak, aby kalórie sedeli na cieľ
+function doladit(S, kcal) {
+  const t = spolu(S).kcal;
+  if (!(t > 0)) return S;
+  const k = medze(kcal / t, 0.5, 2);
+  if (Math.abs(k - 1) < 0.05) return S;
+  return S.map(x => { if (x.g <= 5) return x; const g = Math.max(5, Math.round(x.g * k / 5) * 5), q = g / x.g;
+    return { ...x, g, kcal: x.kcal * q, p: x.p * q, s: x.s * q, f: x.f * q }; });
+}
+const vycisti = S => S.map(x => ({ n: x.n, g: Math.round(x.g), kcal: Math.round(x.kcal), p: r1(x.p), s: r1(x.s), f: r1(x.f) }));
+const sucet = S => { const t = spolu(S); return { kcal: Math.round(t.kcal), p: Math.round(t.p), s: Math.round(t.s), f: Math.round(t.f) }; };
+
+/* ---------- zásoba bez AI: [názov, typy jedla, minúty, suroviny [n, g, kcal/100, p/100, s/100, f/100], postup] ---------- */
+const Z = [
+  ["Proteínová ovsená kaša s malinami a orechmi", ["Raňajky", "Desiata"], 10,
+    [["Ovsené vločky", 60, 372, 13.5, 58.7, 7], ["Polotučné mlieko", 200, 46, 3.4, 4.8, 1.5], ["Srvátkový proteín", 25, 380, 75, 8, 6], ["Maliny", 80, 52, 1.2, 12, 0.7], ["Vlašské orechy", 10, 654, 15, 14, 65]],
+    ["Vločky zalej mliekom a var 3–4 minúty za stáleho miešania.", "Odstav, nechaj minútu vychladnúť a vmiešaj proteín.", "Navrch daj maliny a nasekané orechy."]],
+  ["Omeleta so šunkou, špenátom a toastom", ["Raňajky", "Večera"], 15,
+    [["Vajcia", 150, 143, 12.6, 0.7, 9.5], ["Šunka (výberová)", 60, 110, 19, 1, 3.5], ["Baby špenát", 50, 23, 2.9, 3.6, 0.4], ["Strúhaná mozzarella light", 30, 254, 24, 3, 16], ["Celozrnný toastový chlieb", 60, 247, 9, 43, 3.5], ["Olivový olej", 5, 884, 0, 0, 100]],
+    ["Vajcia rozšľahaj so štipkou soli a korenia.", "Na oleji 1 minútu opeč šunku a špenát, kým špenát nezvädne.", "Zalej vajcami, posyp syrom a pod pokrievkou peč na miernom ohni 4–5 minút.", "Podávaj s opečeným toastom."]],
+  ["Kuracie prsia na paprike s ryžou a brokolicou", ["Obed", "Večera"], 30,
+    [["Kuracie prsia", 160, 120, 22.5, 0, 2.6], ["Basmati ryža", 70, 350, 8, 77, 0.6], ["Brokolica", 150, 34, 2.8, 6.6, 0.4], ["Červená paprika", 80, 31, 1, 6, 0.3], ["Cibuľa", 40, 40, 1.1, 9.3, 0.1], ["Biely jogurt 3 %", 80, 66, 4.5, 4.7, 3], ["Olivový olej", 8, 884, 0, 0, 100]],
+    ["Ryžu uvar podľa návodu, brokolicu posledných 5 minút povar alebo uvar na pare.", "Mäso nakrájaj na kúsky, osoľ, posyp sladkou paprikou a opeč na oleji 5–6 minút.", "Pridaj nakrájanú cibuľu a papriku a duste 5 minút.", "Odstav a vmiešaj jogurt (už nevar).", "Podávaj s ryžou a brokolicou."]],
+  ["Losos s pečenými zemiakmi a cesnakovým jogurtom", ["Obed", "Večera"], 35,
+    [["Losos (filet)", 130, 208, 20, 0, 13], ["Zemiaky", 250, 77, 2, 17, 0.1], ["Cuketa", 150, 17, 1.2, 3.1, 0.3], ["Grécky jogurt 0 %", 80, 59, 10, 3.6, 0.4], ["Cesnak", 5, 149, 6.4, 33, 0.5], ["Olivový olej", 5, 884, 0, 0, 100]],
+    ["Zemiaky nakrájaj na mesiačiky, premiešaj s olejom a soľou a peč na 200 °C 25 minút.", "Po 10 minútach pridaj na plech cuketu a lososa kožou dole, osoľ a okoreň.", "Jogurt zmiešaj s pretlačeným cesnakom a štipkou soli.", "Podávaj lososa so zeleninou, zemiakmi a jogurtom."]],
+  ["Hovädzie tortilla wrapy so zeleninou", ["Obed", "Večera"], 20,
+    [["Hovädzie mleté 5 %", 130, 137, 21, 0, 5], ["Celozrnná tortilla", 80, 300, 9, 47, 7.5], ["Červená fazuľa (konzerva, scedená)", 80, 113, 7.6, 15, 0.5], ["Paradajky", 100, 18, 0.9, 3.9, 0.2], ["Ľadový šalát", 40, 14, 0.9, 3, 0.1], ["Cheddar", 20, 403, 25, 1.3, 33]],
+    ["Mäso opeč nasucho 6–7 minút, osoľ a okoreň (rasca, údená paprika).", "Pridaj fazuľu a polovicu nakrájaných paradajok a 3 minúty duste.", "Tortilly krátko zohrej na suchej panvici.", "Naplň mäsom, šalátom, zvyškom paradajok a syrom a zroluj."]],
+  ["Tvarohové lievance s jahodami", ["Raňajky", "Olovrant"], 20,
+    [["Tvaroh nízkotučný", 150, 72, 12, 4, 0.5], ["Vajcia", 55, 143, 12.6, 0.7, 9.5], ["Ovsená múka", 40, 372, 13.5, 58.7, 7], ["Jahody", 120, 32, 0.7, 7.7, 0.3], ["Javorový sirup", 10, 260, 0, 67, 0], ["Olej", 4, 884, 0, 0, 100]],
+    ["Tvaroh, vajce a múku vymiešaj na husté cesto, pridaj štipku prášku do pečiva.", "Na panvici potretej olejom peč malé lievance z oboch strán 2 minúty.", "Podávaj s nakrájanými jahodami a sirupom."]],
+  ["Skyr s granolou, banánom a arašidovým maslom", ["Desiata", "Olovrant", "Druhá večera"], 5,
+    [["Skyr natural", 200, 63, 11, 4, 0.2], ["Granola bez pridaného cukru", 30, 440, 10, 60, 16], ["Banán", 80, 89, 1.1, 23, 0.3], ["Arašidové maslo", 10, 588, 25, 20, 50]],
+    ["Skyr daj do misky a vmiešaj arašidové maslo.", "Navrch daj nakrájaný banán a granolu."]],
+  ["Cottage cheese s pečenou tekvicou a semienkami", ["Druhá večera", "Večera"], 25,
+    [["Cottage cheese", 180, 98, 11, 3.4, 4.3], ["Hokkaido tekvica", 150, 40, 1.7, 8.3, 0.1], ["Tekvicové semienka", 10, 559, 30, 11, 49], ["Rukola", 20, 25, 2.6, 3.7, 0.7]],
+    ["Tekvicu nakrájaj na kocky a peč na 200 °C 20 minút.", "Semienka opraž na suchej panvici 2 minúty.", "Na rukolu daj cottage, pečenú tekvicu a semienka, osoľ a okoreň."]],
+  ["Cestoviny s tuniakom a paradajkovou omáčkou", ["Obed", "Večera"], 20,
+    [["Celozrnné cestoviny", 80, 348, 13, 65, 2.5], ["Tuniak vo vlastnej šťave", 110, 116, 26, 0, 1], ["Paradajkový pretlak (passata)", 150, 32, 1.4, 5.8, 0.2], ["Cibuľa", 40, 40, 1.1, 9.3, 0.1], ["Parmezán", 10, 392, 36, 3.2, 26], ["Olivový olej", 6, 884, 0, 0, 100]],
+    ["Cestoviny uvar al dente.", "Na oleji 3 minúty opeč cibuľu, pridaj passatu a oregano a var 8 minút.", "Vmiešaj scedeného tuniaka a zohrej.", "Premiešaj s cestovinami a posyp parmezánom."]]
+];
+function bezAI({ jedlo, kcal, poTreningu, vylucit }) {
+  let L = Z.filter(z => z[1].includes(jedlo) && !vylucit.includes(z[0]));
+  if (!L.length) L = Z.filter(z => !vylucit.includes(z[0]));
+  if (!L.length) L = Z;
+  if (poTreningu) L.sort((a, b) => b[3].reduce((x, s) => x + s[4] * s[1], 0) - a[3].reduce((x, s) => x + s[4] * s[1], 0));
+  const z = poTreningu ? L[0] : L[Math.floor(Math.random() * L.length)];
+  const S = z[3].map(([n, g, k, p, s, f]) => ({ n, g, kcal: k * g / 100, p: p * g / 100, s: s * g / 100, f: f * g / 100 }));
+  return { nazov: z[0], cas_min: z[2], suroviny: S, postup: z[4] };
+}
+
+async function navrhAI(b = {}) {
+  const jedlo = TYP[b.jedlo] ? b.jedlo : "Obed", kcal = Math.round(medze(b.kcal, 100, 2500));
+  if (!kcal) throw chyba("Zadaj kalórie", 400);
+  const p = Math.round(medze(b.p, 0, 300)), s = Math.round(medze(b.s, 0, 400)), f = Math.round(medze(b.f, 0, 200));
+  const poTreningu = !!b.poTreningu, jazyk = JAZYK[b.jazyk] ? b.jazyk : "SK";
+  const vylucit = (Array.isArray(b.vylucit) ? b.vylucit : []).slice(-10).map(x => String(x).slice(0, 80));
+  const text = `Typ jedla: ${TYP[jedlo]}.${poTreningu ? " Je to jedlo po silovom tréningu." : ""}
+Cieľ makier pre toto jedlo: ${kcal} kcal, bielkoviny ${p} g, sacharidy ${s} g, tuky ${f} g.
+Hodina: ${b.hodina != null ? Math.round(medze(b.hodina, 0, 23)) + ":00" : "neuvedená"}.
+${vylucit.length ? "Nenavrhuj tieto jedlá (už ich videl): " + vylucit.join("; ") + "." : ""}
+Píš ${JAZYK[jazyk]} (názov, suroviny aj postup).`;
+  const r = await ai(SYSTEM, text, SCHEMA);
+  let v = r, demo = false;
+  const ok = r && r.nazov && Array.isArray(r.suroviny) && r.suroviny.length >= 2 && Array.isArray(r.postup) && r.postup.length;
+  if (!ok) { v = bezAI({ jedlo, kcal, poTreningu, vylucit }); demo = true; }
+  // kontrola: rozumné gramy a hodnoty, súčty zo surovín, kalórie doladené na cieľ
+  let S = v.suroviny.slice(0, 12).map(x => ({ n: String(x.n || "").slice(0, 60), g: medze(x.g, 1, 1000), kcal: medze(x.kcal, 0, 3000), p: medze(x.p, 0, 200), s: medze(x.s, 0, 300), f: medze(x.f, 0, 200) }))
+    .filter(x => x.n);
+  S = vycisti(doladit(S, kcal));
+  return { demo, jedlo, poTreningu, nazov: String(v.nazov).slice(0, 80), cas_min: Math.round(medze(v.cas_min, 5, 90)),
+    suroviny: S, postup: v.postup.slice(0, 8).map(x => String(x).slice(0, 300)), spolu: sucet(S), ciel: { kcal, p, s, f } };
+}
+
+module.exports = { navrhAI, bezAI, doladit };
