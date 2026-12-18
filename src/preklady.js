@@ -2064,5 +2064,7 @@ const PREKLAD={
 "ukážka bez AI":["demo without AI","ukázka bez AI"],
 "Hľadať jedlo":["Search food","Hledat jídlo"],
 "Hľadať jedlo, produkt alebo značku":["Search food, product or brand","Hledat jídlo, produkt nebo značku"],
-"Zavrieť":["Close","Zavřít"]
+"Zavrieť":["Close","Zavřít"],
+"↻ Iné jedlá":["↻ Other meals","↻ Jiná jídla"],
+"Ostatné možnosti":["Other options","Ostatní možnosti"]
 };

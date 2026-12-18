@@ -22,10 +22,12 @@ const AIN_OKNO=3*36e5;
 function ainPoTr(){const k=isoOf(TD),T=(DB.tren||[]).filter(t=>t.d==k&&Array.isArray(t.t)&&t.t[1]);
  if(T.length){const h=Date.now()-Math.max(...T.map(t=>t.t[1]));return h>=0&&h<=AIN_OKNO}
  return !!DB.done[k]&&!DB.wo}
+// možnosti z odpovede servera (starší server vracal jedno jedlo)
+const ainMoz=R=>R?.moznosti?.length?R.moznosti:R?.nazov?[R]:[];
 const ainMak=c=>`B ${c.p} g · S ${c.s} g · T ${c.f} g`;
 
 async function ainGen(ine){const c=ainCiel();
- if(ine&&AIN.res)AIN.videl=[...AIN.videl,AIN.res.nazov].slice(-10);else if(!ine)AIN.videl=[];
+ if(ine&&AIN.res)AIN.videl=[...AIN.videl,...ainMoz(AIN.res).map(m=>m.nazov)].slice(-12);else if(!ine)AIN.videl=[];
  AIN.st="load";AIN.msg="";render();
  try{const r=await fetch(API+"/api/navrh-ai",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",hodina:new Date().getHours(),vylucit:AIN.videl})});
@@ -64,16 +66,11 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" da
  if(AIN.st=="load")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI hľadá jedlo do tvojich makier…</b></div>`};
  if(AIN.st=="mload")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI číta menu…</b></div>`};
  if(AIN.st=="mok"&&AIN.mres)return{t:T,r:X,h:ainMenuHTML()};
- if(AIN.st=="ok"&&R){const t=R.spolu,c=R.ciel;
-  return{t:T,r:X,h:`
-  <h2 class="ainn">${esc(R.nazov)}</h2>
-  <div class="mu sm ainm">⏱ ${R.cas_min} min · ${esc(R.jedlo)}${R.poTreningu?" · po tréningu":""}${R.demo?" · bez AI":""}</div>
-  <div class="ainmk">${[["kcal",t.kcal,c.kcal,""],["Bielkoviny",t.p,c.p," g"],["Sacharidy",t.s,c.s," g"],["Tuky",t.f,c.f," g"]].map(([l,v,ci,u])=>
-   `<div><b>${v}${u}</b><span>${l}</span><i>/ ${ci}${u}</i></div>`).join("")}</div>
-  <div class="lab">Suroviny</div><div class="grp">${R.suroviny.map(x=>`<div class="rw"><span>${esc(x.n)}</span><b>${x.g} g</b></div>`).join("")}</div>
-  <div class="lab">Postup</div><div class="card"><ol class="ainol">${R.postup.map(p=>`<li>${esc(p)}</li>`).join("")}</ol></div>
-  <button class="btn big" style="width:100%;margin-top:14px" data-a="ainZapis">＋ Zapísať do: ${esc(R.jedlo)}</button>
-  <div class="ainb"><button class="btn g" data-a="ainIne">↻ Iné jedlo</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>
+ // výsledok: 3 možnosti – ťuk otvorí detail so surovinami a postupom (VIEWS.aiJedloD)
+ if(AIN.st=="ok"&&R){const M=ainMoz(R);
+  return{t:T,r:X,h:`<div class="lab">${esc(R.jedlo)}${R.poTreningu?" · po tréningu":""}${R.demo?" · bez AI":""}</div>
+  <div class="grp">${M.map((m,i)=>`<button class="rw ainopt" data-a="ainVyb" data-i="${i}"><div><b>${esc(m.nazov)}</b><div class="mu sm">⏱ ${m.cas_min} min · ${m.spolu.kcal} kcal · ${ainMak(m.spolu)}</div></div><span class="chev2" aria-hidden="true">›</span></button>`).join("")}</div>
+  <div class="ainb"><button class="btn g" data-a="ainIne">↻ Iné jedlá</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>
   <button class="btn g" style="width:100%;margin-top:8px" data-a="ainZavri">Zavrieť</button>`}}
  const c=ainCiel(),malo=AIN.rez=="vol"&&c.kcal<150;
  return{t:T,h:`${AIN.st=="err"?`<div class="card warn"><b>Nepodarilo sa</b><div class="mu sm">${esc(AIN.msg)}</div></div>`:""}
@@ -85,6 +82,18 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" da
   <button class="btn big" style="width:100%;margin-top:6px" data-a="ainGo"${malo?" disabled":""}>✨ Navrhnúť jedlo</button>
   <div class="lab">Reštaurácia</div><div class="ainb" style="margin-top:0"><button class="btn g" data-a="ainMenu" data-i="cam"${malo?" disabled":""}>📷 Odfotiť menu</button><button class="btn g" data-a="ainMenu" data-i="gal"${malo?" disabled":""}>🖼️ Fotka menu</button></div>`}};
 
+// detail vybranej možnosti: makrá, suroviny, postup, zápis
+VIEWS.aiJedloD=i=>{const R=AIN.res,m=ainMoz(R)[+i],X=`<button class="btn g ainx" data-a="ainZavri" aria-label="Zavrieť">✕</button>`;
+ if(!m)return{t:"AI jedlo",h:""};const t=m.spolu,c=R.ciel;
+ return{t:"AI jedlo",r:X,h:`
+  <h2 class="ainn">${esc(m.nazov)}</h2>
+  <div class="mu sm ainm">⏱ ${m.cas_min} min · ${esc(R.jedlo)}${R.poTreningu?" · po tréningu":""}${R.demo?" · bez AI":""}</div>
+  ${ainTiles(t,c)}
+  <div class="lab">Suroviny</div><div class="grp">${m.suroviny.map(x=>`<div class="rw"><span>${esc(x.n)}</span><b>${x.g} g</b></div>`).join("")}</div>
+  <div class="lab">Postup</div><div class="card"><ol class="ainol">${m.postup.map(p=>`<li>${esc(p)}</li>`).join("")}</ol></div>
+  <button class="btn big" style="width:100%;margin-top:14px" data-a="ainZapis" data-i="${+i}">＋ Zapísať do: ${esc(R.jedlo)}</button>
+  <button class="btn g" style="width:100%;margin-top:8px" data-a="back">‹ Ostatné možnosti</button>`}};
+
 Object.assign(ACT,{
  // AI jedlo: jedlo dňa podľa času, „Po tréningu“ sa zapne samo (ainPoTr)
  ainOtvor:m=>{SH=null;Object.assign(AIN,{m:m||mealNow(),po:ainPoTr(),st:"",res:null,msg:"",videl:[]});
@@ -95,13 +104,14 @@ Object.assign(ACT,{
  ainGo:()=>{if(AIN.rez=="vl"){ainK();if(!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)")}ainGen(false)},
  ainIne:()=>ainGen(true),
  // zavrieť AI jedlo (aj počas načítania – neskorá odpoveď sa už neukáže)
- ainZavri:()=>{AIN.st="";AIN.res=null;AIN.mres=null;if(S[tab].at(-1)?.v=="aiJedlo")popN(1)},
+ ainZavri:()=>{AIN.st="";AIN.res=null;AIN.mres=null;const st=S[tab];let n=0;while(st.length-n>1&&/^aiJedlo/.test(st.at(-1-n).v))n++;if(n)popN(n)},
+ ainVyb:i=>{S[tab].push({v:"aiJedloD",p:+i,bt:"AI jedlo"});render("push")},
  ainNovy:()=>{AIN.st="";AIN.res=null;AIN.mres=null;render()},
  ainMenu:x=>{ainK();if(AIN.rez=="vl"&&!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)");ainMenuVyber(x)},
  ainMZapis:i=>{const R=AIN.mres,x=i==0?R?.najlepsie:R?.dalsie[i-1];if(!x)return;
   (DB.fm[R.jedlo]??=[]).push(entry({n:x.nazov,e:"🍽️",u:"porcia",k:x.kcal,p:x.p,s:x.s,f:x.f},0,1));
   save();toast("Zapísané: "+x.nazov);AIN.st="";AIN.mres=null;popN(1)},
- ainZapis:()=>{const R=AIN.res;if(!R)return;const g=R.suroviny.reduce((a,x)=>a+x.g,0)||1,t=R.spolu,q=100/g;
-  (DB.fm[R.jedlo]??=[]).push(entry({n:R.nazov,e:"✨",k:t.kcal*q,p:t.p*q,s:t.s*q,f:t.f*q},g));
-  save();toast("Zapísané: "+R.nazov);AIN.st="";AIN.res=null;popN(1)}
+ ainZapis:i=>{const R=AIN.res,m=ainMoz(R)[+i||0];if(!m)return;const g=m.suroviny.reduce((a,x)=>a+x.g,0)||1,t=m.spolu,q=100/g;
+  (DB.fm[R.jedlo]??=[]).push(entry({n:m.nazov,e:"✨",k:t.kcal*q,p:t.p*q,s:t.s*q,f:t.f*q},g));
+  save();toast("Zapísané: "+m.nazov);ACT.ainZavri()}
 });

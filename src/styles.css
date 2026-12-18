@@ -863,3 +863,4 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .ainu{margin-top:8px;font-size:14px}.ainalt{gap:10px;align-items:center}.ainalt>div{flex:1;min-width:0}
 .aiq{width:46px;height:46px;font-size:15px}
 .hd .rt>button.ainx{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:17px;overflow:visible;text-overflow:clip}
+.ainopt{text-align:left;gap:10px;align-items:center}.ainopt>div{flex:1;min-width:0}
