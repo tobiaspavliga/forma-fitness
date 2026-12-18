@@ -59,8 +59,8 @@ const SYSTEM = `Si skúsený nutričný analytik vo fitness appke. Na fotke je j
 1. Rozpoznaj každú samostatnú zložku (hlavné jedlo, prílohy, omáčky, dresingy, pečivo, nápoje). Ak je zjavne použitý olej alebo maslo, uveď ho ako samostatnú zložku s odhadom gramov.
    Hotové jedlo, ktoré je v databáze ako celok (napr. Špagety bolonské, Bryndzové halušky, Segedínsky guláš), uveď ako JEDNU položku s celkovou hmotnosťou – nerozdeľuj ho na suroviny, aby sa nič nezarátalo dvakrát. Samostatne uveď len to, čo je na tanieri zjavne oddelené (príloha vedľa, pečivo, šalát, nápoj).
 2. Pri každej zložke NAJPRV vyplň "popis": čo presne vidíš – tvar a veľkosť kúskov, farbu, textúru, spôsob úpravy a rozmery kopčeka v cm voči mierke. Až potom podľa popisu zvoľ názov. Pomôž si príručkou nižšie.
-3. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu, kostí, šupky) podľa postupu nižšie. Pri nápojoch a polievkach je to objem v ml (1 ml ≈ 1 g).
-4. Pre každú zložku uveď hodnoty na 100 g v stave, v akom je na fotke (varené, pečené, vyprážané): kcal, bielkoviny, sacharidy, tuky, vláknina, cukry a soľ v gramoch a kofeín v miligramoch (káva, energetický nápoj, predtréningovka; inak 0).
+3. Odhadni hmotnosť jedlej časti v gramoch (bez taniera, obalu, kostí, šupky) podľa postupu nižšie. Pri nápojoch a polievkach je to objem v ml (1 ml ≈ 1 g). Gramy zaokrúhli na 10 g (pod 50 g na 5 g). Buď konzistentný: rovnaké jedlo v rovnakom množstve musí mať pri každej fotke rovnaký odhad – pri bežnej porcii použi typickú porciu, nie náhodnú hodnotu okolo nej.
+4. Pre každú zložku uveď štandardné tabuľkové hodnoty na 100 g (vždy tie isté pre rovnakú potravinu) v stave, v akom je na fotke (varené, pečené, vyprážané): kcal, bielkoviny, sacharidy, tuky, vláknina, cukry a soľ v gramoch a kofeín v miligramoch (káva, energetický nápoj, predtréningovka; inak 0).
 5. Ak zložka zodpovedá potravine z databázy nižšie, do "match" napíš presne jej názov z databázy (bez gramov v zátvorke). Inak daj prázdny reťazec.
 6. Do "alternativy" daj 0 až 3 iné názvy z databázy, ktoré by na fotke mohli byť namiesto tvojej voľby (najpravdepodobnejšie prvé). Ak si istý, nechaj prázdne.
 7. "confidence" je číslo 0 až 1: aká istá je identifikácia aj gramáž spolu.
@@ -125,9 +125,10 @@ const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? 
 /* ---------- Google Gemini (Interactions API, bez knižnice – obyčajný fetch) ----------
    Bezplatné modely bývajú občas preťažené (503 „high demand“) – vtedy skúsime ďalší v poradí. */
 const GEMINI_MODELY = [process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
-// opt.casMs = celkový čas na všetky pokusy (potom radšej vzdáme), opt.kolo = max. čakanie na jeden model
+// opt.casMs = celkový čas na všetky pokusy (potom radšej vzdáme), opt.kolo = max. čakanie na jeden model,
+// opt.stabilne = teplota 0 → rovnaká fotka/jedlo dá zakaždým čo najpodobnejší odhad (ak API generation_config odmietne, skúsi sa bez neho)
 async function gemini(system, input, schema, opt = {}) {
-  let r, d, model;
+  let r, d, model, gc = !!opt.stabilne;
   const koniec = Date.now() + (opt.casMs || 1e9), kolo = opt.kolo || 30000;
   // dve kolá: keď sú všetky modely preťažené, po 3 s skúsime celý rad ešte raz
   const RAD = [...new Set(GEMINI_MODELY)], POKUSY = [...RAD, ...RAD];
@@ -146,11 +147,13 @@ async function gemini(system, input, schema, opt = {}) {
           system_instruction: system,
           input,
           response_format: { type: "text", mime_type: "application/json", schema }, // odpoveď presne podľa schémy
-          store: false // Google si túto požiadavku neuloží do histórie
+          store: false, // Google si túto požiadavku neuloží do histórie
+          ...(gc ? { generation_config: { temperature: 0 } } : {})
         })
       });
     } catch (e) { console.warn("Gemini", model, "neodpovedal včas – skúšam ďalší"); r = null; continue; }
     d = await r.json().catch(() => ({}));
+    if (r.status === 400 && gc) { console.warn("Gemini: generation_config odmietnuté – skúšam bez neho"); gc = false; i--; continue; }
     if (r.status === 503 || r.status === 429) { console.warn("Gemini", model, r.status, "– skúšam ďalší model"); continue; }
     break;
   }
@@ -217,7 +220,7 @@ async function analyzujJedlo({ img, type = "image/jpeg", note = "", opravy = [] 
   if (!img || typeof img !== "string") throw chyba("Chýba fotka", 400);
   if (!["image/jpeg", "image/png", "image/webp"].includes(type)) throw chyba("Nepodporovaný formát fotky", 400);
   const p = provider(), t = text(note, opravy);
-  if (p === "gemini") return dolad(await gemini(SYSTEM, [{ type: "image", data: img, mime_type: type }, { type: "text", text: t }], SCHEMA), opravy);
+  if (p === "gemini") return dolad(await gemini(SYSTEM, [{ type: "image", data: img, mime_type: type }, { type: "text", text: t }], SCHEMA, { stabilne: true }), opravy);
   if (p === "claude") return dolad(await claude(SYSTEM, [{ type: "image", source: { type: "base64", media_type: type, data: img } }, { type: "text", text: t }], SCHEMA), opravy);
   await new Promise(ok => setTimeout(ok, 1200)); return DEMO;
 }

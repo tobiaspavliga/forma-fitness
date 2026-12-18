@@ -148,6 +148,17 @@ DB.aiOpr??=[];
 // nastaví jedlu z fotky potravinu p z databázy (názov, obrázok, hodnoty na 100 g)
 function sSet(x,p){if(!p)return;Object.assign(x,{n:p.n,w:p.w||"",e:p.e||"🍽️",conf:1,ed:false,per:{k:p.k,p:p.p,s:p.s,f:p.f,fi:p.fi,su:p.su,sa:p.sa,caf:p.caf}})}
 // najprv obrazovka s fotkou a nepovinnou poznámkou (značka, príchuť, druh…), AI sa spustí až tlačidlom Spočítať
+/* pamäť odhadov AI fotky: to isté jedlo odfotené znova má dať skoro to isté číslo.
+   Kľúč = názov (bez diakritiky, slová zoradené); ak bol za 60 dní odhad s podobnými gramami (±25 %),
+   použijú sa jeho gramy a hodnoty na 100 g. Inak je to iná porcia → uloží sa ako nová kotva. */
+DB.aiOdh??=[];
+const aiKluc=n=>String(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).sort().join(" ");
+function aiKotva(items){const t=Date.now(),D=60*864e5;DB.aiOdh=DB.aiOdh.filter(o=>t-o.d<D);
+ items.forEach(x=>{const k=aiKluc(x.n);if(!k||!x.g)return;
+  const o=DB.aiOdh.filter(o=>o.n==k).sort((a,b)=>Math.abs(a.g-x.g)-Math.abs(b.g-x.g))[0];
+  if(o&&Math.abs(x.g-o.g)<=o.g*.25){if(x.ai)x.ai.g=Math.max(1,Math.round(x.ai.g*o.g/x.g));x.g=o.g;if(o.per&&!POTR.some(p=>p.n==x.n))x.per={...o.per}}
+  else DB.aiOdh.push({n:k,g:x.g,per:{...x.per},d:t})});
+ DB.aiOdh.splice(0,DB.aiOdh.length-200);save()}
 function scanData(img){SCAN={img,st:"pred",items:[],note:"",meal:S.food.some(e=>e.v=="add")?ADDM:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push")}
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note,opravy:DB.aiOpr.slice(-60)})});
@@ -160,6 +171,7 @@ async function analyze(){SCAN.st="load";const me=SCAN;
    ai:{n:m?m.n:x.name,g:Math.round(x.gAi||g)},alt:(x.alternativy||[]).filter(n=>POTR.some(p=>p.n==n)),
    per:m?{k:m.k,p:m.p,s:m.s,f:m.f,fi:m.fi,su:m.su,sa:m.sa,caf:m.caf}:{k:x.kcal,p:x.protein,s:x.carbs,f:x.fat,fi:x.fiber,su:x.sugar,sa:x.salt,caf:x.caffeine||0}}});
   me.typ=d.typ||"jedlo";me.demo=!!d.demo;me.msg=d.note||"";me.st="ok";
+  if(me.typ=="jedlo"&&!me.demo)aiKotva(me.items);
   // etiketa z obalu: hodnoty na 100 g; predvolené množstvo = celé balenie, inak porcia, inak 100 g
   const t=d.etiketa;if(me.typ=="etiketa"&&t)me.et={n:[t.znacka,t.nazov].filter(Boolean).join(" ")||"Výrobok z etikety",ml:t.jednotka=="ml",bal:Math.round(t.balenie)||0,por:Math.round(t.porcia)||0,
    per:{k:t.kcal,p:t.protein,s:t.carbs,f:t.fat,fi:t.fiber,su:t.sugar,sa:t.salt,caf:t.caffeine||0}};
