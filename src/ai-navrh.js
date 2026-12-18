@@ -124,3 +124,6 @@ Object.assign(ACT,{
   (DB.fm[R.jedlo]??=[]).push(entry({n:m.nazov,e:"✨",k:t.kcal*q,p:t.p*q,s:t.s*q,f:t.f*q},g));
   save();toast("Zapísané: "+m.nazov);ACT.ainZavri()}
 });
+
+/* späť v AI jedle: len šípka bez textu („‹ Pridať: …“ bol zbytočný) – V.si v mobile.js */
+const ainLenSipka=f=>(...a)=>({...f(...a),si:1});VIEWS.aiJedlo=ainLenSipka(VIEWS.aiJedlo);VIEWS.aiJedloD=ainLenSipka(VIEWS.aiJedloD);
