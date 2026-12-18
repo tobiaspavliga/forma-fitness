@@ -15,7 +15,7 @@ Object.assign(VIEWS,{
   isec("Časté otázky",
    "<b>AI fotka jedla nefunguje.</b> Potrebuje internet a server NEXUS. Ak AI práve neodpovedá (bezplatné modely bývajú preťažené), skús to o chvíľu znova alebo jedlo vyhľadaj ručne.",
    "<b>Nevidím svoje dáta na inom telefóne.</b> Tréningy a strava sú zatiaľ uložené v tomto telefóne. Prihlásenie zatiaľ zdieľa meno, profilovku a Gym sociál.",
-   "<b>Turniket ma nepustí.</b> Skontroluj, či máš platnú permanentku (Domov → Permanentka). Po kúpe stačí znova ťuknúť na Vstúpiť (NFC).",
+   "<b>Turniket ma nepustí.</b> Skontroluj, či máš platnú permanentku (Domov → Permanentka). Po kúpe stačí znova ukázať QR kód alebo ťuknúť na QR pri vstupe.",
    "<b>Ako zmažem účet?</b> Nastavenia → Účet → Zmazať účet. Zmaže sa účet aj profilovka.")}),
  podmienky:()=>({t:"Podmienky používania",h:isec("NEXUS",
    "NEXUS je študentský projekt (SOČ) – aplikácia pre cvičencov a majiteľov fitiek. Používaním appky súhlasíš s týmito podmienkami.")+

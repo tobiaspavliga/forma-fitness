@@ -6,7 +6,7 @@
       podpis sa počíta v telefóne – QR funguje aj bez internetu (napr. v suteréne pri turnikete).
    B) Tlačidlo „QR pri vstupe“ → kamera prečíta QR fitka (tablet pri pulte / na turnikete) → server.
    C) NFC nálepka pri turnikete: Android appka sa po priložení otvorí sama (MainActivity.java),
-      v Chrome na Androide ide aj tlačidlo „Vstúpiť (NFC)“ (Web NFC); iPhone otvorí odkaz v Safari.
+      tlačidlo „Vstúpiť (NFC)“ na Domove už nie je (nefungovalo) – ACT.nfc ostáva; iPhone otvorí odkaz v Safari.
    Načíta sa po portal-link.js (papi, portalSync), kamera.js a native.js (PL).
    ============================================================ */
 

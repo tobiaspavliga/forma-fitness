@@ -2003,4 +2003,8 @@ const PREKLAD={
 "Sóda bikarbóna":["Baking soda","Jedlá soda"],
 "1–3 h pred tréningom":["1–3 h before training","1–3 h před tréninkem"],
 "0,2–0,3 g/kg":["0.2–0.3 g/kg","0,2–0,3 g/kg"],
-"Výkon pri záťaži 1–7 min. Môže spôsobiť tráviace ťažkosti.":["Performance in 1–7 min efforts. It can upset your stomach.","Výkon při zátěži 1–7 min. Může způsobit trávicí potíže."]};
+"Výkon pri záťaži 1–7 min. Môže spôsobiť tráviace ťažkosti.":["Performance in 1–7 min efforts. It can upset your stomach.","Výkon při zátěži 1–7 min. Může způsobit trávicí potíže."],
+"QR pri vstupe":["QR at the entrance","QR u vstupu"],
+"Gym komunita":["Gym community","Gym komunita"],
+"Skontroluj, či máš platnú permanentku (Domov → Permanentka). Po kúpe stačí znova ukázať QR kód alebo ťuknúť na QR pri vstupe.":["Check that you have a valid membership (Home → Membership). After buying, just show the QR code again or tap QR at the entrance.","Zkontroluj, že máš platnou permanentku (Domů → Permanentka). Po koupi stačí znovu ukázat QR kód nebo ťuknout na QR u vstupu."]
+};
