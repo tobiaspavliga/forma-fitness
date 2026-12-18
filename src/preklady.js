@@ -2061,5 +2061,7 @@ const PREKLAD={
 "AI teraz neodpovedá – skús to o chvíľu.":["AI isn't responding right now – try again in a moment.","AI teď neodpovídá – zkus to za chvíli."],
 "Fotky sú príliš veľké":["The photos are too large","Fotky jsou příliš velké"],
 "Chyba pri čítaní menu":["Error reading the menu","Chyba při čtení menu"],
-"ukážka bez AI":["demo without AI","ukázka bez AI"]
+"ukážka bez AI":["demo without AI","ukázka bez AI"],
+"Hľadať jedlo":["Search food","Hledat jídlo"],
+"Hľadať jedlo, produkt alebo značku":["Search food, product or brand","Hledat jídlo, produkt nebo značku"]
 };
