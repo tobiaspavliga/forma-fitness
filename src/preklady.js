@@ -2063,5 +2063,6 @@ const PREKLAD={
 "Chyba pri čítaní menu":["Error reading the menu","Chyba při čtení menu"],
 "ukážka bez AI":["demo without AI","ukázka bez AI"],
 "Hľadať jedlo":["Search food","Hledat jídlo"],
-"Hľadať jedlo, produkt alebo značku":["Search food, product or brand","Hledat jídlo, produkt nebo značku"]
+"Hľadať jedlo, produkt alebo značku":["Search food, product or brand","Hledat jídlo, produkt nebo značku"],
+"Zavrieť":["Close","Zavřít"]
 };

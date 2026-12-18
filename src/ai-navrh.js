@@ -57,14 +57,15 @@ function ainMenuHTML(){const R=AIN.mres,N=R.najlepsie;
   ${ainTiles(N,R.ciel)}${N.uprava?`<div class="card ainu">💡 ${esc(N.uprava)}</div>`:""}
   <button class="btn big" style="width:100%;margin-top:12px" data-a="ainMZapis" data-i="0">＋ Zapísať do: ${esc(R.jedlo)}</button>
   ${R.dalsie.length?`<div class="lab">Ďalšie možnosti</div><div class="grp">${R.dalsie.map((x,i)=>`<div class="rw ainalt"><div><b>${esc(x.nazov)}</b><div class="mu sm">${x.kcal} kcal · ${ainMak(x)}${x.cena?" · "+esc(x.cena):""}</div>${x.uprava?`<div class="mu sm">💡 ${esc(x.uprava)}</div>`:""}</div><button class="cam" data-a="ainMZapis" data-i="${i+1}" aria-label="Zapísať">＋</button></div>`).join("")}</div>`:""}
-  <div class="ainb"><button class="btn g" data-a="ainMenu" data-i="cam">📷 Iné menu</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>`}
+  <div class="ainb"><button class="btn g" data-a="ainMenu" data-i="cam">📷 Iné menu</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>
+  <button class="btn g" style="width:100%;margin-top:8px" data-a="ainZavri">Zavrieť</button>`}
 
-VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo";
- if(AIN.st=="load")return{t:T,h:`<div class="card aiload"><i class="aispin"></i><b>AI hľadá jedlo do tvojich makier…</b></div>`};
- if(AIN.st=="mload")return{t:T,h:`<div class="card aiload"><i class="aispin"></i><b>AI číta menu…</b></div>`};
- if(AIN.st=="mok"&&AIN.mres)return{t:T,h:ainMenuHTML()};
+VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" data-a="ainZavri" aria-label="Zavrieť">✕</button>`;
+ if(AIN.st=="load")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI hľadá jedlo do tvojich makier…</b></div>`};
+ if(AIN.st=="mload")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI číta menu…</b></div>`};
+ if(AIN.st=="mok"&&AIN.mres)return{t:T,r:X,h:ainMenuHTML()};
  if(AIN.st=="ok"&&R){const t=R.spolu,c=R.ciel;
-  return{t:T,h:`
+  return{t:T,r:X,h:`
   <h2 class="ainn">${esc(R.nazov)}</h2>
   <div class="mu sm ainm">⏱ ${R.cas_min} min · ${esc(R.jedlo)}${R.poTreningu?" · po tréningu":""}${R.demo?" · bez AI":""}</div>
   <div class="ainmk">${[["kcal",t.kcal,c.kcal,""],["Bielkoviny",t.p,c.p," g"],["Sacharidy",t.s,c.s," g"],["Tuky",t.f,c.f," g"]].map(([l,v,ci,u])=>
@@ -72,7 +73,8 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo";
   <div class="lab">Suroviny</div><div class="grp">${R.suroviny.map(x=>`<div class="rw"><span>${esc(x.n)}</span><b>${x.g} g</b></div>`).join("")}</div>
   <div class="lab">Postup</div><div class="card"><ol class="ainol">${R.postup.map(p=>`<li>${esc(p)}</li>`).join("")}</ol></div>
   <button class="btn big" style="width:100%;margin-top:14px" data-a="ainZapis">＋ Zapísať do: ${esc(R.jedlo)}</button>
-  <div class="ainb"><button class="btn g" data-a="ainIne">↻ Iné jedlo</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>`}}
+  <div class="ainb"><button class="btn g" data-a="ainIne">↻ Iné jedlo</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>
+  <button class="btn g" style="width:100%;margin-top:8px" data-a="ainZavri">Zavrieť</button>`}}
  const c=ainCiel(),malo=AIN.rez=="vol"&&c.kcal<150;
  return{t:T,h:`${AIN.st=="err"?`<div class="card warn"><b>Nepodarilo sa</b><div class="mu sm">${esc(AIN.msg)}</div></div>`:""}
   <div class="lab">Jedlo</div><div class="chips">${MEALS.map(m=>`<button class="btn ${m==AIN.m?"":"g"}" data-a="ainM" data-i="${m}">${m}</button>`).join("")}</div>
@@ -92,6 +94,8 @@ Object.assign(ACT,{
  ainPo:()=>{ainK();AIN.po=!AIN.po;render()},
  ainGo:()=>{if(AIN.rez=="vl"){ainK();if(!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)")}ainGen(false)},
  ainIne:()=>ainGen(true),
+ // zavrieť AI jedlo (aj počas načítania – neskorá odpoveď sa už neukáže)
+ ainZavri:()=>{AIN.st="";AIN.res=null;AIN.mres=null;if(S[tab].at(-1)?.v=="aiJedlo")popN(1)},
  ainNovy:()=>{AIN.st="";AIN.res=null;AIN.mres=null;render()},
  ainMenu:x=>{ainK();if(AIN.rez=="vl"&&!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)");ainMenuVyber(x)},
  ainMZapis:i=>{const R=AIN.mres,x=i==0?R?.najlepsie:R?.dalsie[i-1];if(!x)return;
