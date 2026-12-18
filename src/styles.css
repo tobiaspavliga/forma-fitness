@@ -677,6 +677,8 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 /* Achievements v Progrese: jedno pole s 8 ikonami, ťuk otvorí všetky */
 .odzk{display:block;width:100%;text-align:left;color:var(--tx);font:inherit;cursor:pointer}
 .odzk .odz{margin-top:12px}.odzk .bdg i{width:56px;height:56px;font-size:26px}
+.bdg i.ois{width:64px;height:64px;background:none;box-shadow:none;border-radius:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}.bdg i.ois svg{width:100%;height:100%;display:block}.odzk .bdg i.ois{width:64px;height:64px}
+.bdg.lk i.ois{filter:grayscale(1) brightness(.75);opacity:.5}
 
 /* --- len na výšku (10. 12. 2026) ---
    Natívna appka je zamknutá na výšku (AndroidManifest, Info.plist). Prehliadač na telefóne otočenie
@@ -769,8 +771,8 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .mnj{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mnj .btn{flex:1 1 auto;padding:10px 12px;font-size:14px}
 .mnp{display:flex;align-items:center;gap:12px;margin-top:8px}.mnp .wi{flex:1;padding:12px 8px}.mnp .wi input{max-width:110px;font-size:22px;font-weight:700}.mnp .ib{width:48px;height:48px;font-size:22px}
 /* ===== Správy ako chat (src/spravy.js) ===== */
-.ibs{position:relative}.bdg{font-style:normal;background:#ff3b30;color:#fff;font-size:11.5px;font-weight:700;line-height:18px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}
-.ibs .bdg{position:absolute;top:-3px;right:-4px;box-shadow:0 0 0 2px var(--bg)}
+.ibs{position:relative}.nbdg{font-style:normal;background:#ff3b30;color:#fff;font-size:11.5px;font-weight:700;line-height:18px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}
+.ibs .nbdg{position:absolute;top:-3px;right:-4px;box-shadow:0 0 0 2px var(--bg)}
 .chl{margin:0 -6px}.chr{display:flex;align-items:center;gap:13px;width:100%;padding:9px 6px;background:none;border:0;border-radius:16px;color:var(--tx);font:inherit;text-align:left}.chr:active{background:var(--line)}
 /* riadok chatu: meno a hneď vedľa posledná správa; neprečítaná = tučne, jasnou farbou a s bodkou */
 .chrt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}.chrt b{font-weight:500;font-size:16px;flex:0 1 auto;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chrp{flex:1;min-width:0;color:var(--mu);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

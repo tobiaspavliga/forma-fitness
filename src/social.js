@@ -133,7 +133,7 @@ const I={heart:(on,w)=>svg('<path d="M12 20s-7.5-4.6-9.4-9.3A5 5 0 0 1 12 6.2a5 
 // plusko ako SVG – znak „+“ v písme nie je v kruhu presne v strede
 const PLUS='<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 // správy + číslo neprečítaných (sprPocet v spravy.js)
-const inboxBtn=()=>{const n=sprPocet();return `<button class="ib ibs" data-a="go" data-v="inbox" data-i="" aria-label="Správy${n?`, neprečítané: ${n}`:""}">${I.send(28)}${n?`<i class="bdg">${n>99?"99+":n}</i>`:""}</button>`};
+const inboxBtn=()=>{const n=sprPocet();return `<button class="ib ibs" data-a="go" data-v="inbox" data-i="" aria-label="Správy${n?`, neprečítané: ${n}`:""}">${I.send(28)}${n?`<i class="nbdg">${n>99?"99+":n}</i>`:""}</button>`};
 /* zmenší fotku pred odoslaním (menej dát) */
 function shrink(file,max,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);cb(c.toDataURL("image/jpeg",.82))};im.src=URL.createObjectURL(file)}
 
