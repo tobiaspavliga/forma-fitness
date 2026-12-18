@@ -52,19 +52,43 @@ const SUPL=[
 ].map(([n,d,t,o,w])=>({n,d,t,o,w,e:"💊"}));
 const supF=x=>SUPL.find(s=>s.n==x.n)||{e:"💊"};    // obrázok/údaje suplementu podľa názvu (aj pre staršie záznamy)
 
-/* riadky v Strave: obrázok · názov · dávka a čas · fajka „dnes užité“ (zafarbí sa akcentom appky) */
-const suppHTML=()=>`<div class="lab">Suplementy</div><div class="grp">${DB.supps.map((x,i)=>`<div class="rw fr">${fimg(supF(x),"fth sup")}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${esc(x.d)} · ${esc(x.t)}</div></div>
+/* moje množstvo suplementu: číslo + jednotka podľa toho, čo to je (g, mg, tableta, kapsula, ml…) – x.q, x.u;
+   staršie záznamy majú len text dávky x.d („3–5 g“, „1 tableta“) → prečíta sa z neho prvé číslo a jednotka */
+const SUP_J=["g","mg","µg","IU","tableta","kapsula","ml","dávka","odmerka","vrecúško"];
+function supMn(x){if(x.q!=null&&x.u)return{q:x.q,u:x.u};const t=String(x.d||"");
+ const m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:[–-]\s*\d+(?:[.,]\d+)?\s*)?(g|mg|µg|ug|IU|ml|tablet\w*|kapsul\w*|dávk\w*|odmerk\w*|vrecúšk\w*)?/i);
+ if(!m)return{q:1,u:"dávka"};const u=(m[2]||"dávka").toLowerCase().replace(/^ug$/,"µg").replace(/^iu$/,"IU");
+ return{q:+m[1].replace(",","."),u:SUP_J.find(j=>u.toLowerCase().startsWith(j.slice(0,4).toLowerCase()))||"dávka"}}
+const supTxt=x=>{const{q,u}=supMn(x);return String(q).replace(".",",")+" "+u};
+// krok tlačidiel − / ＋ podľa jednotky
+const supKrok=(u,q)=>u=="mg"?(q>=500?100:q>=100?50:10):u=="µg"?(q>=100?25:5):u=="IU"?500:u=="ml"?5:u=="g"?(q>=10?5:1):1;
+/* riadky v Strave: obrázok · názov · fajka „dnes užité“ – dávka, čas a popis sú až v detaile (ťuknutie) */
+const suppHTML=()=>`<div class="lab">Suplementy</div><div class="grp">${DB.supps.map((x,i)=>`<div class="rw fr"><button class="frb" data-a="go" data-v="supdet" data-i="${i}" aria-label="Detail: ${esc(x.n)}">${fimg(supF(x),"fth sup")}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b></div></button>
  <button class="tk ${x.done?"on":""}" data-a="take" data-i="${i}" role="checkbox" aria-checked="${!!x.done}" aria-label="Dnes užité: ${esc(x.n)}">✓</button></div>`).join("")}
  <button class="rw spadd" data-a="go" data-v="suppick" data-i=""><span class="spl">＋</span><b>Pridať suplement</b></button></div>`;
 
 /* zoznam na výber (hľadanie bez diakritiky aj v poznámke, napr. „spanok“) */
 function suppList(q=""){q=nrm(q.trim());const L=SUPL.map((s,ix)=>({...s,ix})).filter(s=>!q||nrm(s.n+" "+s.o+" "+s.t).includes(q));
  const has=n=>DB.supps.some(x=>x.n==n);
- return `<div class="grp">${L.map(s=>`<div class="rw fr">${fimg(s,"fth sup")}<div style="flex:1;min-width:0"><b>${esc(s.n)}</b><div class="sm" style="color:var(--ac)">${esc(s.d)} denne</div><div class="mu sm">${esc(s.t)} · ${esc(s.o)}</div></div>
+ return `<div class="grp">${L.map(s=>`<div class="rw fr"><button class="frb" data-a="go" data-v="supinfo" data-i="${s.ix}" aria-label="Viac o: ${esc(s.n)}">${fimg(s,"fth sup")}<div style="flex:1;min-width:0"><b>${esc(s.n)}</b></div></button>
   ${has(s.n)?'<span class="tk on" aria-label="Už pridané">✓</span>':`<button class="btn g sm2" data-a="suppick" data-i="${s.ix}" aria-label="Pridať ${esc(s.n)}">＋</button>`}</div>`).join("")
   ||'<div class="rw mu">V databáze nie je – pridaj ho ako vlastný nižšie.</div>'}</div>`}
 
+/* popis suplementu z databázy (odporúčaná dávka, kedy, na čo je) */
+const supInfoH=s=>s?.o?`<div class="lab">O suplemente</div><div class="card sm">${esc(s.o)}<div class="mu" style="margin-top:8px">Odporúčaná denná dávka: <b style="color:var(--tx)">${esc(s.d)}</b> · ${esc(s.t)}</div></div>`:"";
 Object.assign(VIEWS,{
+ supinfo:i=>{const s=SUPL[+i];if(!s)return{t:"Suplement",h:""};const has=DB.supps.some(x=>x.n==s.n);
+  return{t:s.n,h:`<div class="fhero">${fimg(s,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(s.n)}</h2>${supInfoH(s)}
+   ${has?'<div class="card sm" style="text-align:center">✓ Už ho máš v Strave</div>':`<button class="btn big" style="width:100%;margin-top:14px" data-a="suppick" data-i="${i}">＋ Pridať do Stravy</button>`}`}},
+ // môj suplement: koľko beriem (číslo + jednotka), kedy, popis
+ supdet:i=>{const x=DB.supps[+i];if(!x){setTimeout(()=>popN(1));return{t:"Suplement",h:""}}const{q,u}=supMn(x),s=supF(x);
+  return{t:x.n,h:`<div class="fhero">${fimg(s,"fbig")}</div><h2 style="margin:12px 0 2px">${esc(x.n)}</h2>
+   <div class="lab">Koľko beriem</div><div class="card"><div class="mnp"><button class="ib" data-a="supK" data-i="${i}|-1" aria-label="Menej">−</button>
+    <label class="wi"><input id="supq" data-sup="${i}" inputmode="decimal" value="${String(q).replace(".",",")}" aria-label="Množstvo"></label><button class="ib" data-a="supK" data-i="${i}|1" aria-label="Viac">＋</button></div>
+    <div class="chips" style="margin:10px 0 0">${SUP_J.map(j=>`<button class="btn ${j==u?"":"g"}" data-a="supJ" data-i="${i}|${j}">${j}</button>`).join("")}</div></div>
+   <div class="lab">Kedy</div><input id="supt" data-sup="${i}" value="${esc(x.t||"")}" placeholder="napr. ráno, po tréningu, 08:00" aria-label="Kedy">
+   ${supInfoH(s)}
+   <button class="btn g big dng" style="width:100%;margin-top:14px" data-a="supZmaz" data-i="${i}">Odstrániť zo Stravy</button>`}},
  suppick:()=>({t:"Pridať suplement",h:`<input id="sq" placeholder="Hľadať (napr. kreatín, spánok, kĺby)…" style="margin-bottom:10px">
   <div id="sql">${suppList()}</div>
   <div class="lab">Vlastný suplement</div><div class="card"><div class="row" style="gap:6px"><input id="sn" placeholder="Názov"><input id="sd" placeholder="Dávka" style="width:96px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="sh" placeholder="Kedy (napr. ráno)"><button class="btn" data-a="suppadd">Pridať</button></div></div>
@@ -72,6 +96,12 @@ Object.assign(VIEWS,{
 });
 Object.assign(ACT,{
  // pridanie z databázy: dávka a čas sa vyplnia podľa odporúčania (dajú sa zmeniť v Nastaveniach)
- suppick:i=>{const s=SUPL[i];if(DB.supps.some(x=>x.n==s.n))return;DB.supps.push({n:s.n,d:s.d,t:s.t,done:false});render();toast("Pridané: "+s.n)}
+ suppick:i=>{const s=SUPL[i];if(DB.supps.some(x=>x.n==s.n))return;const o={n:s.n,d:s.d,t:s.t,done:false};Object.assign(o,supMn(o));o.d=supTxt(o);DB.supps.push(o);render();toast("Pridané: "+s.n)},
+ supK:p=>{const[i,s]=p.split("|"),x=DB.supps[+i];if(!x)return;const m=supMn(x),k=supKrok(m.u,m.q);x.q=Math.max(0,Math.round((m.q+ +s*k)*100)/100);x.u=m.u;x.d=supTxt(x);save();render()},
+ supJ:p=>{const[i,u]=p.split("|"),x=DB.supps[+i];if(!x)return;const m=supMn(x);x.q=m.q;x.u=u;x.d=supTxt(x);save();render()},
+ supZmaz:i=>{const x=DB.supps[+i];if(!x||!confirm("Odstrániť "+x.n+" zo Stravy?"))return;DB.supps.splice(+i,1);save();popN(1)}
 });
+// písanie množstva a času bez prekreslenia (kurzor ostane v políčku)
+root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target,x=DB.supps[+t.dataset.sup];if(!x||!t.dataset.sup)return;
+ if(t.id=="supq"){const m=supMn(x);x.q=Math.max(0,parseFloat(t.value.replace(",","."))||0);x.u=m.u;x.d=supTxt(x)}else if(t.id=="supt")x.t=t.value;save()});
 root.addEventListener("input",e=>{if(mode!="app")return;if(e.target.id=="sq")setT("sql",suppList(e.target.value),1)});

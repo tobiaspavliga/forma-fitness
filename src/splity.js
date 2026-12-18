@@ -34,13 +34,15 @@ const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":String(w).match(EMOZ)?.[1]|
 // tréningy ako dlaždice: len názov (postava so svalmi je až v úprave tréningu)
 function treningyHTML(){const L=Object.keys(DB.ex);
  return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}"><span class="trik">${EMOZ.test(n)?`<i>${denIk(n)}</i>`:ico(CINKA+'<path d="M8.7 12h6.6"/>')}</span><b>${esc(denTx(n))}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
-  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>
-  <button class="lnk2" style="display:block;margin:14px auto 0" data-a="go" data-v="importTr" data-i="">Preniesť tréningy z inej appky</button>`}
-/* ešte žiadny tréning (nový účet): tri cesty, ako začať – karta v Tréningoch pod dňom */
-const startTr=()=>`<div class="card stt"><b>Začni svojím tréningom</b>
-  <button class="btn big" data-a="splEdit" data-i="">＋ Vytvoriť si vlastný</button>
-  <button class="btn big g aib" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>
-  <button class="btn big g" data-a="go" data-v="importTr" data-i="">Preniesť tréningy z inej appky</button></div>`;
+  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
+/* deň bez plánu (ťuk na „Bez plánu“ v Tréningoch): moje uložené splity, moje tréningy na tento deň alebo voľný tréning.
+   AI split je v sekcii Split, prenos tréningov z inej appky v Nastaveniach. */
+SHEETS.bezPlan=k=>{spInit();const d=new Date(k+"T12:00:00"),isT=k==isoOf(TD),T=Object.keys(DB.ex);
+ return hdl(isT?"Čo dnes cvičíš?":FN[WD[d.getDay()]]+" "+d.getDate()+"."+(d.getMonth()+1)+".")+`<div class="shc">
+  <button class="btn big" style="width:100%" data-a="bpVolny">＋ Pridať voľný tréning</button>
+  <div class="lab">Moje splity</div>${DB.splity.length?`<div class="grp">${DB.splity.map((s,i)=>`<button class="rw" data-a="bpSplit" data-i="${i}"><b>🗓️ ${esc(s.n)}${s.n==DB.spA?' <span class="pill ok">Aktívny</span>':""}</b><span class="mu sm">${s.days.length} dní</span></button>`).join("")}</div>`
+   :`<div class="grp"><button class="rw" data-a="bpNovySplit"><b style="color:var(--ac)">＋ Vytvoriť split</b><span class="mu">›</span></button></div>`}
+  ${T.length?`<div class="lab">Moje tréningy</div><div class="dpg">${T.map(n=>`<button class="dpo" data-a="dpset" data-i="${esc(k+"|"+n)}"><b>${denIk(n)} ${esc(denTx(n))}</b><span>${esc([...new Set(exs(n).map(MU))].slice(0,3).join(", "))}</span></button>`).join("")}</div>`:""}</div>`};
 // vo výbere dňa: kým nie je žiadny tréning, dá sa odtiaľ rovno vytvoriť
 const novyTr=()=>Object.keys(DB.ex).length?"":`<button class="btn g big" style="width:100%;margin-top:12px" data-a="spNovy">＋ Nový tréning</button>`;
 function splityHTML(){spInit();
@@ -81,6 +83,9 @@ const kdHero=(isT,dl)=>`<div class="hero"><div class="hl"><div class="mu sm up">
 
 Object.assign(ACT,{
  splOpen:()=>{SPT="Tréningy";S[tab].push({v:"splits",bt:curT});render("push")},
+ bpVolny:()=>{SH=null;ACT.free()},
+ bpSplit:i=>{const s=DB.splity[+i];if(!s)return;spPouzi(s.n);SH=null;save();render();toast("Split: "+s.n)},
+ bpNovySplit:()=>{SH=null;SPT="Split";S[tab].push({v:"splits",bt:curT});render("push")},
  spNovy:()=>{SH=null;ACT.splEdit("")},
  spt:s=>{SPT=s;render()},
  spUse:s=>{if(+s<0||DB.splity[+s]?.n==DB.spA){DB.spA="";DB.rut.on=false;save();render();return toast("Split vypnutý – dni si plánuješ sám")}

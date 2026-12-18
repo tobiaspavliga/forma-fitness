@@ -1,6 +1,6 @@
 /* ============================================================
    SLUŽBY FITKA – osobný tréner, masáž a skupinové lekcie s rezerváciou termínu
-   • Domov: karta „Služby fitka“ (najbližšia moja rezervácia + dlaždice Lekcie / Tréner / Masáž)
+   • Nastavenia: riadok „Služby fitka“ pod Permanentkou (na Domove už nie je – nie je až taký dôležitý)
    • obrazovka „sluzby“: prepínač druhu, 7 dní dopredu, voľné termíny → panel zdola „Rezervovať“
    • moje rezervácie navrchu, zrušenie do g.nast.storno hodín pred začiatkom
    Čo fitko ponúka (služby, ceny, kto, kedy) nastavuje majiteľ v portáli – sekcia Rezervácie a služby;
@@ -38,13 +38,7 @@ async function szPost(b){
  try{const d=await papi("/api/app/rezervacia",{kod:DB.me.code,t,sig:vPodpis(t),...b});if(d.error){toast(d.error);PL.Haptics?.notification({type:"ERROR"}).catch(()=>{});return null}return d}
  catch(e){toast("Bez internetu – rezervácia sa teraz nedá odoslať");return null}}
 
-/* ---------- Domov: karta Služby fitka (pod Rýchlym vstupom) ---------- */
-const szHome=()=>{const D=DB.sluz,m=D?.moje?.[0];if(!D)setTimeout(szNacitaj,50); // ponuka ešte nie je → stiahnuť
- return `<div class="card szc"><div class="row"><b>Služby fitka</b>${D?.moje?.length?`<span class="mu sm">${D.moje.length} ${D.moje.length==1?"rezervácia":D.moje.length<5?"rezervácie":"rezervácií"}</span>`:""}</div>
- ${m?`<button class="szn" data-a="szOpen" data-i="${m.styp}"><span class="szi">${SZI(SZIK[m.styp]||SZIK.ine)}</span><span class="szm"><b>${esc(m.n)}</b><span class="mu sm">${szKedy(m.d,m.cas)}${m.tr?" · "+esc(m.tr):""}</span></span><span class="pill ok">✓</span></button>`:""}
- <div class="szt">${szTabs(D).slice(0,4).map(k=>`<button data-a="szOpen" data-i="${k}"><span class="szi">${SZI(SZIK[k],24)}</span><span>${SZN[k]}</span></button>`).join("")}</div></div>`};
-const szHomeApp=VIEWS.home;
-VIEWS.home=(...a)=>{const v=szHomeApp(...a);if(DB.fit.on)v.h=v.h.replace('<div class="card occ"',szHome()+'<div class="card occ"');return v};
+// Služby fitka už nie sú na Domove (nie sú až také dôležité) – otvárajú sa z Nastavení (riadok pod Permanentkou)
 
 /* ---------- obrazovka Služby fitka ---------- */
 VIEWS.sluzby=()=>{const D=DB.sluz;

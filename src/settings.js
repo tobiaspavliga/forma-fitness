@@ -36,6 +36,7 @@ Object.assign(VIEWS,{
    srow("menoset",IC.user,"Profil",`@${esc(DB.me.user)} · ${esc(DB.me.name)}`)+
    srow("account",IC.user,"Účet",A?`${esc(A.email)}`:DB.ucet&&ST.prihl?esc(DB.ucet.email):"Prihlásiť sa e-mailom, cez Google alebo Facebook",A?PROV[A.p]:DB.ucet&&ST.prihl?'<span class="pill ok">v telefóne</span>':'<span class="pill no">Neprihlásený</span>')+
    srow("plan",IC.ticket,"Permanentka",!DB.fit.on?"Fitko zatiaľ nie je pripojené k NEXUS":DB.me.plan=="Bez permanentky"?"Zatiaľ žiadna – kúp si ju v appke":`${esc(DB.me.plan)} · do ${dmy(DB.me.until)}`,l<5?'<span class="pill no">!</span>':"")+
+   (DB.fit.on?`<button class="rw srw" data-a="szOpen" data-i="${typeof szTabs=="function"?szTabs(DB.sluz)[0]||"":""}"><span class="sic">${IC.ticket}</span><span class="stx"><b>Služby fitka</b><span class="mu sm">Lekcie, tréner, masáž – rezervácie</span></span><span class="mu sm">${DB.sluz?.moje?.length||""}</span><span class="chev">›</span></button>`:"")+
    srow("cards",IC.card,"Platobné karty",c?`${c.brand} •••• ${c.l4}`:"Pridaj kartu na platbu permanentky",DB.cards.length?DB.cards.length+"":""))+
   sec("Súkromie",ssw(IC.shield,"Súkromný účet",DB.me.priv!==false?"Split, tréningy a príspevky vidia len kamaráti":"Verejný – tvoj profil vidí každý v appke","priv",DB.me.priv!==false),
    "Kamarát = sledujete sa navzájom. Meno, prezývku, fotku a štatistiky v hľadaní vidí každý, aj pri súkromnom účte.")+

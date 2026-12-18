@@ -131,8 +131,7 @@ VIEWS.importTr=()=>{if(!IM)return{t:"Prenos tréningov",h:`<div class="card"><h2
    ${X.length>8?`<button class="rw rwc" data-a="impV"><b>${IM.vs?"Zobraziť menej":`Zobraziť všetky (${X.length})`}</b></button>`:""}</div>
   <button class="btn big" style="width:100%;margin-top:14px" data-a="impOk" ${N.length?"":"disabled"}>Preniesť ${N.length} tréningov</button>
   <button class="btn g big" style="width:100%;margin-top:8px" data-a="impX">Vybrať iný súbor</button>`}};
-// tréningy už má, ale ešte nič neodcvičil: ponuka (bez tréningov ju ukazuje karta startTr v splity.js); ponuka prenosu priamo v záložke Tréningy
-const imTr0=VIEWS.train;VIEWS.train=(...a)=>{const V=imTr0(...a);if(!DB.demo&&Object.keys(DB.ex).length&&!Object.keys(DB.done).length&&!DB.impK)V.h+=`<button class="card rw" style="width:100%;margin-top:12px;text-align:left" data-a="go" data-v="importTr" data-i=""><span><b>Cvičíš už dlhšie?</b><span class="mu sm" style="display:block">Prenes si tréningy z inej appky aj s rekordmi</span></span><span class="mu">›</span></button>`;return V};
+// prenos tréningov z inej appky sa otvára len z Nastavení (Aplikácia → Prenos tréningov) – obrazovka má návod, kde nájsť súbor
 Object.assign(ACT,{
  impU:s=>{IM.uj=s;render()},impS:()=>{IM.sab=!IM.sab;render()},impV:()=>{IM.vs=!IM.vs;render()},impX:()=>{IM=null;render()},
  impOk:()=>{const n=impZapis();IM=null;save();goTrain();toast(`Hotovo – prenesených ${n} tréningov 💪`)},

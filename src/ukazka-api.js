@@ -299,8 +299,8 @@ if (UK_ZAP) window.fetch = (u, o = {}) => {
     } catch (e) { return ukOdp({ error: e.message }, e.code || 500) }
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
-    hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
-    oznamy: [UK.otvorenie()], clen: null });
+    hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, otv: (new Date().getDay() % 6 ? UK.hodiny.pp : UK.hodiny.vk).split(" – "), cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
+    oznamy: [], clen: null }); // otváracie hodiny sú v rohu karty fitka (otv), nie ako oznam
   if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
   if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
