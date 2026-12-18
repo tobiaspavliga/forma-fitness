@@ -242,7 +242,7 @@ const stl=(i,k,v,t)=>`<div class="stl"><span class="mu">${t}</span><div><button 
 // stepper v editore splitu: − hodnota +  (k = wu / ds / min)
 const stp=(i,k,v,t,u="")=>`<span class="stp"><span class="mu">${t}</span><button data-a="sdCfg" data-i="${i}:${k}:-1" aria-label="Menej">−</button><b>${v}${u?" "+u:""}</b><button data-a="sdCfg" data-i="${i}:${k}:1" aria-label="Viac">＋</button></span>`;
 /* ---------- editor splitu: rozbalený cvik ----------
-   sdDetail = čo je to za cvik (sval, typ, krátky popis z CVP v cviky-popis.js),
+   sdDetail = čo je to za cvik (štítky sval a typ),
    sdOdp = odporúčané série, zahrievacie, drop série a oddych podľa typu cviku (bežné trénerské zásady, nie presné pravidlo)
    + tlačidlo „Použiť odporúčanie“ (ACT.sdOdp). */
 const ODP_TECH_VIAC=["tlak_lez","stroj_tlak","tlak_hore","klik","dip","vzpriam","zhyb","stahovanie","veslov","veslov_sed","rdl","gm","lisy","vypad","vystup","most","swing","skok","nosenie","drep","mrtvy"],
@@ -257,8 +257,8 @@ const ODP={sil:{n:"Základný silový cvik",s:3,op:"5–8",wu:2,ds:0,rest:180,t:
  viac:{n:"Viackĺbový cvik",s:3,op:"8–12",wu:1,ds:0,rest:120,t:"Zapája viac svalov naraz. Stačí 1 zahrievacia séria; drop sériu daj najviac na koniec."},
  izo:{n:"Izolovaný cvik",s:3,op:"10–15",wu:0,ds:1,rest:75,t:"Precvičí jeden sval menšou váhou. Zahrievať netreba, jedna drop séria na konci sval dobre dobije."},
  core:{n:"Cvik na brucho a stred tela",s:3,op:"12–20",wu:0,ds:0,rest:60,t:"Pomaly a kontrolovane, s krátkym oddychom. Zahrievacie ani drop série netreba."}};
-function sdDetail(x,i,c){const t=odpTyp(x),I=isK(x)?null:cvInfo(x),pz=I?.cvp[2]||"";
- return `<div class="sdi"><div class="sdch"><span class="pill">${esc(MU(x))}</span>${t?`<span class="pill">${ODP[t].n}</span>`:`<span class="pill">Kardio</span>`}</div>${pz?`<p class="sm">${esc(pz)}</p>`:""}</div>`}
+function sdDetail(x,i,c){const t=odpTyp(x); // len štítky sval + typ cviku (popis je v detaile cviku – Ako sa cvičí)
+ return `<div class="sdi"><div class="sdch"><span class="pill">${esc(MU(x))}</span>${t?`<span class="pill">${ODP[t].n}</span>`:`<span class="pill">Kardio</span>`}</div></div>`}
 function sdOdp(x,i){const t=odpTyp(x);if(!t)return "";const o=ODP[t];
  return `<div class="sdod"><span class="sdoh">💡</span><div class="sdov"><span><b>${o.s} × ${o.op}</b></span>${o.wu?`<span><b>${o.wu}</b> zahr.</span>`:""}${o.ds?`<span><b>${o.ds}</b> drop</span>`:""}<span><b>${fmt(o.rest)}</b> oddych</span></div><button class="lnk2" data-a="sdOdp" data-i="${i}">Použiť</button></div>`}
 /* náhľad rozpracovaného tréningu v editore: postava so svalmi podľa cvikov + koľko cvikov, sérií a minút.
