@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget „Strava dnes“ – stredný: krúžok kcal + bielkoviny / sacharidy / tuky (WidgetKresli.java) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/koren" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp"
+    android:background="@drawable/widget_pozadie">
+    <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.42">
+        <ImageView android:id="@+id/kruh" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitCenter" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+            android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/kcal" android:text="0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FFF5F5F7" android:textSize="22sp" android:textStyle="bold" />
+            <TextView android:id="@+id/ciel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FF98989F" android:textSize="11sp" />
+        </LinearLayout>
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="0.58"
+        android:layout_marginStart="14dp" android:orientation="vertical">
+        <TextView android:id="@+id/titulok" android:text="@string/widget_strava" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FF5CCBD3" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/zostava" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FFF5F5F7" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
+            android:layout_marginBottom="6dp" />
+        <LinearLayout android:id="@+id/makro1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <TextView android:id="@+id/makro1_l" android:layout_width="16dp" android:layout_height="wrap_content"
+                android:textColor="#FF98989F" android:textSize="11sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/makro1_p" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1"
+                android:progressDrawable="@drawable/widget_pruh_b" android:max="100" android:progress="0" />
+            <TextView android:id="@+id/makro1_v" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:minWidth="62dp" android:gravity="end"
+                android:textColor="#FFF5F5F7" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/makro2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <TextView android:id="@+id/makro2_l" android:layout_width="16dp" android:layout_height="wrap_content"
+                android:textColor="#FF98989F" android:textSize="11sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/makro2_p" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1"
+                android:progressDrawable="@drawable/widget_pruh_s" android:max="100" android:progress="0" />
+            <TextView android:id="@+id/makro2_v" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:minWidth="62dp" android:gravity="end"
+                android:textColor="#FFF5F5F7" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/makro3" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <TextView android:id="@+id/makro3_l" android:layout_width="16dp" android:layout_height="wrap_content"
+                android:textColor="#FF98989F" android:textSize="11sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/makro3_p" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1"
+                android:progressDrawable="@drawable/widget_pruh_t" android:max="100" android:progress="0" />
+            <TextView android:id="@+id/makro3_v" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:minWidth="62dp" android:gravity="end"
+                android:textColor="#FFF5F5F7" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

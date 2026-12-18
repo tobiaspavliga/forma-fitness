@@ -2024,5 +2024,10 @@ const PREKLAD={
 "Ťažká váha a menej opakovaní. Pred pracovnými sériami 2 zahrievacie, drop série radšej nie – pri únave trpí technika.":["Heavy weight, fewer reps. Do 2 warm-up sets before your working sets; skip drop sets – technique suffers when you're tired.", "Těžká váha a méně opakování. Před pracovními sériemi 2 zahřívací, drop série raději ne – při únavě trpí technika."],
 "Zapája viac svalov naraz. Stačí 1 zahrievacia séria; drop sériu daj najviac na koniec.":["Works several muscles at once. One warm-up set is enough; add a drop set only at the very end, if at all.", "Zapojuje víc svalů najednou. Stačí 1 zahřívací série; drop sérii dej nanejvýš na konec."],
 "Precvičí jeden sval menšou váhou. Zahrievať netreba, jedna drop séria na konci sval dobre dobije.":["Targets one muscle with lighter weight. No warm-up needed; one drop set at the end finishes the muscle off well.", "Procvičí jeden sval menší váhou. Zahřívat netřeba, jedna drop série na konci sval dobře dorazí."],
-"Pomaly a kontrolovane, s krátkym oddychom. Zahrievacie ani drop série netreba.":["Slow and controlled, with short rests. No warm-up or drop sets needed.", "Pomalu a kontrolovaně, s krátkým odpočinkem. Zahřívací ani drop série netřeba."]
+"Pomaly a kontrolovane, s krátkym oddychom. Zahrievacie ani drop série netreba.":["Slow and controlled, with short rests. No warm-up or drop sets needed.", "Pomalu a kontrolovaně, s krátkým odpočinkem. Zahřívací ani drop série netřeba."],
+"Strava dnes":["Food today","Strava dnes"],
+"Dnešný tréning":["Today's workout","Dnešní trénink"],
+"Zostáva {0} kcal":["{0} kcal left","Zbývá {0} kcal"],
+"Nad cieľom {0} kcal":["{0} kcal over goal","Nad cílem {0} kcal"],
+"Otvor NEXUS":["Open NEXUS","Otevři NEXUS"]
 };

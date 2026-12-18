@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget „Strava dnes“ – malý: krúžok zjedených kcal z cieľa (WidgetKresli.java) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/koren" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_horizontal" android:padding="12dp"
+    android:background="@drawable/widget_pozadie">
+    <TextView android:id="@+id/titulok" android:text="@string/widget_strava" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FF5CCBD3" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+        <ImageView android:id="@+id/kruh" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitCenter" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+            android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/kcal" android:text="0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FFF5F5F7" android:textSize="22sp" android:textStyle="bold" />
+            <TextView android:id="@+id/ciel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FF98989F" android:textSize="11sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

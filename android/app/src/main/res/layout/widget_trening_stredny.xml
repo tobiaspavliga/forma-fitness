@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget „Dnešný tréning“ – stredny (WidgetKresli.java) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/koren" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp"
+    android:background="@drawable/widget_pozadie">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/widget_cinka"
+            android:importantForAccessibility="no" />
+        <TextView android:id="@+id/titulok" android:text="@string/widget_trening" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:textColor="#FF5CCBD3" android:textSize="12sp" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/nazov" android:text="NEXUS" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:textColor="#FFF5F5F7" android:textSize="26sp" android:textStyle="bold"
+        android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FF98989F" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/zajtra" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="#FF98989F" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

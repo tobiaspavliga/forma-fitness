@@ -34,6 +34,16 @@
             </intent-filter>
         </activity>
 
+        <!-- widgety na ploche „Strava dnes“ a „Dnešný tréning“ (StravaWidget.java, TreningWidget.java, src/widget.js) -->
+        <receiver android:name=".StravaWidget" android:label="@string/widget_strava" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_strava_info" />
+        </receiver>
+        <receiver android:name=".TreningWidget" android:label="@string/widget_trening" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_trening_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

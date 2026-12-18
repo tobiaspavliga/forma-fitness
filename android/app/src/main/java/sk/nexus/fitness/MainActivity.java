@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         cakajuci = odkaz(getIntent());
         registerPlugin(HlasPlugin.class); // hlas na konci oddychu
+        registerPlugin(NexusWidgetPlugin.class); // widgety na ploche (src/widget.js)
         super.onCreate(savedInstanceState);
         bridge.addWebViewListener(new WebViewListener() {
             @Override
