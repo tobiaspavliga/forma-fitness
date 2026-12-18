@@ -3,7 +3,7 @@
    - servíruje frontend (index.html + src/)
    - ukážkové REST API: GET /api/health, GET /api/occupancy, POST /api/checkin
    - AI rozpoznanie jedla z fotky: POST /api/jedlo-foto (server/ai-jedlo.js, Claude)
-   - AI návrh jedla do makier: POST /api/navrh-ai (server/ai-navrh.js)
+   - AI návrh jedla do makier: POST /api/navrh-ai, výber z fotky menu reštaurácie: POST /api/menu-ai (server/ai-navrh.js)
    - produkty komunity: GET/POST /api/produkty (server/produkty.js)
    - recepty komunity: GET/POST /api/recepty, POST /api/recepty/<id>/hodnotenie (server/recepty.js)
    - PORTÁL MAJITEĽA FITKA: web /portal/ + API /api/portal/* a prepojenie s appkou /api/app/* (server/portal.js)
@@ -62,6 +62,17 @@ http.createServer((req, res) => {
     req.on("end", async () => {
       try { json(res, 200, await analyzujJedlo(JSON.parse(body || "{}"))); }
       catch (e) { console.error("AI jedlo:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri rozpoznávaní jedla" }); }
+    });
+    return;
+  }
+  // výber jedla z fotky jedálneho lístka (server/ai-navrh.js) – fotky sú väčšie, preto vlastný limit
+  if (url.pathname === "/api/menu-ai" && req.method === "POST") {
+    let body = "", size = 0;
+    req.on("data", c => { size += c.length; if (size > 14e6) { json(res, 413, { error: "Fotky sú príliš veľké" }); req.destroy(); } else body += c; });
+    req.on("end", async () => {
+      if (res.writableEnded) return;
+      try { json(res, 200, await NAVRH.menuAI(JSON.parse(body || "{}"))); }
+      catch (e) { console.error("AI menu:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri čítaní menu" }); }
     });
     return;
   }

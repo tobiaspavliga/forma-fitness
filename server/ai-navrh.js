@@ -5,6 +5,8 @@
    • Jedlo sa hodí k času dňa (raňajky, obed, večera, po tréningu), je stredne náročné (nie triviálne, nie reštauračné).
    • Server súčty prepočíta zo surovín a gramy upraví, aby kalórie sedeli na cieľ (±5 %).
    Bez API kľúča (alebo keď AI zlyhá) vyberie jedlo z malej zásoby nižšie a prepočíta gramy (demo: true).
+   • POST /api/menu-ai {imgs:[base64 JPEG], jedlo, kcal, p, s, f, poTreningu, jazyk} → z fotky jedálneho lístka v reštaurácii
+     vyberie jedlo, ktoré najlepšie sedí do cieľa: {najlepsie:{nazov, cena, kcal, p, s, f, uprava}, dalsie:[…]}; bez AI ukážka (demo: true).
    ============================================================ */
 const { gemini, claude, provider } = require("./ai-jedlo");
 
@@ -13,11 +15,11 @@ const chyba = (msg, code) => Object.assign(new Error(msg), { code });
 const medze = (x, a, b) => Math.min(b, Math.max(a, Number(x) || 0));
 const r1 = x => Math.round(x * 10) / 10;
 
-async function ai(system, text, schema) {
+async function ai(system, text, schema, imgs = []) {
   const p = provider();
   try {
-    if (p === "gemini") return await gemini(system, [{ type: "text", text }], schema);
-    if (p === "claude") return await claude(system, [{ type: "text", text }], schema);
+    if (p === "gemini") return await gemini(system, [...imgs.map(data => ({ type: "image", data, mime_type: "image/jpeg" })), { type: "text", text }], schema);
+    if (p === "claude") return await claude(system, [...imgs.map(data => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } })), { type: "text", text }], schema);
   } catch (e) { console.warn("AI návrh jedla:", e.message); }
   return null;
 }
@@ -123,4 +125,39 @@ Píš ${JAZYK[jazyk]} (názov, suroviny aj postup).`;
     suroviny: S, postup: v.postup.slice(0, 8).map(x => String(x).slice(0, 300)), spolu: sucet(S), ciel: { kcal, p, s, f } };
 }
 
-module.exports = { navrhAI, bezAI, doladit };
+/* ===== VÝBER Z MENU REŠTAURÁCIE ===== */
+const SYSTEM_MENU = `Si výživový poradca vo fitness appke NEXUS. Dostaneš fotku (alebo viac fotiek) jedálneho lístka reštaurácie a cieľ makier pre jedno jedlo.
+PRAVIDLÁ:
+1. Vyber z lístka jedlo, ktoré najlepšie sedí do cieľa: kalórie čo najbližšie (radšej menej ako viac), bielkovín čo najviac, potom sacharidy a tuky. Ber do úvahy typ jedla (raňajky, obed, večera) a či je to po tréningu.
+2. Vyberaj LEN jedlá, ktoré na lístku naozaj sú. Názov napíš tak, ako je na lístku (môžeš skrátiť). Cenu prepíš, ak je viditeľná, inak prázdny reťazec.
+3. Kalórie a makrá odhadni pre bežnú reštauračnú porciu (aj s olejom, maslom a omáčkou, ktoré reštaurácie bežne pridávajú). Ak je na lístku uvedená gramáž, použi ju.
+4. "uprava" = najviac jedna krátka rada pri objednávke, ktorá jedlo priblíži cieľu (napr. "Omáčku zvlášť", "Namiesto hranoliek šalát"), alebo prázdny reťazec.
+5. "dalsie" = 2 ďalšie dobré možnosti z lístka, zoradené od najlepšej.
+6. Ak na fotke nie je čitateľný jedálny lístok, nastav "citatelne" na false a ostatné nechaj prázdne.
+Vráť len JSON podľa schémy.`;
+const POL = { type: "object", additionalProperties: false, required: ["nazov", "cena", "kcal", "p", "s", "f", "uprava"],
+  properties: { nazov: str, cena: str, kcal: num, p: num, s: num, f: num, uprava: str } };
+const SCHEMA_MENU = { type: "object", additionalProperties: false, required: ["citatelne", "najlepsie", "dalsie"],
+  properties: { citatelne: { type: "boolean" }, najlepsie: POL, dalsie: { type: "array", items: POL } } };
+const MENU_DEMO = { najlepsie: { nazov: "Grilovaný kurací steak, dusená zelenina, varené zemiaky", cena: "", kcal: 620, p: 48, s: 55, f: 20, uprava: "Maslo na zemiaky zvlášť" },
+  dalsie: [{ nazov: "Losos na grile s ryžou", cena: "", kcal: 700, p: 40, s: 60, f: 30, uprava: "" },
+    { nazov: "Caesar šalát s kuracím mäsom", cena: "", kcal: 560, p: 35, s: 20, f: 36, uprava: "Dresing zvlášť" }] };
+const polozka = x => ({ nazov: String(x?.nazov || "").slice(0, 120), cena: String(x?.cena || "").slice(0, 20), kcal: Math.round(medze(x?.kcal, 0, 3000)),
+  p: Math.round(medze(x?.p, 0, 250)), s: Math.round(medze(x?.s, 0, 400)), f: Math.round(medze(x?.f, 0, 250)), uprava: String(x?.uprava || "").slice(0, 120) });
+async function menuAI(b = {}) {
+  const imgs = (Array.isArray(b.imgs) ? b.imgs : []).filter(x => typeof x == "string" && x.length > 100).slice(0, 4);
+  if (!imgs.length) throw chyba("Chýba fotka menu", 400);
+  const jedlo = TYP[b.jedlo] ? b.jedlo : "Obed", kcal = Math.round(medze(b.kcal, 100, 3000));
+  const p = Math.round(medze(b.p, 0, 300)), s = Math.round(medze(b.s, 0, 400)), f = Math.round(medze(b.f, 0, 200));
+  const poTreningu = !!b.poTreningu, jazyk = JAZYK[b.jazyk] ? b.jazyk : "SK", ciel = { kcal, p, s, f };
+  const text = `Typ jedla: ${TYP[jedlo]}.${poTreningu ? " Je to jedlo po silovom tréningu." : ""}
+Cieľ pre toto jedlo: ${kcal} kcal, bielkoviny ${p} g, sacharidy ${s} g, tuky ${f} g.
+Názvy jedál nechaj v jazyku lístka, radu ("uprava") napíš ${JAZYK[jazyk]}.`;
+  if (!["gemini", "claude"].includes(provider())) return { demo: true, jedlo, poTreningu, ciel, ...MENU_DEMO };
+  const r = await ai(SYSTEM_MENU, text, SCHEMA_MENU, imgs);
+  if (!r) throw chyba("AI teraz neodpovedá – skús to o chvíľu.", 503);
+  if (r.citatelne === false || !r.najlepsie?.nazov) throw chyba("Na fotke nevidím jedálny lístok – odfoť ho zblízka a ostro.", 422);
+  return { demo: false, jedlo, poTreningu, ciel, najlepsie: polozka(r.najlepsie), dalsie: (r.dalsie || []).slice(0, 3).map(polozka).filter(x => x.nazov) };
+}
+
+module.exports = { navrhAI, menuAI, bezAI, doladit };

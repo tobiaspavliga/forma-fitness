@@ -2049,5 +2049,17 @@ const PREKLAD={
 "Zadaj kalórie (aspoň 100)":["Enter calories (at least 100)","Zadej kalorie (alespoň 100)"],
 "AI navrhne jedlo":["AI suggests a meal","AI navrhne jídlo"],
 "Kalórie jedla":["Meal calories","Kalorie jídla"],
-"Na dnes už nemáš voľné kalórie":["No calories left for today","Na dnes už nemáš volné kalorie"]
+"Na dnes už nemáš voľné kalórie":["No calories left for today","Na dnes už nemáš volné kalorie"],
+"AI číta menu…":["AI is reading the menu…","AI čte menu…"],
+"Reštaurácia":["Restaurant","Restaurace"],
+"📷 Odfotiť menu":["📷 Photograph menu","📷 Vyfotit menu"],
+"🖼️ Fotka menu":["🖼️ Menu photo","🖼️ Fotka menu"],
+"📷 Iné menu":["📷 Another menu","📷 Jiné menu"],
+"Najlepšie pre teba":["Best for you","Nejlepší pro tebe"],
+"Ďalšie možnosti":["Other options","Další možnosti"],
+"Na fotke nevidím jedálny lístok – odfoť ho zblízka a ostro.":["I can't see a menu in the photo – take a sharp close-up.","Na fotce nevidím jídelní lístek – vyfoť ho zblízka a ostře."],
+"AI teraz neodpovedá – skús to o chvíľu.":["AI isn't responding right now – try again in a moment.","AI teď neodpovídá – zkus to za chvíli."],
+"Fotky sú príliš veľké":["The photos are too large","Fotky jsou příliš velké"],
+"Chyba pri čítaní menu":["Error reading the menu","Chyba při čtení menu"],
+"ukážka bez AI":["demo without AI","ukázka bez AI"]
 };
