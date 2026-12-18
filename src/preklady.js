@@ -2072,5 +2072,9 @@ const PREKLAD={
 "Čo to je? (nepovinné)":["What is it? (optional)","Co to je? (nepovinné)"],
 "napr. značka, príchuť, druh – Lidl skyr vanilka":["e.g. brand, flavour, type – Lidl skyr vanilla","např. značka, příchuť, druh – Lidl skyr vanilka"],
 "Upresnenie pre AI: značka, príchuť, druh":["Details for AI: brand, flavour, type","Upřesnění pro AI: značka, příchuť, druh"],
-"✨ Spočítať kalórie":["✨ Count calories","✨ Spočítat kalorie"]
+"✨ Spočítať kalórie":["✨ Count calories","✨ Spočítat kalorie"],
+"{0} série × {1}":["{0} sets × {1}","{0} série × {1}"],
+"{0} sérií × {1}":["{0} sets × {1}","{0} sérií × {1}"],
+"{0} zahr.":["{0} warm-up","{0} zahř."],
+"{0} drop":["{0} drop","{0} drop"]
 };

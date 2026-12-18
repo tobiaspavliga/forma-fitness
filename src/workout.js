@@ -120,11 +120,12 @@ VIEWS.denTr=k=>{const d=new Date(k+"T12:00:00"),w=wOf(d),T=trvanie(w),st=dstate(
  return{t:"",h:`<h1 class="dth">${esc(w)}</h1><div class="card dtb">${bodyZ(dayMap(w))}</div>
   <div class="card dtr"><div class="dtm">${T.min}<small> min</small></div>
   <div class="dts"><span><b>${T.cv} min</b>cvičenie</span><span><b>${T.od} min</b>oddych</span><span><b>${T.pr} min</b>presuny</span></div></div>
-  <div class="row sdhd"><div class="lab">Cviky${T.E.length?" · "+T.E.length:""}</div><button class="btn sm2" data-a="libOpen" data-v="day" data-i="${esc(w)}">＋ Pridať cvik</button></div>
+  <div class="row sdhd"><div class="lab">Cviky${T.E.length?" · "+T.E.length:""}</div></div>
   <div class="grp sdl" data-l="den" data-w="${esc(w)}">${T.E.map((e,i)=>{const n=done&&!e.k?(k==isoOf(TD)?(DB.log[e.n]||[]).length:DB.wks[k]?.[e.n]||0):0;
    return `<div class="rw sdr"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span>
     <button class="dtn" data-a="go" data-v="exercise" data-i="${esc(e.n)}"><b>${esc(e.n)}</b><span class="mu sm">${esc(MU(e.n))} · ${exSum(e)}${n?" · "+serS(n)+" ✓":""}</span></button>
-    <button class="ib sm2" data-a="sheet" data-v="denMenu" data-i="${k}|${i}" aria-label="Možnosti cviku">⋯</button></div></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadne cviky</div>'}</div>`}};
+    <button class="ib sm2" data-a="sheet" data-v="denMenu" data-i="${k}|${i}" aria-label="Možnosti cviku">⋯</button></div></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadne cviky</div>'}</div>
+  <button class="btn sdadd" data-a="libOpen" data-v="day" data-i="${esc(w)}">＋ Pridať cvik</button>`}}; // pridanie cviku pod zoznamom
 /* cviky splitu ako jeden zoznam: pridané cviky (DB.extra) sa pri prvej úprave presunú na koniec splitu DB.ex[w] */
 const denL=w=>{const L=DB.ex[w]??=[],X=DB.extra[w];if(X?.length){L.push(...X.filter(x=>!L.includes(x)));X.length=0}return L};
 // ⋯ pri cviku: vymeniť za iný (knižnica cvikov) alebo odstrániť zo splitu
@@ -218,13 +219,14 @@ const rtParse=v=>{const t=String(v).trim().split(":").map(x=>parseInt(x)||0);ret
 Object.assign(VIEWS,{
  /* úprava splitu: názov, cviky, poradie */
  split:()=>({t:SD.old?"Upraviť tréning":"Nový tréning",r:`<button class="btn" data-a="sdSave">Uložiť</button>`,h:`<div class="nzr"><button class="nze" data-a="sheet" data-v="emo" data-i="sd" aria-label="Pridať emoji k názvu">${denIk(SD.n)}</button><input id="sdn" class="spnm" value="${esc(SD.n)}" placeholder="Názov tréningu" maxlength="40" aria-label="Názov tréningu"></div>
-  <div class="row sdhd"><div class="lab">Cviky${SD.ex.length?" · "+SD.ex.length:""}</div><button class="btn sm2" data-a="libOpen" data-v="split" data-i="">＋ Pridať cvik</button></div>
+  <div class="row sdhd"><div class="lab">Cviky${SD.ex.length?" · "+SD.ex.length:""}</div></div>
   <div class="grp sdl">${SD.ex.map((x,i)=>{const c=SD.cfg[x]||{},k=isK(x),o=SDO.has(x);
    // zbalený riadok: len názov cviku a šípka; nastavenie, popis a odporúčanie sú po rozbalení (sdDetail)
    return `<div class="rw sdr ${o?"open":""}" data-i="${i}"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span><button class="dtn" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}"><b>${esc(x)}</b></button>
    <span class="row" style="gap:4px;flex:none"><button class="ib sm2 sdo" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}" aria-label="Nastavenie cviku"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
    ${o?`<div class="sdc">${sdDetail(x,i,c)}${k?stp(i,"min",c.min||20,"Čas","min")+kPol(x).map(p=>stp(i,p,c[p]?String(c[p]).replace(".",","):"–",kNaz(p),c[p]?kJed(p):"")).join(""):`<div class="sdg">${stl(i,"s",c.s||1,"Série")+stl(i,"wu",c.wu||0,"Zahrievacie")+stl(i,"ds",c.ds||0,"Drop série")+stl(i,"rest",fmt(c.rest??DB.rest),"Oddych")}</div><button class="stp stu" data-a="sdUni" data-i="${i}"><span class="mu">Unilaterálne (Ľ/P)</span><span class="sw ${jeUni(x,c)?"on":""}"></span></button>`+sdOdp(x,i)}
     <div class="sdb"><button data-a="cvOpen" data-i="${esc(x)}">ⓘ Ako sa cvičí</button><button data-a="sdSwap" data-i="${i}">⇄ Vymeniť</button><button class="zle" data-a="sdDel" data-i="${i}">✕ Odstrániť</button></div></div>`:""}</div>`}).join("")||'<button class="rw sdpr" data-a="libOpen" data-v="split" data-i=""><b>Zatiaľ žiadne cviky</b><span class="mu sm">Ťukni a vyber ich z knižnice</span></button>'}</div>
+  ${SD.ex.length?`<button class="btn sdadd" data-a="libOpen" data-v="split" data-i="">＋ Pridať cvik</button>`:""}
   ${SD.ex.length?`<div class="lab">Čo precvičíš</div>${sdNahlad()}`:""}
   <button class="btn big" style="width:100%" data-a="sdSave">Uložiť tréning</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať tréning</button>`:""}`}),
  /* výber cviku z knižnice */
