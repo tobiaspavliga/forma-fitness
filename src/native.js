@@ -136,7 +136,8 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
  if(d.day!=ISO)denNuluj(); // nový deň (den.js)
  denPlanJedla();
  document.documentElement.dataset.theme=ST.theme=="Svetlý"?"light":"dark"}
-load();DB.tren??=[];rokyVsetko();
+load();DB.tren??=[];DB.supps.forEach(x=>{x.n=SUP_STARE[x.n]||x.n}); // suplementy: staré názvy → bežné (Vitamín D3 → Vitamín D)
+rokyVsetko();
 // po každom prekreslení obrazovky uložíme stav (render je globálna funkcia z mobile.js)
 const render0=render;render=a=>{render0(a);save()};
 ACT.reset=()=>{if(confirm("Vymazať všetky uložené zmeny a obnoviť ukážkové dáta?")){saveStop=true;localStorage.removeItem(KEY);location.reload()}};

@@ -52,7 +52,7 @@ function mgymNaplnit(id){
  for(let n=-57;n<=0;n++)if(n!=-20)mgymTrening(mgDen(n),n==0);
  // suplementy, nastavenia, odznaky
  DB.supps.length=0;
- for(const [n,d,t] of [["Kreatín monohydrát","5 g","Ráno"],["Proteín (srvátka)","30 g","Po tréningu"],["Vitamín D3","2000 IU","Ráno s jedlom"],["Horčík","250 mg","Večer"],["Omega-3 (rybí olej)","2 g","S jedlom"]])DB.supps.push({n,d,t,done:false});
+ for(const [n,d,t] of [["Kreatín","5 g","Ráno"],["Proteín","30 g","Po tréningu"],["Vitamín D","2000 IU","Ráno s jedlom"],["Horčík","250 mg","Večer"],["Omega-3","2 g","S jedlom"]])DB.supps.push({n,d,t,done:false});
  Object.assign(ST,{theme:"Tmavý",lang:"SK",unit:"kg",watch:false,wallet:false});Object.assign(ST.n,{voda:true,"tréningy":true,suplementy:true});
  document.documentElement.dataset.theme="dark";
  Object.assign(DB.cnt,{ai:4,vstupy:38,ranne:11});DB.cards.length=0;

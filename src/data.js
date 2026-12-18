@@ -5,7 +5,7 @@
 const DB={
  me:{name:"Marek",plan:"Mesačná Premium",until:"2026-12-03",code:"NXS-48213-MK",streak:12},
  quotes:["Disciplína je most medzi cieľom a výsledkom.","Nemusíš byť skvelý, aby si začal. Musíš začať, aby si bol skvelý.","Telo dosiahne to, čomu verí myseľ.","Dnešná nepohodlnosť je zajtrajšia sila.","Konzistentnosť porazí motiváciu."],
- supps:[{n:"Kreatín monohydrát",d:"5 g",t:"08:00",left:12,cap:60,done:true},{n:"Proteín (srvátka)",d:"30 g",t:"Po tréningu",left:9,cap:40,done:false},{n:"Vitamín D3",d:"2000 IU",t:"Ráno s jedlom",left:34,cap:90,done:true},{n:"Horčík",d:"300 mg",t:"Pred spaním",left:5,cap:60,done:false}],
+ supps:[{n:"Kreatín",d:"5 g",t:"08:00",left:12,cap:60,done:true},{n:"Proteín",d:"30 g",t:"Po tréningu",left:9,cap:40,done:false},{n:"Vitamín D",d:"2000 IU",t:"Ráno s jedlom",left:34,cap:90,done:true},{n:"Horčík",d:"300 mg",t:"Pred spaním",left:5,cap:60,done:false}],
  goal:{kcal:2600,p:170,c:300,f:75},
  meals:[{n:"Ovsená kaša s proteínom",k:520,p:38,c:62,f:12,m:10},{n:"Kuracie s ryžou a brokolicou",k:640,p:52,c:70,f:14,m:25},{n:"Tvaroh s ovocím",k:310,p:34,c:28,f:6,m:3},{n:"Losos s batátmi",k:710,p:46,c:55,f:32,m:30},{n:"Tuniakový wrap",k:480,p:41,c:44,f:14,m:8},{n:"Proteínové palacinky",k:430,p:36,c:46,f:10,m:15}],
  eaten:[0,2],
