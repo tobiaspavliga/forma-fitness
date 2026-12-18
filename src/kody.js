@@ -12,7 +12,7 @@ const KODY={"90453922":"Red Bull","90456435":"Red Bull Sugarfree","5060335632302
  "9317293902074":"Burn","5942204005915":"Rockstar","5999884034483":"Hell Energy","8595681009296":"Big Shock! Original","8595231217676":"Semtex",
  "5900334023247":"Tiger Energy","4056489968436":"Kong Strong (Lidl)","852480007112":"Celsius","810044577501":"Redcon1 Total War",
  "810085819837":"Ghost Legend","850017020436":"Gorilla Mode","810131951863":"Bucked Up","850006414659":"Kaged Pre-Kaged",
- "5056569900027":"C4 Original (Cellucor)","7802820701012":"Powerade","8001160002981":"Gatorade","3175681076204":"Isostar Hydrate & Perform",
+ "5056569900027":"Cellucor C4 Original","7802820701012":"Powerade","8001160002981":"Gatorade","3175681076204":"Isostar Hydrate & Perform",
  "860003000113":"Run Gum Energy Gum","850078273000":"Neuro Energy Gum","8595231217164":"Kofola","5449000000996":"Cola",
  "5000112594218":"Cola bez cukru","3017620425035":"Orieškový krém (Nutella)"};
 const kz=c=>String(c).replace(/\D/g,"").replace(/^0+/,"");  // kód bez úvodných núl (EAN-13 aj UPC-A s nulou)
@@ -32,8 +32,9 @@ async function kodFind(c){c=kz(c);if(c.length<6)return toast("Zadaj celé čísl
  if(i>=0)return open("fdet","p"+i);
  if(!KOMP.length)await komLoad();
  const k=KOMP.find(p=>kz(p.kod)==c);if(k)return open("fdet","k"+k.kod);
- try{const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+c+"?fields=product_name,product_name_sk,product_name_cs,brands,image_front_small_url");
-  const d=await r.json();
+ try{const u=k=>"https://world.openfoodfacts.org/api/v2/product/"+k+"?fields=product_name,product_name_sk,product_name_cs,brands,image_front_small_url";
+  const daj=k=>fetch(u(k),{signal:AbortSignal.timeout?.(9000)}).then(r=>r.json()).catch(e=>{if(e.name=="TimeoutError"||e.name=="AbortError")throw e;return{status:0}});
+  let d=await daj(c);if(d.status!=1&&c.length==12)d=await daj("0"+c);if(d.status!=1&&c.length==13&&c[0]=="0")d=await daj(c.slice(1));
   if(d.status==1&&offName(d.product)){OFF.h[c]={code:c,n:offName(d.product),b:brand(d.product.brands),img:d.product.image_front_small_url||""};return open("fdet","o"+c)}}
  catch(e){return msg("Nepodarilo sa spojiť s databázou produktov. Skontroluj internet.")}
  NP2={kod:c,n:"",img:"",k:"",p:"",s:"",f:"",su:"",fi:"",sa:"",g:"",ml:false};open("kodnew",c)}

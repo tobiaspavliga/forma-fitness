@@ -23,7 +23,7 @@ function kamOpen(mode){kamClose();
    <video playsinline muted autoplay></video>${kod?`<i class="kamr ${vst?"sq":""}"></i>`:""}
    <i class="kamg"></i><div class="kamm">${vst?"Namier na QR kód NEXUS pri vstupe":kod?"Namier na čiarový kód":"Odfoť jedlo, etiketu alebo recept – AI spočíta kalórie"}</div>
    <button class="kamt" data-k="t" aria-label="Zapnúť baterku" aria-pressed="false">${BATERKA}</button>
-   <button class="kamc kl" data-k="x" aria-label="Zavrieť">‹</button>
+   <button class="kamc kl" data-k="x" aria-label="Zrušiť">✕</button>
    ${kod?"":'<button class="kams" data-k="s" aria-label="Odfotiť"></button>'}
    ${vst?"":`<button class="kamc kr" data-k="m" aria-label="${kod?"Napísať číslo kódu":"Vybrať fotku z galérie"}">${kod?"123":"⋯"}</button>`}
   </div>`;
@@ -83,21 +83,32 @@ function kamGaleria(){const i=document.createElement("input");i.type="file";i.ac
 /* kód: knižnicu ZXing načítame len raz a len keď treba */
 let zxP=null;
 const zxLoad=()=>zxP??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="src/vendor/zxing.js";s.onload=ok;s.onerror=()=>{zxP=null;no()};document.head.appendChild(s)});
-async function kodCitaj(K){let det=null,zx=null;const qrm=K.mode=="vstup"; // vstup = QR kód, inak čiarové kódy potravín
- if("BarcodeDetector" in window)try{det=new BarcodeDetector({formats:qrm?["qr_code"]:KOD_F})}catch(e){}
- if(!det){try{await zxLoad()}catch(e){return kamMsg("Čítačku kódov sa nepodarilo načítať – ťukni na 123.")}
-  const h=new Map(),F=ZXing.BarcodeFormat;h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,qrm?[F.QR_CODE]:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  zx=new ZXing.MultiFormatReader();zx.setHints(h)}
+/* Čítanie kódu tak, aby zabralo vždy:
+   • BarcodeDetector použijeme len keď naozaj pozná EAN/UPC (niektoré Androidy ho majú, ale bez týchto formátov),
+   • ZXing sa načíta vždy na pozadí – keď BarcodeDetector 1,5 s nič nenájde, striedajú sa oba,
+   • ZXing skúša striedavo stred obrazu, celý obraz a obraz otočený o 90° (kód na výšku),
+   • kamera dostane priebežné ostrenie (malé kódy zblízka), EAN/UPC sa overí kontrolnou číslicou. */
+const eanOk=c=>{if(!/^\d{12,13}$/.test(c))return /^\d{6,8}$/.test(c); // EAN-8 / UPC-E majú iný výpočet – stačí počet číslic
+const d=[...c].map(Number),k=d.pop();
+ return (10-d.reverse().reduce((a,x,i)=>a+x*(i%2?1:3),0)%10)%10==k};
+async function kodCitaj(K){let det=null,zx=null,t0=Date.now(),n=0;const qrm=K.mode=="vstup",F0=qrm?["qr_code"]:KOD_F;
+ K.stream?.getVideoTracks()[0]?.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+ if("BarcodeDetector" in window)try{const sup=await BarcodeDetector.getSupportedFormats?.()||F0;const f=F0.filter(x=>sup.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}catch(e){}
+ const zxP=zxLoad().then(()=>{const h=new Map(),F=ZXing.BarcodeFormat;h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,qrm?[F.QR_CODE]:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  zx=new ZXing.MultiFormatReader();zx.setHints(h)}).catch(()=>{if(!det&&K.beh)kamMsg(qrm?"Čítačku QR sa nepodarilo načítať – skontroluj internet.":"Čítačku kódov sa nepodarilo načítať – ťukni na 123.")});
+ if(!det)await zxP;
  const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
- const krok=async()=>{if(!K.beh)return;const v=K.video;let kodx=null;
-  if(v.videoWidth){
-   if(det){try{kodx=(await det.detect(v))[0]?.rawValue}catch(e){}}
-   else{ // ZXing: stredný pás obrazu (tam je rámik; QR celý obraz), zmenšený na šírku max. 1000 px
-    const w=v.videoWidth,hh=v.videoHeight,s=Math.min(1,1000/w),y0=qrm?0:hh*.25,vy=qrm?hh:hh*.5;c.width=Math.round(w*s);c.height=Math.round(vy*s);
-    g.drawImage(v,0,y0,w,vy,0,0,c.width,c.height);
-    try{kodx=zx.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}}}
+ const zxCitaj=v=>{const w=v.videoWidth,hh=v.videoHeight,rez=n%3; // 0 = stredný pás, 1 = celý obraz, 2 = otočený o 90°
+  const s=Math.min(1,(rez==1?1280:1000)/Math.max(w,hh)),y0=qrm||rez?0:hh*.25,vy=qrm||rez?hh:hh*.5;
+  if(rez==2&&!qrm){c.width=Math.round(vy*s);c.height=Math.round(w*s);g.save();g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(v,0,0,w,vy,0,0,c.height,c.width);g.restore()}
+  else{c.width=Math.round(w*s);c.height=Math.round(vy*s);g.drawImage(v,0,y0,w,vy,0,0,c.width,c.height)}
+  try{return zx.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){return null}};
+ const krok=async()=>{if(!K.beh)return;const v=K.video;let kodx=null;n++;
+  if(v.videoWidth&&v.readyState>=2){
+   if(det&&(!zx||Date.now()-t0<1500||n%2)){try{kodx=(await det.detect(v)).map(x=>x.rawValue).find(x=>qrm||eanOk(x))}catch(e){}}
+   else if(zx){kodx=zxCitaj(v);if(kodx&&!qrm&&!eanOk(kodx))kodx=null}}
   if(kodx&&K.beh){navigator.vibrate?.(60);kamClose();return qrm?vstupQRkod(kodx):kodFind(kodx)}
-  setTimeout(krok,det?250:120)};
+  setTimeout(krok,det?150:90)};
  krok()}
 
 // prekreslenie appky zmaže .phone → panel kamery vložíme do novej (video pokračuje)

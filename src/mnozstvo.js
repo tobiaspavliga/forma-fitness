@@ -36,11 +36,11 @@ function balenie(t){const m=/(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|c
 /* jednotky, v ktorých sa dá potravina zapísať: [text na tlačidle, gramy, krátky názov do zoznamu] */
 function jednotky(f){const j=jG(f),h=hust(f),L=[["1 "+j,h,""],["100 "+j,100*h,""]],por=f.por?f.gp:f.g;
  const u=f.off||f.por?"porcia":String(f.u||"porcia").replace(/\s*\(.*\)$/,"").replace(/^1 (?=[^\d/])/,"");
- if(por>0&&!(f.off&&por==100))L.push([`${u} (${mnT(f,por)})`,por,u]);
+ if(por>0&&!(f.off&&por==100)&&por!=100*h&&por!=h)L.push([new RegExp("\\b"+vJ(f,por)+" ?"+jG(f)+"\\b").test(u)?u:`${u} (${mnT(f,por)})`,por,u]); // „kelímok 200 g“ bez zdvojenia
  const b=f.off?balenie(f.n)*h:0;if(b>0&&b!=por&&b!=100*h)L.push([`celé balenie (${mnT(f,b)})`,b,"balenie"]);
- return L}
+ return [L[0],...L.slice(1).sort((a,b)=>a[1]-b[1])]} // „1 g“ ostáva prvé (zadanie v gramoch), ostatné hmotnosti vzostupne
 // rozpísané množstvo patrí k otvorenej obrazovke (S[tab].at(-1).mn = {j: ktorá jednotka, n: koľkokrát})
-const MNS=f=>{const e=S[tab].at(-1),L=jednotky(f);return e.mn??={j:L.length>2?2:1,n:1}};
+const MNS=f=>{const e=S[tab].at(-1),L=jednotky(f),i=L.findIndex(u=>u[2]&&u[2]!="balenie");return e.mn??={j:i>=0?i:L.findIndex(u=>u[1]==100*hust(f)),n:1}}; // predvolená porcia, inak 100 g
 const mnG=f=>{const m=MNS(f);return (jednotky(f)[m.j]||[0,1])[1]*m.n}; // spolu v gramoch
 const mnKrok=m=>m.j==0?10:.5;
 const mnCis=n=>String(n).replace(".",",");
@@ -54,7 +54,7 @@ function mnHTML(f){const m=MNS(f),L=jednotky(f);
  <div class="chips" style="margin:10px 0 0">${mnRych(m).map(v=>`<button class="btn g" data-a="mnQ" data-i="${v}">${m.j==0?v+" "+jG(f):mnCis(v)+"×"}</button>`).join("")}</div>
  <div id="mntot">${mnSpolu(f)}</div>`}
 // potravina na otvorenej obrazovke (detail jedla alebo receptu)
-const mnF=()=>{const e=S[tab].at(-1);return e.v=="recdet"?recFood(recF(e.p)):getF(e.p)};
+const mnF=()=>{const e=S[tab].at(-1);return e.v=="recdet"?recFood(recF(e.p)):e.v=="zjed"?zjedF(e.p):getF(e.p)}; // zjed = už zapísané jedlo (strava.js)
 const mnNastav=n=>{const f=mnF(),m=MNS(f);m.n=Math.max(0,Math.min(m.j==0?5000:100,Math.round(n*100)/100));const i=$("#mnn");if(i)i.value=mnCis(m.n);setT("mntot",mnSpolu(f),1)};
 // zápis do jedla dňa; pri porcii si zapamätá aj „2× rožok“
 function mnZapisat(f,kam){const g=mnG(f),m=MNS(f),u=jednotky(f)[m.j];if(!(g>0))return toast("Zadaj množstvo"),false;

@@ -1046,7 +1046,7 @@ const PREKLAD={
 "Ovocie":["Fruit","Ovoce"],
 "Zmrzliny a nanuky":["Ice cream","Zmrzliny a nanuky"],
 "Sladkosti":["Sweets","Sladkosti"],
-"Kofeínové žuvačky a tablety":["Caffeine gum and tablets","Kofeinové žvýkačky a tablety"],
+"Kofeínové žuvačky, tablety a vrecúška":["Caffeine gum, tablets and pouches","Kofeinové žvýkačky, tablety a sáčky"],"Proteínové a fit potraviny":["Protein and fit foods","Proteinové a fit potraviny"],"Zero sirupy a ochucovadlá":["Zero syrups and flavourings","Zero sirupy a ochucovadla"],"Príchute":["Flavours","Příchutě"],
 "Polievky":["Soups","Polévky"],
 "Alkoholické nápoje":["Alcoholic drinks","Alkoholické nápoje"],
 "Jedlá a prílohy":["Meals and sides","Jídla a přílohy"],

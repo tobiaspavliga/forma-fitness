@@ -419,6 +419,10 @@ button.kcs:active{opacity:.7}
 
 /* Strava: jedlo dňa väčším písmom, zjedené kcal hneď vedľa názvu */
 .mh .mt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}.mh .mt b{font-size:19px}.mh .mt .mu{font-size:14px}
+/* hľadanie jedla + kamera (AI fotka) vedľa */
+.qrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.qrow input{flex:1;min-width:0;margin:0}
+.qcam{flex:none;width:46px;height:46px;border-radius:14px;border:0;background:var(--ac);color:#fff;display:grid;place-items:center;cursor:pointer}
+.sload .sx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:16px;cursor:pointer}.frb{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer} /* ťuknutie na zjedené jedlo → detail */.mh .mt .mkc,.mkc2{font-size:15px;font-weight:700;color:#38bdf8}html[data-theme=light] .mh .mt .mkc,html[data-theme=light] .mkc2{color:#0284c7} /* kcal jedla dňa – svetlomodré */
 
 /* čiarový kód: tlačidlo vo výbere jedla, náhľad kamery s rámikom, fotka nového produktu */
 .kodb{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}

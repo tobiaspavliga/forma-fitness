@@ -8,7 +8,7 @@
    patria výrobcom (pravidlo projektu: nekopírovať cudziu grafiku).
    Riadok: [značka, produkt, typ balenia, farba, dávka g, kofeín mg/dávka, kcal/dávka, sacharidy g/dávka, zloženie, popis dávky]
    Typ: d = dóza (prášok), s = shot, t = tablety/kapsuly, z = žuvačky, v = vrecúška
-   Načítava sa po src/kofein.js – dopĺňa POTR (a kategóriu Kofeínové žuvačky a tablety).
+   Načítava sa po src/kofein.js – dopĺňa POTR (a kategóriu Kofeínové žuvačky, tablety a vrecúška).
    ============================================================ */
 (()=>{
  const PRE=[
@@ -29,7 +29,12 @@
   ["Bucked Up","Bucked Up","d","#be185d",13.5,200,5,1,"citrulín, beta-alanín, betaín, Ashwagandha, kofeín 200 mg","1 odmerka (200 mg)"],
   ["Bucked Up","Mother Bucker","d","#831843",14,400,5,1,"citrulín, beta-alanín, kofeín s dvojitým uvoľňovaním 400 mg","1 odmerka (400 mg)"],
   ["Kaged","Pre-Kaged","d","#0f766e",30,274,40,7,"citrulín, beta-alanín (CarnoSyn), kreatín, BCAA, organický kofeín (PurCaf) 274 mg","1 odmerka (274 mg)"],
-  ["Cellucor","C4 Ultimate","d","#ea580c",14,300,5,1,"citrulín, beta-alanín (CarnoSyn), arginín AKG, kofeín 300 mg","1 odmerka (300 mg)"]];
+  ["Cellucor","C4 Ultimate","d","#ea580c",14,300,5,1,"citrulín, beta-alanín (CarnoSyn), arginín AKG, kofeín 300 mg","1 odmerka (300 mg)"],
+  // doplnené 18. 12. 2026 (Stack3d, etikety v e-shopoch); kcal pri práškoch orientačne – výrobca ich v článku neuvádza
+  ["Veiny Galaxy","Morbidus","d","#4c1d95",19,400,10,2,"citrulín malát 9 g, beta-alanín 4 g, taurín 1 g, fenylalanín 1 g, uridín 0,5 g, fenyletylamín (PEA) 300 mg, orech kráľovský (Juglans regia) 200 mg, Eria jarensis 150 mg, kofeín 400 mg; ďalej rajské zrno, hordenín, huperzín A a synefrín (dávka neuvedená). 25 dávok v dóze 477 g – veľmi silná, nie pre začiatočníkov","1 dávka ≈19 g (400 mg)","3 príchute"],
+  ["Applied Nutrition","ABE (All Black Everything)","d","#111827",10.5,200,10,2,"citrulín malát 2:1 4 g, kreatín 3–3,25 g, beta-alanín 2 g, taurín 200–400 mg (podľa verzie), kofeín 200 mg","1 odmerka 10,5 g (200 mg)","Cool Watermelon, Fruit Punch, Strawberry Mojito, Bubblegum Crush, Cherry Cola, Sour Gummy Bear, Candy Ice Blast, Sour Apple, Baddy Berry, Tropical, Icy Blue Raz, Slush Puppie Twisted Citrus, Energy"],
+  ["Cobra Labs (JNX Sports)","The Curse","d","#15803d",5,155,5,1,"zmes beta-alanín + kreatín monohydrát 3 g, zmes L-citrulín + arginín AKG 900 mg, kofeín 155 mg, výťažok z olivových listov","1 odmerka 5 g (155 mg)","modrá malina, zelené jablko, pomaranč-mango"],
+  ["Insane Labz","Psychotic","d","#7f1d1d",6,400,5,1,"Psychotic Blend (459 mg): kofeín bezvodý – výrobca uvádza spolu asi 400 mg (na etikete nie je presné číslo), AMPiberry, alfa-johimbín, beta-alanín","1 odmerka 6 g (~400 mg)",""]];
  const KOF=[
   ["Military Energy Gum","Kofeínová žuvačka","z","#3f6212",2,100,5,1.3,"kofeín 100 mg na kus","1 kus (100 mg)"],
   ["Run Gum","Energy Gum","z","#facc15",2,50,5,1.3,"kofeín 50 mg, taurín, vitamíny B","1 kus (50 mg)"],
@@ -40,7 +45,24 @@
   ["GoNutrition","Caffeine 200","t","#0f172a",0.5,200,0,0,"kofeín 200 mg; max. 1 tableta za hodinu a 2 za deň","1 tableta (200 mg)"],
   ["Nutrend","Caffeine Boost","t","#16a34a",0.5,200,0,0,"kofeín 200 mg v kapsule","1 kapsula (200 mg)"],
   ["OstroVit","Kofeín 200 mg","t","#f59e0b",0.5,200,0,0,"kofeín 200 mg","1 tableta (200 mg)"],
-  ["Veiny Galaxy","Kofeínové vrecúško","v","#7c3aed",1,200,0,0,"kofeín 200 mg vo vrecúšku pod peru (bez nikotínu)","1 vrecúško (200 mg)"]];
+  ["Veiny Galaxy","Morbidus kofeínové vrecúško","v","#4c1d95",1,200,0,0,"kofeín 200 mg vo vrecúšku pod peru (bez tabaku a nikotínu)","1 vrecúško (200 mg)","citrus, žuvačka (bubblegum)"],
+  ["Veiny Galaxy","Hyperion kofeínové vrecúško","v","#2563eb",1,200,0,0,"kofeín 200 mg vo vrecúšku pod peru (bez tabaku a nikotínu)","1 vrecúško (200 mg)","mango, čučoriedka"],
+  ["Veiny Galaxy","Fatality kofeínové vrecúško","v","#b91c1c",1,200,0,0,"kofeín 200 mg vo vrecúšku pod peru (bez tabaku a nikotínu)","1 vrecúško (200 mg)","Raspberry Mist (malina)"],
+  ["GRINDS","Energy Pouches 80 mg","v","#111827",1,80,0,0,"80 mg prírodného kofeínu + vitamíny B, bez tabaku a nikotínu; 15–18 ks v plechovke","1 vrecúško (80 mg)","kyslé jablko, americká mäta, pikantné mango"],
+  ["GRINDS","Coffee Pouches 25 mg","v","#78350f",1,25,0,0,"1 g mletej kávy ≈ 25 mg kofeínu vo vrecúšku","1 vrecúško (25 mg)","karamel, škoricový slimák (cinnamon roll)"],
+  ["GRINDS","Coffee Pouches Whisky Cola 50 mg","v","#7c2d12",1,50,0,0,"mletá káva, 50 mg kofeínu vo vrecúšku","1 vrecúško (50 mg)","whisky cola"],
+  ["GRINDS","Red Eye Espresso 100 mg","v","#450a0a",1,100,0,0,"1 g mletej kávy, 100 mg kofeínu vo vrecúšku; 12 ks v plechovke","1 vrecúško (100 mg)","espresso"],
+  ["Mojo","Energy Pouches 50 mg","v","#f97316",1,50,0,0,"50 mg kofeínu, bez cukru a kalórií","1 vrecúško (50 mg)","Orange Cream (limitovaná) a ďalšie"],
+  ["Mojo","Energy Pouches 100 mg","v","#ea580c",1,100,0,0,"100 mg kofeínu, bez cukru a kalórií; 15 ks v balení","1 vrecúško (100 mg)","ružová limonáda, sladká mäta, mango-marakuja-guava, melón"],
+  ["Wip","Energy Pouches 200 mg","v","#0f172a",1,200,0,0,"200 mg kofeínu vo vrecúšku","1 vrecúško (200 mg)","kyslá čerešňa, mäta, pomaranč-citrus, jahoda-kiwi, ovocný punč, modrá malina"],
+  ["G FUEL","Energy Pouches 50 mg","v","#16a34a",1,50,0,0,"50 mg kofeínu vo vrecúšku; 20 ks v plechovke","1 vrecúško (50 mg)",""],
+  ["Muse","Focus 70 mg","v","#7c3aed",1,70,0,0,"70 mg kofeínu vo vrecúšku","1 vrecúško (70 mg)","Iron Brew, Blue Razz Lemonade"],
+  ["Muse","Boost 140 mg","v","#6d28d9",1,140,0,0,"140 mg kofeínu vo vrecúšku","1 vrecúško (140 mg)","Iron Brew, Blue Razz Lemonade"],
+  ["Muse","Surge 200 mg","v","#5b21b6",1,200,0,0,"200 mg kofeínu vo vrecúšku","1 vrecúško (200 mg)","Iron Brew, Blue Razz Lemonade"],
+  ["X-Booster","Energy Pouches 40 mg","v","#0ea5e9",1,40,0,0,"40 mg kofeínu vo vrecúšku (aj 80 a 120 mg)","1 vrecúško (40 mg)","káva a karamel, žuvačka a ďalšie"],
+  ["X-Booster","Energy Pouches 80 mg","v","#0284c7",1,80,0,0,"80 mg kofeínu vo vrecúšku","1 vrecúško (80 mg)","káva a karamel, žuvačka a ďalšie"],
+  ["X-Booster","Energy Pouches 120 mg","v","#0369a1",1,120,0,0,"120 mg kofeínu vo vrecúšku","1 vrecúško (120 mg)","káva a karamel, žuvačka a ďalšie"],
+  ["C4","Energy Pouches 100 mg","v","#ea580c",1,100,0,0,"100 mg kofeínu vo vrecúšku","1 vrecúško (100 mg)","Strawberry Blast (jahoda)"]];
 
  // súbor beží pred mobile.js – vlastné malé pomocné funkcie
  const r1=x=>Math.round(x*10)/10,html=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -54,11 +76,11 @@
    v:`<ellipse cx="50" cy="38" rx="34" ry="10" fill="#111"/><path d="M16 38v28c0 6 15 11 34 11s34-5 34-11V38" fill="${c}"/>${T.replace('y="66"','y="62"')}`}[typ];
   return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${svg}</svg>`};
 
- PKAT.push(["Kofeínové žuvačky a tablety","🍬"]);
- const add=(cat,e)=>([b,n,typ,col,g,mg,kc,sc,z,u])=>POTR.push({n:`${b===n?b:b+" "+n}`,b,c:cat,e,
+ PKAT.push(["Kofeínové žuvačky, tablety a vrecúška","🍬"]);
+ const add=(cat,e)=>([b,n,typ,col,g,mg,kc,sc,z,u,pr])=>POTR.push({n:`${b===n?b:b+" "+n}`,b,c:cat,e,pr:pr||"",
   k:Math.round(kc/g*100),p:0,s:r1(sc/g*100),f:0,fi:0,su:0,sa:0,caf:Math.round(mg/g*100), // na 100 g (prepočet z dávky)
   g,u,z,svg:ill(typ,col,b),w:""});
  // značkové predtréningovky dáme pred všeobecné (v kategórii budú hore)
  const pre=[];PRE.forEach(add("Predtréningovky","💥"));pre.push(...POTR.splice(POTR.length-PRE.length));
- POTR.splice(POTR.findIndex(x=>x.c=="Predtréningovky"),0,...pre);KOF.forEach(add("Kofeínové žuvačky a tablety","🍬"));
+ POTR.splice(POTR.findIndex(x=>x.c=="Predtréningovky"),0,...pre);KOF.forEach(add("Kofeínové žuvačky, tablety a vrecúška","🍬"));
 })();
