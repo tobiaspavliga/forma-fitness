@@ -2009,5 +2009,20 @@ const PREKLAD={
 "Skontroluj, či máš platnú permanentku (Domov → Permanentka). Po kúpe stačí znova ukázať QR kód alebo ťuknúť na Naskenovať QR fitka.":["Check that you have a valid membership (Home → Membership). After buying, just show the QR code again or tap Scan the gym QR.","Zkontroluj, že máš platnou permanentku (Domů → Permanentka). Po koupi stačí znovu ukázat QR kód nebo ťuknout na Naskenovat QR fitka."],
 "Vstup":["Entry","Vstup"],
 "Môj QR kód":["My QR code","Můj QR kód"],
-"Naskenovať QR fitka":["Scan the gym QR","Naskenovat QR fitka"]
+"Naskenovať QR fitka":["Scan the gym QR","Naskenovat QR fitka"],
+"Zahrievacie série":["Warm-up sets", "Zahřívací série"],
+"Oddych po sérii":["Rest after set", "Odpočinek po sérii"],
+"Odporúčanie":["Recommendation", "Doporučení"],
+"Použiť":["Apply", "Použít"],
+"opak.":["reps", "opak."],
+"drop":["drop", "drop"],
+"Základný silový cvik":["Main strength lift", "Základní silový cvik"],
+"Viackĺbový cvik":["Compound exercise", "Vícekloubový cvik"],
+"Izolovaný cvik":["Isolation exercise", "Izolovaný cvik"],
+"Cvik na brucho a stred tela":["Core exercise", "Cvik na břicho a střed těla"],
+"Nastavené podľa odporúčania":["Set as recommended", "Nastaveno podle doporučení"],
+"Ťažká váha a menej opakovaní. Pred pracovnými sériami 2 zahrievacie, drop série radšej nie – pri únave trpí technika.":["Heavy weight, fewer reps. Do 2 warm-up sets before your working sets; skip drop sets – technique suffers when you're tired.", "Těžká váha a méně opakování. Před pracovními sériemi 2 zahřívací, drop série raději ne – při únavě trpí technika."],
+"Zapája viac svalov naraz. Stačí 1 zahrievacia séria; drop sériu daj najviac na koniec.":["Works several muscles at once. One warm-up set is enough; add a drop set only at the very end, if at all.", "Zapojuje víc svalů najednou. Stačí 1 zahřívací série; drop sérii dej nanejvýš na konec."],
+"Precvičí jeden sval menšou váhou. Zahrievať netreba, jedna drop séria na konci sval dobre dobije.":["Targets one muscle with lighter weight. No warm-up needed; one drop set at the end finishes the muscle off well.", "Procvičí jeden sval menší váhou. Zahřívat netřeba, jedna drop série na konci sval dobře dorazí."],
+"Pomaly a kontrolovane, s krátkym oddychom. Zahrievacie ani drop série netreba.":["Slow and controlled, with short rests. No warm-up or drop sets needed.", "Pomalu a kontrolovaně, s krátkým odpočinkem. Zahřívací ani drop série netřeba."]
 };
