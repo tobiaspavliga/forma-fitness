@@ -22,10 +22,7 @@ const ownE=f=>f.c=="Recepty"?"📖":"⭐"; // ikona vlastných jedál a receptov
 // "k<kód>" = produkt komunity (src/kody.js)
 const getF=id=>id[0]=="k"?komF(id.slice(1)):id[0]=="o"?OFF.p[id.slice(1)]:id[0]=="p"?POTR[+id.slice(1)]:{...DB.fdb[+id.slice(1)],por:true,e:ownE(DB.fdb[+id.slice(1)])};
 let FK="";                                          // vybraná kategória vo výbere jedla
-/* ＋ v karte Kalórie: zapísať jedlo podľa času (8:00 → Raňajky…) alebo vybrať, do ktorého jedla dňa */
-SHEETS.jedloDo=()=>{const t=mealNow();
- return hdl("Pridať jedlo")+`<div class="shc"><div class="jdr"><button class="btn big" data-a="jedloDo" data-i="${t}">＋ ${t}<span class="jdt">podľa času</span></button><button class="aic" data-a="ainOtvor" data-i="${t}" aria-label="AI navrhne jedlo">AI</button></div>
- <div class="lab">Alebo vyber, kam to zapísať</div><div class="jdg">${MEALS.map(m=>`<button class="btn ${m==t?"":"g"}" data-a="jedloDo" data-i="${m}">${m}</button>`).join("")}</div></div>`};
+/* ＋ v karte Kalórie: rovno výber jedla, zapíše sa do jedla dňa podľa času (8:00 → Raňajky…) */
 ACT.jedloDo=m=>{SH=null;S[tab].push({v:"add",p:m,bt:curT});render("push")};
 /* ⋯ pri zjedenom jedle: kopírovať alebo presunúť do iného jedla dňa – dnes alebo na ďalších 6 dní
    (budúce dni čakajú v DB.fmPlan[dátum][jedlo], v ten deň ich native.js pridá do DB.fm) */

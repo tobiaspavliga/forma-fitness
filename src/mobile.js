@@ -181,11 +181,11 @@ const restHTML=()=>R.on?`<div class="timer">${fmt(Math.max(0,DB.rest-R.t))}</div
 const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="set" style="grid-template-columns:1fr auto"><span>${p[0]}<span class="mu sm"> · +${p[2]} dní</span></span><button class="btn" data-a="plan" data-i="${i}">${String(p[1]).replace(".",",")} €</button></div>`).join("")}<div class="mu sm" style="margin-top:8px">Platba: ${payLabel()} · <button class="lnk2" data-a="go" data-v="cards" data-i="">zmeniť</button></div></div>`;
 /* kalórie: v strede koláčový graf – koľko máme zjesť (cieľ + aktivita), v ňom zjedené a percento;
    naľavo zjedené (ťuknutím zapíšeš jedlo), napravo spálené (ťuknutím zapíšeš spálené kalórie);
-   dole vľavo kamera (AI fotka jedla), vpravo ＋ = pridať jedlo (podľa času alebo vybrané jedlo dňa – panel jedloDo v strava.js) */
+   dole vľavo kamera (AI fotka jedla), vpravo ＋ = rovno výber jedla do jedla dňa podľa času (ACT.jedloDo v strava.js) */
 const calorieHTML=()=>{const e=Math.round(sum("k")),b=burn(),g=DB.goal.kcal+b,p=Math.round(e/g*100);
  return `<div class="kc3"><button class="kcs" data-a="go" data-v="add" data-i="${mealNow()}" aria-label="Zapísať jedlo"><span class="kci">🍽️</span><b>${e}</b><span>zjedené kcal</span></button>${ring(e,g,e,p+" % z "+g,pc3(p))}
  <button class="kcs" data-a="go" data-v="activity" data-i="" aria-label="Zapísať spálené kalórie"><span class="kci">🔥</span><b>${b}</b><span>spálené kcal</span></button></div>
- <div class="kcb"><button class="cam" data-a="foto" aria-label="Odfotiť jedlo – AI ho rozpozná">${CAM}</button><button class="cam" data-a="sheet" data-v="jedloDo" data-i="" aria-label="Pridať jedlo">${ico('<path d="M12 5v14M5 12h14"/>')}</button></div>`};
+ <div class="kcb"><button class="cam" data-a="foto" aria-label="Odfotiť jedlo – AI ho rozpozná">${CAM}</button><button class="cam" data-a="jedloDo" data-i="${mealNow()}" aria-label="Pridať jedlo">${ico('<path d="M12 5v14M5 12h14"/>')}</button></div>`};
 const hist=d=>dstate(new Date(TD.getFullYear(),TD.getMonth(),d,12));
 /* kalendár po mesiacoch: calM = posun od aktuálneho mesiaca (0 = teraz, −1 = minulý…)
    dozadu najďalej po mesiac prvého zápisu (DB.od alebo najstarší odcvičený deň), dopredu 2 mesiace na plánovanie */
