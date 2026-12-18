@@ -30,8 +30,8 @@ const NAV=[["home","home",`<path d="${DOM}"/>`,`<path d="${DOM}"/>`],
 const icoF=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; // vyplnená ikona
 /* --- dáta --- */
 Object.assign(DB.me,{user:"marek.fit",age:17,h:181});
-DB.lib=[["Bench press","Dolný hrudník"],["Šikmý bench","Horný hrudník"],["Incline Dumbbell Bench Press","Horný hrudník"],["Tlaky na ramená","Ramená"],["Upažovanie","Ramená"],["Mŕtvy ťah","Chrbát"],["Zhyby","Chrbát"],["Veslovanie","Chrbát"],["Biceps","Biceps"],["Kladivové zdvihy","Biceps"],["Dipy","Triceps"],["Francúzsky tlak","Triceps"],["Plank","Core"],["Drep","Nohy"],["Rumunský mŕtvy ťah","Nohy"],["Lýtka","Nohy"],["Výpady","Nohy"],["Leg press","Nohy"],["Hamstringy","Nohy"]];
-DB.ex.Full=["Drep","Bench press","Veslovanie"];DB.extra={};
+DB.lib=[]; // vlastné cviky (mimo knižnice LIB); staré slovenské názvy prevedie cvStare() v cviky-popis.js
+DB.ex.Full=["Squat (Barbell)","Bench Press (Barbell)","Bent Over Row (Barbell)"];DB.extra={};
 /* potraviny: [názov, kategória, kcal, B, S, T, vláknina, cukor, soľ, jednotka, suroviny, postup, hmotnosť porcie v g] */
 DB.fdb=[["Ovsená kaša s proteínom","Moje jedlá",520,38,62,12,8,9,.4,"1 porcia",,,400],["Tvaroh s ovocím","Moje jedlá",310,34,28,6,3,14,.3,"1 porcia",,,300],["Kuracie s ryžou a brokolicou","Moje jedlá",640,52,70,14,7,3,1.2,"1 porcia",,,450],
  ["Proteínové palacinky","Recepty",430,36,46,10,5,8,.6,"15 min","50 g ovsené vločky, 1 scoop proteín, 2 vajcia, banán","Rozmixuj, smaž po 2 min z každej strany.",280],["Losos s batátmi","Recepty",710,46,55,32,9,10,1,"30 min","150 g losos, 250 g batáty, špenát","Batáty peč 25 min na 200 °C, losos pridaj na posledných 10 min.",450],["Tuniakový wrap","Recepty",480,41,44,14,5,4,1.5,"8 min","tortilla, tuniak, jogurt, uhorka","Zmiešaj tuniaka s jogurtom, naplň tortillu a zroluj.",250],
@@ -49,13 +49,13 @@ function freq8(){if(DB.demo)return DB.freq;const mon=new Date(TD);mon.setDate(TD
 // séria dní: odcvičené dni a voľná podľa plánu idú za sebou; vynechaný tréning sériu preruší (dnešok ešte nie)
 function streak(){if(DB.demo)return DB.me.streak;let n=0;const d=new Date(TD);if(!DB.done[isoOf(d)])d.setDate(d.getDate()-1);
  for(let i=0;i<400;i++){const k=isoOf(d);if(DB.od&&k<DB.od)break;const s=dstate(d);if(s=="d"||s=="r"&&Object.keys(DB.done).length)n++;else break;d.setDate(d.getDate()-1)}return n}
-DB.sess={"Bench press":[["12.9.",70],["19.9.",72.5],["26.9.",75],["3.10.",75],["10.10.",77.5],["17.10.",80]],"Drep":[["13.9.",90],["20.9.",95],["27.9.",100],["4.10.",100],["11.10.",105]],"Mŕtvy ťah":[["14.9.",110],["21.9.",115],["28.9.",120],["5.10.",125]]};
+DB.sess={"Bench Press (Barbell)":[["12.9.",70],["19.9.",72.5],["26.9.",75],["3.10.",75],["10.10.",77.5],["17.10.",80]],"Squat (Barbell)":[["13.9.",90],["20.9.",95],["27.9.",100],["4.10.",100],["11.10.",105]],"Deadlift (Barbell)":[["14.9.",110],["21.9.",115],["28.9.",120],["5.10.",125]]};
 DB.mus=[["Horný hrudník","peak"],["Dolný hrudník","peak"],["Chrbát","growth"],["Ramená","growth"],["Biceps","rest"],["Triceps","peak"],["Core","growth"],["Nohy","rest"]];
 const PRICES=[["Mesačná Basic",29,30],["Mesačná Premium",39,30],["10-vstupová",45,60],["Ročná",349,365]];
 const PLANS=[["Push/Pull/Legs + Upper/Lower",DB.split],["Upper/Lower 4×",{Po:"Upper",Ut:"Lower",St:"Voľno",Št:"Upper",Pi:"Lower",So:"Voľno",Ne:"Voľno"}],["Full Body 3×",{Po:"Full",Ut:"Voľno",St:"Full",Št:"Voľno",Pi:"Full",So:"Voľno",Ne:"Voľno"}]];
 /* --- stav --- */
 const S={home:[{v:"home"}],train:[{v:"train"}],food:[{v:"food"}],prog:[{v:"prog"}],prof:[{v:"prof"}]};
-let ADDM="Raňajky",curT="",planIx=0,buy=false,sx="Bench press",wI;
+let ADDM="Raňajky",curT="",planIx=0,buy=false,sx="Bench Press (Barbell)",wI;
 const R={on:false,t:0};
 const split=()=>PLANS[planIx][1],MU=n=>isK(n)?"Kardio":(DB.lib.find(l=>l[0]==n)||LIB.find(l=>l[0]==n)||[0,"Core"])[1],exs=w=>[...(DB.ex[w]||[]),...(DB.extra[w]||[])];
 const fe=x=>typeof x=="number"?{...DB.fdb[x],g:0,x:1,e:DB.fdb[x].c=="Recepty"?"📖":"⭐"}:x; // záznam zjedeného jedla (staršie údaje = index do DB.fdb)

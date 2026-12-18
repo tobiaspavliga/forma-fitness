@@ -10,8 +10,8 @@
    Načíta sa po cloud.js a pred main.js. Na stránkach ukazka*.html nie je (tam je src/ukazka.js).
    ============================================================ */
 // cviky splitu: [názov, kg na začiatku, prídavok kg za každý cyklus Upper/Lower/Rest, opakovania, série] – 0 kg = vlastná váha
-const MG_UP=[["Bench press",80,.7,8,4],["Veslovanie",70,.6,10,4],["Tlaky na ramená",45,.35,8,3],["Zhyby",0,0,10,3],["Upažovanie",10,.1,12,3],["Biceps",30,.25,10,3],["Francúzsky tlak",25,.25,10,3]];
-const MG_LO=[["Drep",100,.8,6,4],["Rumunský mŕtvy ťah",90,.7,8,4],["Leg press",180,1.5,10,3],["Výpady",20,.15,10,3],["Hamstringy",40,.3,12,3],["Lýtka",80,.5,15,3]];
+const MG_UP=[["Bench Press (Barbell)",80,.7,8,4],["Bent Over Row (Barbell)",70,.6,10,4],["Overhead Press (Dumbbell)",45,.35,8,3],["Pull-Up (Bodyweight)",0,0,10,3],["Lateral Raise (Dumbbell)",10,.1,12,3],["Bicep Curl (Dumbbell)",30,.25,10,3],["Skull Crusher (EZ Bar)",25,.25,10,3]];
+const MG_LO=[["Squat (Barbell)",100,.8,6,4],["Romanian Deadlift (Barbell)",90,.7,8,4],["Leg Press (Machine)",180,1.5,10,3],["Lunge (Dumbbell)",20,.15,10,3],["Lying Leg Curl (Machine)",40,.3,12,3],["Standing Calf Raise (Machine)",80,.5,15,3]];
 const mgDen=n=>{const d=new Date(TD);d.setDate(d.getDate()+n);return d},mgDm=d=>d.getDate()+"."+(d.getMonth()+1)+".";
 const mgId=()=>DB.ufit||(DB.mgym?"mgym":""); // účet ktorého fitka je v telefóne ("" = žiadny)
 

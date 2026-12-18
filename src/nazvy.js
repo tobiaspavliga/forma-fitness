@@ -46,9 +46,10 @@ const NAZM=(()=>{const M={};for(const l of LIB){const x=l[0],eq=NAZ_EQ[l[3]]?l[3
  const SK=bez?sk:sk.replace(/ \([^)]*\)/,"")+` (${NAZ_EQ[eq]})`,CS=NAZ_CS.reduce((t,[a,c])=>t.replace(a,c),SK);
  const EN={"Rope Pushdown":"Triceps Rope Pushdown","Bar Pushdown":"Triceps Pushdown","Reverse Grip Pushdown":"Reverse Grip Triceps Pushdown","Single Arm Pushdown":"Single Arm Triceps Pushdown","21s":"21s Bicep Curl","Shoulder Press":"Shoulder Press","Back Extension":"Hyperextension (Back Extension)","Pec Deck":"Pec Deck (Butterfly)","Seated Row":"Seated Row"}[b]||b;
  const eqE=eq=="Smith"?"Smith Machine":eq,md=EN.match(/^((?:Incline|Decline|Seated|Standing|Lying|Paused|(?:Single|Close|Wide|Reverse|Neutral) (?:Arm|Leg|Grip)) )?(.*)$/); // Incline Barbell Bench Press
- M[x]={SK,CS,EN:!/\)$/.test(x)||eq=="Bodyweight"||sam||EN.toLowerCase().includes(eq.toLowerCase())?EN:(md[1]||"")+eqE+" "+md[2],q:[x,SK,al,NAZ_EQ[eq]||""].join(" ")}}
+ M[x]={SK,CS,EN:!/\)$/.test(x)||eq=="Bodyweight"||sam||EN.toLowerCase().includes(eq.toLowerCase())?EN:(md[1]||"")+eqE+" "+md[2],q:[x,SK,CS,al,NAZ_EQ[eq]||""].join(" ")}}
  return M})();
 // názov na obrazovku / text na hľadanie (vlastné cviky ostanú, ako ich človek nazval)
-const cvN=x=>NAZM[x]?.[ST.lang]||x,cvQ=x=>NAZM[x]?.q||x;
+// názvy cvikov sú vo všetkých jazykoch svetovo známe anglické (EN); slovenské a české názvy ostávajú na hľadanie (q)
+const cvN=x=>NAZM[x]?.EN||x,cvQ=x=>NAZM[x]?.q||x;
 // všetky názvy z knižnice v ľubovoľnom texte (dlhšie najprv) – pre jazyk.js
 const NAZR=new RegExp("(?<![\\p{L}\\d])("+Object.keys(NAZM).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\p{L}\\d]| \\()","gu");

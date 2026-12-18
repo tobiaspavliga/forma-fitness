@@ -626,6 +626,17 @@ const CVA={"Bench press":"Bench Press (Barbell)","Šikmý bench":"Incline Bench 
  "Veslovanie":"Bent Over Row (Barbell)","Biceps":"Bicep Curl (Dumbbell)","Kladivové zdvihy":"Hammer Curl (Dumbbell)","Dipy":"Chest Dip (Bodyweight)",
  "Francúzsky tlak":"Skull Crusher (EZ Bar)","Plank":"Plank (Bodyweight)","Drep":"Squat (Barbell)","Rumunský mŕtvy ťah":"Romanian Deadlift (Barbell)",
  "Lýtka":"Standing Calf Raise (Machine)","Výpady":"Lunge (Dumbbell)","Leg press":"Leg Press (Machine)","Hamstringy":"Lying Leg Curl (Machine)"};
+/* staršie uložené dáta: cviky s vlastnými slovenskými názvami („Bench press“, „Zhyby“…) → cvik z knižnice,
+   aby sa všade ukázal svetovo známy anglický názov (cvN v nazvy.js). Dipy idú na triceps (boli v partii Triceps).
+   Prevedie splity, nastavenia, históriu, rekordy aj prebiehajúci tréning; keď už nový názov existuje, záznamy sa spoja. */
+const CV_STARE={...CVA,"Dipy":"Triceps Dip (Bodyweight)"};
+function cvStare(){const n=x=>CV_STARE[x]&&!LIB.some(l=>l[0]==x)?CV_STARE[x]:x,
+  kl=(o,spoj)=>{if(!o)return;for(const k of Object.keys(o)){const m=n(k);if(m==k)continue;o[m]=m in o?spoj(o[m],o[k]):o[k];delete o[k]}},
+  zoz=L=>L&&L.forEach((x,i)=>L[i]=n(x));
+ Object.values(DB.ex||{}).forEach(zoz);Object.values(DB.extra||{}).forEach(zoz);Object.values(DB.exc||{}).forEach(o=>kl(o,a=>a));
+ kl(DB.log,(a,b)=>[...b,...a]);kl(DB.sess,(a,b)=>[...b,...a]);kl(DB.prev,a=>a);kl(DB.rek,a=>a);kl(DB.uni,a=>a);
+ (DB.tren||[]).forEach(t=>kl(t.x,(a,b)=>[...b,...a]));DB.wo?.ex?.forEach(e=>e.n=n(e.n));
+ if(DB.lib)DB.lib=DB.lib.filter(l=>n(l[0])==l[0])}
 // vybavenie → krátka poznámka a pomôcka na obrázku
 const EQN={Barbell:["Veľká činka – najviac váhy, obe ruky pracujú spolu.","bar"],Dumbbell:["Jednoručky – väčší rozsah a každá strana pracuje sama.","db"],
  Cable:["Kladka – napätie v celom rozsahu pohybu.","cab"],Machine:["Stroj – stabilná dráha. Nastav sedadlo tak, aby os stroja bola pri pracujúcom kĺbe.","m"],
@@ -677,7 +688,7 @@ function cvHTML(x){if(isK(x))return kHTML(x); // kardio má vlastný detail (src
  <h2 style="margin:12px 0 2px">${esc(x)}</h2><div class="mu sm">${esc([g,sv,I.eq].filter(Boolean).join(" · "))}</div>
  ${I.cvp[2]?`<p class="sm" style="margin:8px 0 0">${esc(I.cvp[2])}</p>`:""}
  <div class="lab">Zapojené svaly</div><div class="card cvsv"><div class="cvsv-t">${body(m=>z[m]>=1?MC:z[m]?"#7fd8df":"","100%")}</div>
-  <div><div class="sm"><i class="dot" style="background:var(--ac)"></i><b>Hlavný:</b> ${esc(g)}${sv?` <span class="mu">(${esc(sv)})</span>`:""}</div>
+  <div><div class="sm"><i class="dot" style="background:var(--ac)"></i><b>Hlavný:</b> ${esc(g)}${sv?` <span class="mu">(<span>${esc(sv)}</span>)</span>`:""}</div>
   ${pom.length?`<div class="sm" style="margin-top:8px"><i class="dot" style="background:#7fd8df"></i><b>Pomocné:</b> ${pom.map(esc).join(", ")}</div>`:""}</div></div>
  <div class="lab">Ako na to</div><div class="card"><ol class="cvk">${T.slice(0,-1).map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
   ${I.eq&&EQN[I.eq]?`<div class="sm mu" style="margin-top:10px">🛠 ${esc(EQN[I.eq][0])}</div>`:""}
