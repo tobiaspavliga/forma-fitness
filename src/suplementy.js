@@ -8,47 +8,78 @@
    ============================================================ */
 /* vlastné kreslené obrázky suplementov (SVG, bez cudzích fotiek) – podľa toho, ako sa suplement predáva:
    p = prášok: dóza + odmerka s práškom · t = tablety: krabička + vysypané tablety · k = kapsuly: krabička + kapsuly
-   o = olejové kapsuly: fľaštička + zlaté kapsuly · e = šumivé tablety: tuba + pohár so šumiacou tabletou
+   o = olejové kapsuly: fľaštička + mäkké kapsuly · e = šumivé tablety: tuba + pohár so šumiacou tabletou
    f = kvapky: fľaštička s kvapkadlom + odmerka · l = nápoj: fľaša + pohár
-   c = farba balenia, l = nápis na obale, x = farba obsahu (prášok, tablety, tekutina) */
+   c = farba balenia, l = nápis na obale, x = farba obsahu (prášok, tablety, tekutina).
+   Prechody farieb (gradienty) majú id podľa poradia obrázka, aby sa dva obrázky na stránke nebili. */
+let SUP_N=0;
 function supSvg(b,c,l,x){
+ const id="sg"+(++SUP_N),u=k=>`url(#${id}${k})`;
  const sv=t=>t.replace(/[&<>]/g,z=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[z]));
  const jas=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
  const tmavy=h=>jas(h)>165?"#1f2937":h; // nápis na bielom štítku: farba balenia, pri svetlej farbe tmavý
- // nápis: písmo sa zmenší podľa šírky štítku a dĺžky textu
- const T=(cx,cy,w,farba=tmavy(c),max=18)=>`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(max,w/(.64*Math.max(2,l.length))).toFixed(1)}" font-weight="800" fill="${farba}" font-family="Arial,Helvetica,sans-serif">${sv(l)}</text>`;
- const tien=(cx,rx)=>`<ellipse cx="${cx}" cy="91" rx="${rx}" ry="3.2" fill="rgba(0,0,0,.35)"/>`;
- const lesk=(X,Y,H)=>`<rect x="${X}" y="${Y}" width="4" height="${H}" rx="2" fill="#fff" opacity=".22"/>`;
- // krabička (krabica z lekárne) – predná stena, vrch a bok pre 3D dojem
- const krab=`${tien(38,32)}<path d="M10 30 L20 21 H66 L56 30z" fill="${c}" opacity=".75"/><path d="M56 30 L66 21 V80 L56 89z" fill="${c}"/><path d="M56 30 L66 21 V80 L56 89z" fill="#000" opacity=".28"/>
-  <rect x="10" y="30" width="46" height="59" fill="#f8fafc"/><rect x="10" y="30" width="46" height="15" fill="${c}"/><rect x="10" y="75" width="46" height="6" fill="${c}" opacity=".85"/>${T(33,60,40)}`;
- const tableta=(X,Y,r=6.5)=>`<g><ellipse cx="${X}" cy="${Y+1.5}" rx="${r}" ry="${r*.55}" fill="rgba(0,0,0,.25)"/><ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r*.62}" fill="${x}" stroke="rgba(0,0,0,.18)" stroke-width=".8"/><path d="M${X-r*.6} ${Y}h${r*1.2}" stroke="rgba(0,0,0,.2)" stroke-width="1"/><ellipse cx="${X-r*.3}" cy="${Y-r*.25}" rx="${r*.35}" ry="${r*.15}" fill="#fff" opacity=".5"/></g>`;
- const kapsula=(X,Y,u)=>`<g transform="rotate(${u} ${X} ${Y})"><rect x="${X-9}" y="${Y-4}" width="18" height="8" rx="4" fill="${x}"/><path d="M${X} ${Y-4}h5a4 4 0 0 1 0 8h-5z" fill="${c}"/><rect x="${X-7}" y="${Y-2.6}" width="12" height="1.6" rx=".8" fill="#fff" opacity=".45"/></g>`;
- const softgel=(X,Y,u)=>`<g transform="rotate(${u} ${X} ${Y})"><ellipse cx="${X}" cy="${Y}" rx="9" ry="5.5" fill="${x}" opacity=".95"/><ellipse cx="${X}" cy="${Y}" rx="9" ry="5.5" fill="none" stroke="rgba(0,0,0,.18)"/><ellipse cx="${X-3}" cy="${Y-2}" rx="3.5" ry="1.4" fill="#fff" opacity=".7"/></g>`;
+ const T=(cx,cy,w,farba=tmavy(c),max=16)=>`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(max,w/(.64*Math.max(2,l.length))).toFixed(1)}" font-weight="900" fill="${farba}" font-family="Arial,Helvetica,sans-serif" letter-spacing="-.3">${sv(l)}</text>`;
+ const maly=(cx,cy,t,farba="#64748b",f=4.2)=>`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${f}" font-weight="700" fill="${farba}" font-family="Arial,Helvetica,sans-serif">${t}</text>`;
+ const riadky=(X,Y,w,n=2)=>Array.from({length:n},(_,i)=>`<rect x="${X}" y="${Y+i*2.6}" width="${w-i*w*.3}" height="1.1" rx=".5" fill="#94a3b8" opacity=".6"/>`).join("");
+ const tien=(cx,rx)=>`<ellipse cx="${cx}" cy="91.5" rx="${rx}" ry="3.6" fill="url(#${id}sh)"/>`;
+ // spoločné prechody: tieň na zemi, balenie (svetlo zľava), sklo, obsah (tablety, kapsuly – guľatý odlesk)
+ const defs=`<defs>
+  <radialGradient id="${id}sh"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset=".75" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+  <linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+  <radialGradient id="${id}x" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${x}"/><stop offset="1" stop-color="${x}"/></radialGradient>
+  <radialGradient id="${id}g" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".2" stop-color="${x}" stop-opacity=".95"/><stop offset="1" stop-color="${x}" stop-opacity=".75"/></radialGradient>
+  <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+  <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x}" stop-opacity=".75"/><stop offset="1" stop-color="${x}"/></linearGradient></defs>`;
+ const lesk=(X,Y,H,w=3.5)=>`<rect x="${X}" y="${Y}" width="${w}" height="${H}" rx="${w/2}" fill="#fff" opacity=".35"/>`;
+ // tableta: 3D (hrana, vrch s odleskom, deliaca ryha); pol = rozlomená
+ const tableta=(X,Y,r=6.5,pol=0)=>pol?`<g><path d="M${X-r} ${Y} a${r} ${r*.62} 0 0 1 ${r} ${-r*.62} v${r*1.24} a${r} ${r*.62} 0 0 1 ${-r} ${-r*.62}z" fill="${x}" stroke="rgba(0,0,0,.2)" stroke-width=".7"/><path d="M${X} ${Y-r*.62} v${r*1.24}" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/></g>`
+  :`<g><ellipse cx="${X}" cy="${Y+2}" rx="${r}" ry="${r*.62}" fill="#000" opacity=".25"/><ellipse cx="${X}" cy="${Y+1.2}" rx="${r}" ry="${r*.62}" fill="${x}"/><ellipse cx="${X}" cy="${Y+1.2}" rx="${r}" ry="${r*.62}" fill="#000" opacity=".18"/><ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r*.62}" fill="url(#${id}x)" stroke="rgba(0,0,0,.15)" stroke-width=".6"/><path d="M${X-r*.65} ${Y+.2}h${r*1.3}" stroke="rgba(0,0,0,.22)" stroke-width="1"/></g>`;
+ const kapsula=(X,Y,r)=>`<g transform="rotate(${r} ${X} ${Y})"><rect x="${X-10}" y="${Y-4.5}" width="20" height="9" rx="4.5" fill="url(#${id}x)"/><path d="M${X} ${Y-4.5}h5.5a4.5 4.5 0 0 1 0 9h-5.5z" fill="${c}"/><path d="M${X} ${Y-4.5}h5.5a4.5 4.5 0 0 1 0 9h-5.5z" fill="url(#${id}v)"/><path d="M${X-.4} ${Y-4.5}v9" stroke="#000" stroke-opacity=".2" stroke-width=".8"/><rect x="${X-8}" y="${Y-3}" width="14" height="1.6" rx=".8" fill="#fff" opacity=".6"/></g>`;
+ const softgel=(X,Y,r)=>`<g transform="rotate(${r} ${X} ${Y})"><ellipse cx="${X}" cy="${Y+1.5}" rx="9.5" ry="5.5" fill="#000" opacity=".25"/><ellipse cx="${X}" cy="${Y}" rx="9.5" ry="6" fill="url(#${id}g)"/><path d="M${X-9.5} ${Y}h19" stroke="#000" stroke-opacity=".12" stroke-width=".7"/><ellipse cx="${X-3.5}" cy="${Y-2.3}" rx="3.6" ry="1.4" fill="#fff" opacity=".85"/></g>`;
+ // krabička z lekárne: predná stena so štítkom, vrch s chlopňou, bok s čiarovým kódom
+ const krab=(mn)=>`${tien(40,33)}<path d="M9 30 L20 20 H67 L56 30z" fill="${c}"/><path d="M9 30 L20 20 H67 L56 30z" fill="#fff" opacity=".3"/><path d="M14 30 L24 21" stroke="#000" stroke-opacity=".15" stroke-width=".8"/><path d="M22 26 H58" stroke="#000" stroke-opacity=".12" stroke-width=".8"/>
+  <path d="M56 30 L67 20 V79 L56 89z" fill="${c}"/><path d="M56 30 L67 20 V79 L56 89z" fill="#000" opacity=".32"/><g fill="#fff" opacity=".75">${[0,1.6,2.6,4.4,5.4,7,8.4,9.2].map(d=>`<rect x="${58.5+d*.8}" y="${66-d*.8}" width=".6" height="12"/>`).join("")}</g>
+  <rect x="9" y="30" width="47" height="59" fill="#f8fafc"/><rect x="9" y="30" width="47" height="59" fill="url(#${id}b)"/><rect x="9" y="30" width="47" height="16" fill="${c}"/><rect x="9" y="30" width="47" height="16" fill="url(#${id}v)"/>
+  <circle cx="16" cy="38" r="3" fill="#fff" opacity=".9"/><path d="M14.6 38h2.8M16 36.6v2.8" stroke="${c}" stroke-width="1.1"/>${riadky(22,36.5,26)}
+  ${T(32.5,57,41)}${riadky(18,66,29)}<rect x="9" y="76" width="47" height="5" fill="${c}" opacity=".85"/>${maly(32.5,84.5,mn)}`;
  const g={
-  // dóza s viečkom a štítkom + odmerka s kôpkou prášku
-  p:`${tien(44,38)}<rect x="12" y="20" width="48" height="11" rx="4" fill="#1f2937"/><rect x="12" y="26" width="48" height="3" fill="#000" opacity=".3"/>
-   <rect x="9" y="29" width="54" height="60" rx="9" fill="${c}"/>${lesk(14,34,48)}<rect x="9" y="45" width="54" height="27" fill="#fff" opacity=".94"/>${T(36,58.5,48)}
-   <path d="M76 72 L95 58" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="M58 72 h26 v7 a9 9 0 0 1 -9 9 h-8 a9 9 0 0 1 -9 -9z" fill="${c}"/><path d="M58 72 h26 v7 a9 9 0 0 1 -9 9 h-8 a9 9 0 0 1 -9 -9z" fill="#000" opacity=".15"/><path d="M58 72 h26 v3 h-26z" fill="#000" opacity=".25"/>
-   <path d="M57 73 q14 -15 28 0z" fill="${x}"/><circle cx="64" cy="91" r="1.2" fill="${x}"/><circle cx="90" cy="90" r="1" fill="${x}"/><circle cx="54" cy="90" r=".9" fill="${x}"/>`,
-  t:`${krab}${tableta(74,80)}${tableta(88,87,6)}${tableta(83,71,5.5)}${tableta(66,90,5)}`,
-  k:`${krab}${kapsula(76,79,-25)}${kapsula(87,88,10)}${kapsula(70,90,30)}`,
-  // tmavá fľaštička (jantárové sklo) + mäkké olejové kapsuly
-  o:`${tien(42,34)}<rect x="22" y="12" width="28" height="12" rx="3" fill="${c}"/><rect x="25" y="22" width="22" height="6" fill="#3f1d0b"/><rect x="14" y="27" width="44" height="62" rx="11" fill="#7c2d12"/>${lesk(19,33,48)}
-   <rect x="14" y="44" width="44" height="28" fill="#fff" opacity=".94"/><rect x="14" y="44" width="44" height="5" fill="${c}"/>${T(36,61,38)}${softgel(73,80,-20)}${softgel(87,87,15)}${softgel(70,90,5)}`,
-  // tuba šumivých tabliet + pohár s vodou, v ňom tableta a bublinky
-  e:`${tien(46,38)}<rect x="12" y="10" width="26" height="12" rx="3" fill="#f8fafc"/><rect x="12" y="20" width="26" height="69" rx="5" fill="${c}"/>${lesk(15,24,60)}<rect x="12" y="42" width="26" height="30" fill="#fff" opacity=".94"/>${T(25,57,22)}
-   <path d="M50 44 h36 l-4 45 h-28z" fill="#fff" opacity=".12" stroke="#e2e8f0" stroke-width="1.5"/><path d="M51.5 55 h33 l-3 32 h-27z" fill="${x}" opacity=".88"/><ellipse cx="68" cy="55" rx="16.5" ry="1.6" fill="#fff" opacity=".35"/>
-   <ellipse cx="68" cy="83" rx="8" ry="2.5" fill="${x}"/><g fill="#fff" opacity=".8"><circle cx="62" cy="74" r="1.6"/><circle cx="70" cy="66" r="1.3"/><circle cx="66" cy="60" r="1.8"/><circle cx="75" cy="71" r="1.2"/><circle cx="72" cy="58" r="1"/></g>`,
-  // fľaštička s kvapkadlom + odmerka s tekutinou
-  f:`${tien(46,38)}<rect x="22" y="6" width="16" height="15" rx="7.5" fill="#111827"/><rect x="21" y="19" width="18" height="9" rx="2" fill="#374151"/><rect x="12" y="27" width="36" height="62" rx="10" fill="${c}"/>${lesk(16,33,48)}
-   <rect x="12" y="45" width="36" height="26" fill="#fff" opacity=".94"/>${T(30,58,30)}
-   <path d="M58 62 h28 l-3 27 h-22z" fill="#e2e8f0" opacity=".55" stroke="#f1f5f9" stroke-width="1.5"/><path d="M59.3 72 h25.4 l-2 17 h-21.4z" fill="${x}"/><g stroke="#fff" stroke-width="1" opacity=".8"><path d="M80 68h4"/><path d="M80 74h4"/><path d="M80 80h4"/></g>`,
-  // fľaša s nápojom + pohár
-  l:`${tien(44,38)}<rect x="22" y="6" width="14" height="9" rx="2" fill="${c}"/><path d="M24 14 h10 v8 l8 10 v52 a5 5 0 0 1 -5 5 h-16 a5 5 0 0 1 -5 -5 v-52 l8 -10z" fill="${x}"/>${lesk(19,36,44)}
-   <rect x="16" y="48" width="26" height="24" fill="#fff" opacity=".94"/>${T(29,60,22)}
-   <path d="M56 50 h30 l-3 39 h-24z" fill="#e2e8f0" opacity=".35" stroke="#f1f5f9" stroke-width="1.5"/><path d="M57.3 60 h27.4 l-2.3 29 h-22.8z" fill="${x}"/><ellipse cx="71" cy="60" rx="13.7" ry="1.6" fill="#fff" opacity=".25"/>`}[b]||"";
- return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${g}</svg>`}
+  // dóza: vrúbkované viečko, tesniaci krúžok, štítok s názvom + odmerka s kôpkou prášku a zrnkami okolo
+  p:`${tien(46,40)}<rect x="11" y="16" width="50" height="13" rx="3.5" fill="#1f2937"/><rect x="11" y="16" width="50" height="13" rx="3.5" fill="url(#${id}b)"/><g stroke="#000" stroke-opacity=".35" stroke-width=".8">${Array.from({length:15},(_,i)=>`<path d="M${14+i*3.2} 17.5v10"/>`).join("")}</g>
+   <rect x="9" y="28" width="54" height="3.5" fill="#111827"/><rect x="8" y="31" width="56" height="58" rx="9" fill="${c}"/><rect x="8" y="31" width="56" height="58" rx="9" fill="url(#${id}b)"/>${lesk(13,36,46)}
+   <rect x="8" y="44" width="56" height="30" fill="#fff" opacity=".95"/><rect x="8" y="44" width="56" height="3" fill="${c}" opacity=".5"/>${T(36,56,48)}${riadky(20,64.5,32)}${maly(36,70.5,"500 g")}
+   <path d="M76 73 L96 58" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M76 73 L96 58" stroke="url(#${id}v)" stroke-width="5" stroke-linecap="round"/>
+   <path d="M57 73 h28 v6 a10 10 0 0 1 -10 10 h-8 a10 10 0 0 1 -10 -10z" fill="${c}"/><path d="M57 73 h28 v6 a10 10 0 0 1 -10 10 h-8 a10 10 0 0 1 -10 -10z" fill="url(#${id}b)"/>
+   <path d="M55.5 74 q15.5 -17 31 0z" fill="url(#${id}t)"/><g fill="#fff" opacity=".55"><circle cx="66" cy="68" r=".8"/><circle cx="71" cy="65" r=".7"/><circle cx="75" cy="69" r=".8"/><circle cx="69" cy="71" r=".6"/><circle cx="62" cy="72" r=".6"/></g>
+   <ellipse cx="71" cy="74" rx="15.5" ry="1.6" fill="#000" opacity=".15"/><g fill="${x}"><circle cx="54" cy="90" r="1.1"/><circle cx="59" cy="91.5" r=".8"/><circle cx="88" cy="90.5" r="1"/><circle cx="92" cy="89" r=".7"/><ellipse cx="80" cy="92" rx="4" ry="1.1"/></g>`,
+  t:`${krab("60 tbl")}${tableta(73,79)}${tableta(85,86,6)}${tableta(82,70.5,5.5)}${tableta(66,89,5,1)}${tableta(91,76,4.5)}`,
+  k:`${krab("60 kaps")}${kapsula(76,78,-28)}${kapsula(86,87,12)}${kapsula(70,89.5,32)}${kapsula(89,72,-60)}`,
+  // fľaštička z jantárového skla: vrúbkovaný uzáver, ramená, štítok s pásom + mäkké kapsuly
+  o:`${tien(42,36)}<rect x="21" y="10" width="30" height="13" rx="3" fill="${c}"/><rect x="21" y="10" width="30" height="13" rx="3" fill="url(#${id}b)"/><g stroke="#000" stroke-opacity=".3" stroke-width=".8">${Array.from({length:9},(_,i)=>`<path d="M${24+i*3} 11.5v10"/>`).join("")}</g>
+   <path d="M25 23 h22 v4 q11 2 11 11 v44 a8 8 0 0 1 -8 8 h-28 a8 8 0 0 1 -8 -8 v-44 q0 -9 11 -11z" fill="#7c2d12"/><path d="M25 23 h22 v4 q11 2 11 11 v44 a8 8 0 0 1 -8 8 h-28 a8 8 0 0 1 -8 -8 v-44 q0 -9 11 -11z" fill="url(#${id}b)"/>${lesk(18,36,46,3)}
+   <rect x="14" y="44" width="44" height="31" fill="#fff" opacity=".95"/><rect x="14" y="44" width="44" height="6" fill="${c}"/><rect x="14" y="44" width="44" height="6" fill="url(#${id}v)"/>${T(36,59,38)}${riadky(23,66,26)}${maly(36,72,"90 kaps")}
+   ${softgel(74,80,-22)}${softgel(86,87,14)}${softgel(70,90,4)}${softgel(87,72,-50)}`,
+  // tuba šumivých tabliet + pohár: voda s farbou tablety, pena navrchu, bublinky stúpajú od tablety
+  e:`${tien(48,40)}<rect x="11" y="8" width="28" height="13" rx="3" fill="#f1f5f9"/><g stroke="#94a3b8" stroke-width=".7">${Array.from({length:8},(_,i)=>`<path d="M${13.5+i*3.3} 9.5v10"/>`).join("")}</g>
+   <rect x="11" y="20" width="28" height="70" rx="5" fill="${c}"/><rect x="11" y="20" width="28" height="70" rx="5" fill="url(#${id}b)"/>${lesk(14,24,62,3)}
+   <rect x="11" y="40" width="28" height="34" fill="#fff" opacity=".95"/>${T(25,52,23)}${riadky(15,61,20)}${maly(25,69,"20 tbl")}
+   <path d="M49 42 h38 l-4.5 47 h-29z" fill="url(#${id}s)" stroke="#e2e8f0" stroke-opacity=".8" stroke-width="1.2"/><path d="M50.6 54 h34.8 l-3.4 34 h-28z" fill="url(#${id}t)" opacity=".92"/>
+   <path d="M50.6 54 h34.8 v3 h-34.8z" fill="#fff" opacity=".55"/><ellipse cx="68" cy="85" rx="8.5" ry="2.6" fill="${x}"/><ellipse cx="68" cy="84.3" rx="8.5" ry="2.4" fill="#fff" opacity=".4"/>
+   <g fill="#fff" opacity=".85"><circle cx="63" cy="79" r="1.7"/><circle cx="72" cy="78" r="1.3"/><circle cx="66" cy="71" r="1.9"/><circle cx="74" cy="69" r="1.2"/><circle cx="61" cy="64" r="1.4"/><circle cx="70" cy="61" r="1.6"/><circle cx="77" cy="60" r="1"/><circle cx="58" cy="58" r="1"/></g><path d="M51 42.5 l4 46" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`,
+  // fľaštička s gumovým kvapkadlom + odmerka so stupnicou a kvapka, ktorá padá
+  f:`${tien(46,40)}<path d="M23 4 h14 v8 a7 7 0 0 1 -14 0z" fill="#111827"/><path d="M23 4 h14 v8 a7 7 0 0 1 -14 0z" fill="url(#${id}b)"/><rect x="21" y="17" width="18" height="10" rx="2" fill="#374151"/><g stroke="#000" stroke-opacity=".35" stroke-width=".7">${[0,1,2,3,4].map(i=>`<path d="M${23+i*3.5} 18v8"/>`).join("")}</g>
+   <path d="M17 27 h26 q5 0 5 6 v48 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 v-48 q0 -6 5 -6z" fill="${c}"/><path d="M17 27 h26 q5 0 5 6 v48 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 v-48 q0 -6 5 -6z" fill="url(#${id}b)"/>${lesk(15,34,46,3)}
+   <rect x="12" y="45" width="36" height="28" fill="#fff" opacity=".95"/>${T(30,56,31)}${riadky(18,63,24)}${maly(30,69.5,"30 ml")}
+   <path d="M57 58 h30 l-3 31 h-24z" fill="url(#${id}s)" stroke="#e2e8f0" stroke-opacity=".8" stroke-width="1.2"/><path d="M58.4 70 h27.2 l-1.9 19 h-21.4z" fill="url(#${id}t)"/><ellipse cx="72" cy="70" rx="13.6" ry="1.4" fill="#fff" opacity=".35"/>
+   <g stroke="#fff" stroke-opacity=".85" stroke-width=".9">${[64,70,76,82].map(y=>`<path d="M${80+(y-58)*.1} ${y}h4"/>`).join("")}</g>${maly(77,64,"10",'#e2e8f0',3.4)}${maly(77,76,"5",'#e2e8f0',3.4)}
+   <path d="M72 46 q-3 5 0 7 q3 -2 0 -7z" fill="${x}"/><circle cx="71.2" cy="51.5" r=".6" fill="#fff" opacity=".8"/>`,
+  // fľaša s nápojom (vidno hladinu) + pohár s penou a odleskom
+  l:`${tien(46,40)}<rect x="22" y="4" width="15" height="9" rx="2" fill="${c}"/><g stroke="#000" stroke-opacity=".3" stroke-width=".7">${[0,1,2,3].map(i=>`<path d="M${24.5+i*3.3} 5v7"/>`).join("")}</g>
+   <path d="M24 13 h11 v8 l9 11 v51 a6 6 0 0 1 -6 6 h-17 a6 6 0 0 1 -6 -6 v-51 l9 -11z" fill="url(#${id}s)" stroke="#e2e8f0" stroke-opacity=".6"/><path d="M16.5 36 h27 v47 a5.5 5.5 0 0 1 -5.5 5.5 h-16 a5.5 5.5 0 0 1 -5.5 -5.5z" fill="url(#${id}t)"/>${lesk(19,32,48,2.5)}
+   <rect x="16" y="50" width="28" height="24" fill="#fff" opacity=".95"/>${T(30,59,23)}${riadky(20,66,20)}${maly(30,71,"500 ml")}
+   <path d="M55 46 h32 l-3.5 43 h-25z" fill="url(#${id}s)" stroke="#e2e8f0" stroke-opacity=".8" stroke-width="1.2"/><path d="M56.5 57 h29 l-2.6 31.5 h-23.8z" fill="url(#${id}t)"/><ellipse cx="71" cy="57" rx="14.5" ry="1.8" fill="#fff" opacity=".3"/>
+   <path d="M57 46.5 l3.5 42" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`}[b]||"";
+ return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${defs}${g}</svg>`}
 /* [názov (bežný, ako ho ľudia volajú), odporúčaná denná dávka, kedy, poznámka, balenie, farba balenia, nápis na obale, ďalšie slová na hľadanie, farba obsahu]
    balenie: p, t, k, o, e, f, l (popis pri supSvg), farba obsahu x */
 const SUPL=[
