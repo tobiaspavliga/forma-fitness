@@ -423,6 +423,7 @@ const PREKLAD={
 "Nasledujúci týždeň":["Next week","Následující týden"],
 "Nastavenia":["Settings","Nastavení"],
 "Nastavenia → Ciele a parametre":["Settings → Goals and body data","Nastavení → Cíle a parametry"],
+"Nastavenia →":["Settings →","Nastavení →"],
 "Nastavenia → Účet → Zmazať účet. Zmaže sa účet aj profilovka.":["Settings → Account → Delete account. This deletes your account and profile photo.","Nastavení → Účet → Smazat účet. Smaže se účet i profilová fotka."],
 "Nastaviť":["Set","Nastavit"],
 "Načítavam recepty…":["Loading recipes…","Načítám recepty…"],

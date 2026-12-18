@@ -255,7 +255,7 @@ food:()=>{/* percentá aj pruhy makier a vody majú 3 pevné farby podľa pc3() 
  ${stKalKarta()}
 
  ${suppHTML()}
- <p class="mu sm snote" style="text-align:center">Cieľ kalórií, makrá, pitný režim aj denný limit kofeínu si upravíš v <b>Nastavenia → Ciele a parametre</b>. <button class="lnk2 und" data-a="goals">Nastaviť</button></p>`}},
+ <p class="mu sm snote" style="text-align:center">Cieľ kalórií, makrá, pitný režim aj denný limit kofeínu si upravíš v <b>Nastavenia →</b> <button class="lnk2 und" data-a="goals">Ciele a parametre</button>.</p>`}},
 /* activity (spálené kalórie, hľadanie aktivít) a akt sú v src/aktivity-ui.js */
 /* Progres (prog) a okná grafov sú v src/progres.js, denné návyky v src/navyky.js */
 /* ===== 5) NASTAVENIA sú v src/settings.js ===== */
