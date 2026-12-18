@@ -15,7 +15,9 @@ function ainCiel(){if(AIN.rez=="vol")return ainVolne();
  const k=Math.round(+AIN.kcal||0),g=DB.goal,q=g.kcal>0?k/g.kcal:0;
  return{kcal:k,p:Math.round(g.p*q),s:Math.round(g.c*q),f:Math.round(g.f*q)}}
 // zadané kcal si zapamätá aj pri prekreslení
-const ainK=()=>{const e=document.getElementById("aink");if(e)AIN.kcal=e.value.trim()};
+const ainK=()=>{const e=document.getElementById("aink");if(e)AIN.kcal=e.value.trim();const n=document.getElementById("ainp");if(n)AIN.pozn=n.value.trim().slice(0,200)};
+// poznámka pre AI (napr. „aj s prílohou“, „bez rýb“) – vo formulári aj pri výsledku
+const ainPoznHTML=()=>`<input id="ainp" class="ainp" maxlength="200" value="${esc(AIN.pozn||"")}" placeholder="Poznámka pre AI, napr. aj s prílohou" aria-label="Poznámka pre AI">`;
 /* „Po tréningu“: dnes zapísaný tréning a od jeho konca prešli najviac 3 hodiny (DB.tren[].t = [začiatok, koniec]).
    Tréning bez času (import, ručne odškrtnutý deň) → zapnuté celý deň; prebiehajúci tréning sa ešte neráta. */
 const AIN_OKNO=3*36e5;
@@ -30,7 +32,7 @@ async function ainGen(ine){const c=ainCiel();
  if(ine&&AIN.res)AIN.videl=[...AIN.videl,...ainMoz(AIN.res).map(m=>m.nazov)].slice(-12);else if(!ine)AIN.videl=[];
  AIN.st="load";AIN.msg="";render();
  try{const r=await fetch(API+"/api/navrh-ai",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",hodina:new Date().getHours(),vylucit:AIN.videl})});
+   body:JSON.stringify({jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",hodina:new Date().getHours(),vylucit:AIN.videl,pozn:AIN.pozn||""})});
   let d;try{d=await r.json()}catch(e){throw new Error("AI server neodpovedá – skús to o chvíľu.")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");AIN.res=d;AIN.st="ok"}
  catch(e){AIN.st="err";AIN.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
@@ -46,7 +48,7 @@ function ainMenuVyber(kam){const i=document.createElement("input");i.type="file"
  i.onchange=async()=>{const F=[...i.files].slice(0,4);if(!F.length)return;const imgs=(await Promise.all(F.map(ainZmensi))).filter(Boolean);if(imgs.length)ainMenu(imgs)};i.click()}
 async function ainMenu(imgs){const c=ainCiel();AIN.st="mload";AIN.msg="";render();
  try{const r=await fetch(API+"/api/menu-ai",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({imgs,jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK"})});
+   body:JSON.stringify({imgs,jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",pozn:AIN.pozn||""})});
   let d;try{d=await r.json()}catch(e){throw new Error("AI server neodpovedá – skús to o chvíľu.")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");AIN.mres=d;AIN.st="mok"}
  catch(e){AIN.st="err";AIN.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
@@ -70,6 +72,7 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" da
  if(AIN.st=="ok"&&R){const M=ainMoz(R);
   return{t:T,r:X,h:`<div class="lab">${esc(R.jedlo)}${R.poTreningu?" · po tréningu":""}${R.demo?" · bez AI":""}</div>
   <div class="grp">${M.map((m,i)=>`<button class="rw ainopt" data-a="ainVyb" data-i="${i}"><div><b>${esc(m.nazov)}</b><div class="mu sm">⏱ ${m.cas_min} min · ${m.spolu.kcal} kcal · ${ainMak(m.spolu)}</div></div><span class="chev2" aria-hidden="true">›</span></button>`).join("")}</div>
+  <div style="margin-top:12px">${ainPoznHTML()}</div>
   <div class="ainb"><button class="btn g" data-a="ainIne">↻ Iné jedlá</button><button class="btn g" data-a="ainNovy">Zmeniť zadanie</button></div>
   <button class="btn g" style="width:100%;margin-top:8px" data-a="ainZavri">Zavrieť</button>`}}
  const c=ainCiel(),malo=AIN.rez=="vol"&&c.kcal<150;
@@ -79,6 +82,7 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" da
   ${AIN.rez=="vol"?`<div class="card ainc"><b>${malo?"Na dnes už nemáš voľné kalórie":c.kcal+" kcal"}</b>${malo?"":`<span>${ainMak(c)}</span>`}</div>`
    :`<div class="aink"><input id="aink" type="number" inputmode="numeric" min="100" max="2500" placeholder="600" value="${esc(AIN.kcal)}" aria-label="Kalórie jedla"><span>kcal</span></div>`}
   <div class="chips" style="margin-top:12px"><button class="btn ${AIN.po?"":"g"}" data-a="ainPo">💪 Po tréningu</button></div>
+  ${ainPoznHTML()}
   <button class="btn big" style="width:100%;margin-top:6px" data-a="ainGo"${malo?" disabled":""}>✨ Navrhnúť jedlo</button>
   <div class="lab">Reštaurácia</div><div class="ainb" style="margin-top:0"><button class="btn g" data-a="ainMenu" data-i="cam"${malo?" disabled":""}>📷 Odfotiť menu</button><button class="btn g" data-a="ainMenu" data-i="gal"${malo?" disabled":""}>🖼️ Fotka menu</button></div>`}};
 
@@ -101,8 +105,8 @@ Object.assign(ACT,{
  ainM:m=>{ainK();AIN.m=m;render()},
  ainRez:x=>{ainK();AIN.rez=x==AIN_REZ[0]?"vol":"vl";render()},
  ainPo:()=>{ainK();AIN.po=!AIN.po;render()},
- ainGo:()=>{if(AIN.rez=="vl"){ainK();if(!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)")}ainGen(false)},
- ainIne:()=>ainGen(true),
+ ainGo:()=>{ainK();if(AIN.rez=="vl"){if(!(+AIN.kcal>=100))return toast("Zadaj kalórie (aspoň 100)")}ainGen(false)},
+ ainIne:()=>{ainK();ainGen(true)},
  // zavrieť AI jedlo (aj počas načítania – neskorá odpoveď sa už neukáže)
  ainZavri:()=>{AIN.st="";AIN.res=null;AIN.mres=null;const st=S[tab];let n=0;while(st.length-n>1&&/^aiJedlo/.test(st.at(-1-n).v))n++;if(n)popN(n)},
  ainVyb:i=>{S[tab].push({v:"aiJedloD",p:+i,bt:"AI jedlo"});render("push")},

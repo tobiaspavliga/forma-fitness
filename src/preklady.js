@@ -2066,5 +2066,7 @@ const PREKLAD={
 "Hľadať jedlo, produkt alebo značku":["Search food, product or brand","Hledat jídlo, produkt nebo značku"],
 "Zavrieť":["Close","Zavřít"],
 "↻ Iné jedlá":["↻ Other meals","↻ Jiná jídla"],
-"Ostatné možnosti":["Other options","Ostatní možnosti"]
+"Ostatné možnosti":["Other options","Ostatní možnosti"],
+"Poznámka pre AI, napr. aj s prílohou":["Note for AI, e.g. with a side dish","Poznámka pro AI, např. i s přílohou"],
+"Poznámka pre AI":["Note for AI","Poznámka pro AI"]
 };
