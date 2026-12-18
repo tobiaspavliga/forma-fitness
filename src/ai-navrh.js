@@ -16,6 +16,12 @@ function ainCiel(){if(AIN.rez=="vol")return ainVolne();
  return{kcal:k,p:Math.round(g.p*q),s:Math.round(g.c*q),f:Math.round(g.f*q)}}
 // zadané kcal si zapamätá aj pri prekreslení
 const ainK=()=>{const e=document.getElementById("aink");if(e)AIN.kcal=e.value.trim()};
+/* „Po tréningu“: dnes zapísaný tréning a od jeho konca prešli najviac 3 hodiny (DB.tren[].t = [začiatok, koniec]).
+   Tréning bez času (import, ručne odškrtnutý deň) → zapnuté celý deň; prebiehajúci tréning sa ešte neráta. */
+const AIN_OKNO=3*36e5;
+function ainPoTr(){const k=isoOf(TD),T=(DB.tren||[]).filter(t=>t.d==k&&Array.isArray(t.t)&&t.t[1]);
+ if(T.length){const h=Date.now()-Math.max(...T.map(t=>t.t[1]));return h>=0&&h<=AIN_OKNO}
+ return !!DB.done[k]&&!DB.wo}
 const ainMak=c=>`B ${c.p} g · S ${c.s} g · T ${c.f} g`;
 
 async function ainGen(ine){const c=ainCiel();
@@ -78,8 +84,8 @@ VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo";
   <div class="lab">Reštaurácia</div><div class="ainb" style="margin-top:0"><button class="btn g" data-a="ainMenu" data-i="cam"${malo?" disabled":""}>📷 Odfotiť menu</button><button class="btn g" data-a="ainMenu" data-i="gal"${malo?" disabled":""}>🖼️ Fotka menu</button></div>`}};
 
 Object.assign(ACT,{
- // ＋ → AI: jedlo podľa času, po tréningu, keď je dnes odcvičené
- ainOtvor:m=>{SH=null;Object.assign(AIN,{m:m||mealNow(),po:!!DB.done[isoOf(TD)]&&m!="Druhá večera",st:"",res:null,msg:"",videl:[]});
+ // AI jedlo: jedlo dňa podľa času, „Po tréningu“ sa zapne samo (ainPoTr)
+ ainOtvor:m=>{SH=null;Object.assign(AIN,{m:m||mealNow(),po:ainPoTr(),st:"",res:null,msg:"",videl:[]});
   S[tab].push({v:"aiJedlo",bt:curT});render("push")},
  ainM:m=>{ainK();AIN.m=m;render()},
  ainRez:x=>{ainK();AIN.rez=x==AIN_REZ[0]?"vol":"vl";render()},
