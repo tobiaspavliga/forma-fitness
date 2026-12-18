@@ -223,7 +223,7 @@ Object.assign(VIEWS,{
    // zbalený riadok: len názov cviku a šípka; nastavenie, popis a odporúčanie sú po rozbalení (sdDetail)
    return `<div class="rw sdr ${o?"open":""}" data-i="${i}"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span><button class="dtn" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}"><b>${esc(x)}</b></button>
    <span class="row" style="gap:4px;flex:none"><button class="ib sm2 sdo" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}" aria-label="Nastavenie cviku"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
-   ${o?`<div class="sdc">${sdDetail(x,i,c)}${k?stp(i,"min",c.min||20,"Čas","min")+kPol(x).map(p=>stp(i,p,c[p]?String(c[p]).replace(".",","):"–",kNaz(p),c[p]?kJed(p):"")).join(""):stp(i,"s",c.s||1,"Pracovné série")+stp(i,"wu",c.wu||0,"Zahrievacie série")+stp(i,"ds",c.ds||0,"Drop série")+stp(i,"rest",fmt(c.rest??DB.rest),"Oddych po sérii")+`<button class="stp stu" data-a="sdUni" data-i="${i}"><span class="mu">Unilaterálne (Ľ/P)</span><span class="sw ${jeUni(x,c)?"on":""}"></span></button>`+sdOdp(x,i)}
+   ${o?`<div class="sdc">${sdDetail(x,i,c)}${k?stp(i,"min",c.min||20,"Čas","min")+kPol(x).map(p=>stp(i,p,c[p]?String(c[p]).replace(".",","):"–",kNaz(p),c[p]?kJed(p):"")).join(""):`<div class="sdg">${stl(i,"s",c.s||1,"Série")+stl(i,"wu",c.wu||0,"Zahrievacie")+stl(i,"ds",c.ds||0,"Drop série")+stl(i,"rest",fmt(c.rest??DB.rest),"Oddych")}</div><button class="stp stu" data-a="sdUni" data-i="${i}"><span class="mu">Unilaterálne (Ľ/P)</span><span class="sw ${jeUni(x,c)?"on":""}"></span></button>`+sdOdp(x,i)}
     <div class="sdb"><button data-a="cvOpen" data-i="${esc(x)}">ⓘ Ako sa cvičí</button><button data-a="sdSwap" data-i="${i}">⇄ Vymeniť</button><button class="zle" data-a="sdDel" data-i="${i}">✕ Odstrániť</button></div></div>`:""}</div>`}).join("")||'<button class="rw sdpr" data-a="libOpen" data-v="split" data-i=""><b>Zatiaľ žiadne cviky</b><span class="mu sm">Ťukni a vyber ich z knižnice</span></button>'}</div>
   ${SD.ex.length?`<div class="lab">Čo precvičíš</div>${sdNahlad()}`:""}
   <button class="btn big" style="width:100%" data-a="sdSave">Uložiť tréning</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať tréning</button>`:""}`}),
@@ -237,6 +237,8 @@ Object.assign(VIEWS,{
    <div class="wcar">${W.ex.map(wCard).join("")}<div class="wcard wadd"><b style="font-size:19px">Ďalší cvik</b><div class="mu sm">Pridaj cvik z knižnice – aj variácie na kladke či stroji.</div><button class="btn big" data-a="libOpen" data-v="wo" data-i="">＋ Pridať cvik</button></div></div>
    <div class="wdots">${[...W.ex,0].map((_,k)=>`<i data-a="wgo" data-i="${k}" class="${k==W.i?"on":""}"></i>`).join("")}</div>${restBar()}</div>`}}
 });
+// dlaždica v editore splitu (2 × 2): názov hore, pod ním − hodnota +
+const stl=(i,k,v,t)=>`<div class="stl"><span class="mu">${t}</span><div><button data-a="sdCfg" data-i="${i}:${k}:-1" aria-label="Menej">−</button><b>${v}</b><button data-a="sdCfg" data-i="${i}:${k}:1" aria-label="Viac">＋</button></div></div>`;
 // stepper v editore splitu: − hodnota +  (k = wu / ds / min)
 const stp=(i,k,v,t,u="")=>`<span class="stp"><span class="mu">${t}</span><button data-a="sdCfg" data-i="${i}:${k}:-1" aria-label="Menej">−</button><b>${v}${u?" "+u:""}</b><button data-a="sdCfg" data-i="${i}:${k}:1" aria-label="Viac">＋</button></span>`;
 /* ---------- editor splitu: rozbalený cvik ----------
@@ -258,8 +260,7 @@ const ODP={sil:{n:"Základný silový cvik",s:3,op:"5–8",wu:2,ds:0,rest:180,t:
 function sdDetail(x,i,c){const t=odpTyp(x),I=isK(x)?null:cvInfo(x),pz=I?.cvp[2]||"";
  return `<div class="sdi"><div class="sdch"><span class="pill">${esc(MU(x))}</span>${t?`<span class="pill">${ODP[t].n}</span>`:`<span class="pill">Kardio</span>`}</div>${pz?`<p class="sm">${esc(pz)}</p>`:""}</div>`}
 function sdOdp(x,i){const t=odpTyp(x);if(!t)return "";const o=ODP[t];
- return `<div class="sdod"><div class="sdoh"><b>💡 Odporúčanie</b><button class="lnk2" data-a="sdOdp" data-i="${i}">Použiť</button></div>
-  <div class="sdov"><span><b>${o.s}</b>série</span><span><b>${o.op}</b>opak.</span><span><b>${o.wu}</b>zahr.</span><span><b>${o.ds}</b>drop</span><span><b>${fmt(o.rest)}</b>oddych</span></div><p class="mu sm">${o.t}</p></div>`}
+ return `<div class="sdod"><span class="sdoh">💡</span><div class="sdov"><span><b>${o.s} × ${o.op}</b></span>${o.wu?`<span><b>${o.wu}</b> zahr.</span>`:""}${o.ds?`<span><b>${o.ds}</b> drop</span>`:""}<span><b>${fmt(o.rest)}</b> oddych</span></div><button class="lnk2" data-a="sdOdp" data-i="${i}">Použiť</button></div>`}
 /* náhľad rozpracovaného tréningu v editore: postava so svalmi podľa cvikov + koľko cvikov, sérií a minút.
    Počíta sa rovnakými funkciami ako karta dňa (dayMap, dayP, trvanie) – cez dočasný kľúč v DB.ex, ktorý sa hneď zmaže. */
 function sdNahlad(){const K="\u0000sd";DB.ex[K]=SD.ex;DB.exc[K]=SD.cfg;
@@ -321,7 +322,8 @@ Object.assign(ACT,{
    if(!x.w&&!vahaOk(DB.wo.ex[i].n,Math.max(+x.kg||0,+x.kg2||0),+x.r))return;
    if(DB.wo.ex[i].uni){const p=ph2(x),zh=x.ph2||[];x.kg2=x.kg2||String(zh[0]??x.kg??p[0]??0);x.r2=x.r2||String(zh[1]||x.r);if(!x.w&&!x.d&&DB.rirOn)x.rir2??=x.rir??0} // pravá strana prázdna = ako minule, inak ako ľavá
    if(!x.w&&!x.d&&DB.rirOn&&x.rir==null)x.rir=0;   // prázdne „v zálohe“ = 0 (do zlyhania)
-   const rr=DB.wo.ex[i].rest??DB.rest;x.done=true;if(!x.w&&!x.d&&rr>0){RT.left=RT.max=rr;RT.run=true;   // oddych cviku zo splitu, inak všeobecný
+   const rr=DB.wo.ex[i].rest??DB.rest;x.done=true;if(x.w){RT.left=RT.max=T_ZAHR;RT.run=true}   // po zahrievacej sérii vždy 1 min oddych
+   else if(!x.d&&rr>0){RT.left=RT.max=rr;RT.run=true;   // oddych cviku zo splitu, inak všeobecný
       // drop séria ide hneď bez oddychu
     DB.wo.ex[i].sets.slice(j+1).forEach(y=>{if(!y.w&&!y.d&&!y.done&&!y.kg&&!(+y.ph[0]))y.ph=[x.kg,x.r]})}}else x.done=false   // po pracovnej sérii sa spustí oddych; ďalšie prázdne série dostanú rovnakú váhu ako návrh
   DB.wo.i=i;render()},

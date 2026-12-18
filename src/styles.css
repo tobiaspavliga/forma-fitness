@@ -817,8 +817,11 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .sdpr{flex-direction:column;align-items:center;gap:3px;padding:26px 14px}
 .sdr .dtn{padding:8px 0}.sdr .dtn b{font-size:17px;font-weight:700}
 .sdi{padding:2px 0 10px}.sdch{display:flex;flex-wrap:wrap;gap:6px}.sdch .pill{background:var(--line);color:var(--tx);font-size:12px}.sdi p{margin:8px 0 0;line-height:1.45;color:var(--mu)}
-.sdod{margin:10px 0 2px;padding:12px;border-radius:14px;background:rgba(7,153,165,.1);border:1px solid rgba(7,153,165,.3)}.sdoh{display:flex;justify-content:space-between;align-items:center}.sdoh .lnk2{font-weight:700}
-.sdov{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0 8px;text-align:center}.sdov span{font-size:11px;color:var(--mu)}.sdov b{display:block;font-size:15px;color:var(--tx)}.sdod p{margin:0;line-height:1.45}.sdc{flex-direction:column;align-items:stretch;gap:0;margin:8px 2px 2px 34px}
+.sdod{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:14px;background:rgba(7,153,165,.1);border:1px solid rgba(7,153,165,.3)}.sdoh{font-size:16px}.sdod .lnk2{font-weight:700;flex:none}
+.sdov{flex:1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mu)}.sdov b{color:var(--tx)}
+.sdr .sdc{display:block}.sdc .stu{width:100%;padding:8px 0}.sdc .sdb{margin-top:10px}
+.sdg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.stl{background:var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.stl>.mu{font-size:12px}
+.stl>div{display:flex;align-items:center;justify-content:space-between}.stl b{font-size:17px;min-width:40px;text-align:center}.stl button{width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:16px;padding:0}
 .sdc .stp{display:flex;padding:7px 0;font-size:14px;border-top:1px solid var(--line)}.sdc .stp>.mu{flex:1}.sdc .stp button{width:32px;height:32px}
 .sdc .stp b{min-width:44px}.sdc .stu{background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left}
 .sdb{display:flex;gap:6px;padding-top:10px;border-top:1px solid var(--line)}.sdb button{flex:1;border:0;border-radius:12px;background:var(--line);color:var(--tx);font-size:12.5px;font-weight:600;padding:9px 4px;white-space:nowrap}.sdb .zle{color:var(--bad)}
