@@ -2078,5 +2078,7 @@ const PREKLAD={
 "{0} zahr.":["{0} warm-up","{0} zahř."],
 "{0} drop":["{0} drop","{0} drop"],
 "Server sa prebúdza, môže to trvať do minúty.":["The server is waking up, this may take up to a minute.","Server se probouzí, může to trvat až minutu."],
-"AI neodpovedala včas. Skús to znova.":["AI did not respond in time. Try again.","AI neodpověděla včas. Zkus to znovu."]
+"AI neodpovedala včas. Skús to znova.":["AI did not respond in time. Try again.","AI neodpověděla včas. Zkus to znovu."],
+"Kuracie teriyaki":["Chicken teriyaki","Kuřecí teriyaki"],
+"Kuracie teriyaki s ryžou":["Chicken teriyaki with rice","Kuřecí teriyaki s rýží"]
 };

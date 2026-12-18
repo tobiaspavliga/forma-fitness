@@ -141,6 +141,8 @@ const [PKAT,POTR]=(()=>{const A=[],B=[];
   ["Obložený chlebíček",220,7,20,12,1.5,2,1.2,80,"1 kus","Open sandwich"],["Sendvič s kuracím mäsom",230,13,24,9,2,3,1.2,200,"1 kus","Sandwich"],
   ["Kuracie nugety",290,15,17,18,1,0.5,1.2,150,"6 kusov","Chicken nugget"],["Hot dog",280,10,25,15,1,4,1.6,120,"1 kus","Hot dog"],
   ["Chilli con carne",120,8,10,5,4,2.5,0.9,350,"tanier","Chili con carne"],["Kuracie kari",140,12,6,8,1.5,3,0.9,300,"porcia","Curry"],
+  // teriyaki: vlastný výpočet zo surovín – ~80 % pečené kuracie mäso, 15 % zredukovaná teriyaki omáčka, med/cukor, olej; s ryžou ≈ 45 % mäsa + 55 % varenej ryže
+  ["Kuracie teriyaki",170,25,5,5.5,0.2,4,1.4,200,"porcia","Teriyaki"],["Kuracie teriyaki s ryžou",146,12.7,17.7,2.7,0.3,1.8,0.6,400,"tanier","Teriyaki"],
   ["Ramen",90,4,12,3,0.7,1,1.2,500,"miska","Ramen"],["Wrap s kuracím mäsom",210,12,22,8,2,2,1.1,250,"1 kus","Wrap (food)"]]);
  K("Polievky","🍲",[
   ["Kurací vývar s rezancami",35,2.5,3.5,1.2,0.3,0.4,0.8,300,"tanier","Chicken soup"],["Hovädzí vývar",25,2.5,1,1,0,0.3,0.8,300,"tanier","Broth"],
