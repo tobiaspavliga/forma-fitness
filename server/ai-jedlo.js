@@ -125,17 +125,21 @@ const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? 
 /* ---------- Google Gemini (Interactions API, bez knižnice – obyčajný fetch) ----------
    Bezplatné modely bývajú občas preťažené (503 „high demand“) – vtedy skúsime ďalší v poradí. */
 const GEMINI_MODELY = [process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
-async function gemini(system, input, schema) {
+// opt.casMs = celkový čas na všetky pokusy (potom radšej vzdáme), opt.kolo = max. čakanie na jeden model
+async function gemini(system, input, schema, opt = {}) {
   let r, d, model;
+  const koniec = Date.now() + (opt.casMs || 1e9), kolo = opt.kolo || 30000;
   // dve kolá: keď sú všetky modely preťažené, po 3 s skúsime celý rad ešte raz
   const RAD = [...new Set(GEMINI_MODELY)], POKUSY = [...RAD, ...RAD];
   for (let i = 0; i < POKUSY.length; i++) {
     model = POKUSY[i];
     if (i == RAD.length) await new Promise(ok => setTimeout(ok, 3000));
+    const zostava = koniec - Date.now();
+    if (zostava < 8000) { console.warn("Gemini: vypršal celkový čas"); break; }
     try {
       r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        signal: AbortSignal.timeout(30000), // dlhšie ako 30 s nečakáme – skúsime ďalší model
+        signal: AbortSignal.timeout(Math.min(kolo, zostava)), // dlhšie nečakáme – skúsime ďalší model
         headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY, "Api-Revision": "2026-05-20" },
         body: JSON.stringify({
           model,

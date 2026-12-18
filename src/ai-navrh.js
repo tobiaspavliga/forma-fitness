@@ -28,14 +28,19 @@ function ainPoTr(){const k=isoOf(TD),T=(DB.tren||[]).filter(t=>t.d==k&&Array.isA
 const ainMoz=R=>R?.moznosti?.length?R.moznosti:R?.nazov?[R]:[];
 const ainMak=c=>`B ${c.p} g · S ${c.s} g · T ${c.f} g`;
 
+/* dlhé čakanie: po 12 s text, že sa server prebúdza (Render po nečinnosti štartuje ~1 min); po 2 min zrušiť s chybou */
+const AIN_LIMIT=120000;
+function ainCakaj(st){AIN.pomaly=false;setTimeout(()=>{if(AIN.st==st&&S[tab].at(-1)?.v=="aiJedlo"){AIN.pomaly=true;render()}},12000)}
+const ainSig=()=>typeof AbortSignal!="undefined"&&AbortSignal.timeout?AbortSignal.timeout(AIN_LIMIT):undefined;
+const ainChyba=e=>e.name=="TimeoutError"||e.name=="AbortError"?"AI neodpovedala včas. Skús to znova.":e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message;
 async function ainGen(ine){const c=ainCiel();
  if(ine&&AIN.res)AIN.videl=[...AIN.videl,...ainMoz(AIN.res).map(m=>m.nazov)].slice(-12);else if(!ine)AIN.videl=[];
- AIN.st="load";AIN.msg="";render();
- try{const r=await fetch(API+"/api/navrh-ai",{method:"POST",headers:{"Content-Type":"application/json"},
+ AIN.st="load";AIN.msg="";ainCakaj("load");render();
+ try{const r=await fetch(API+"/api/navrh-ai",{method:"POST",signal:ainSig(),headers:{"Content-Type":"application/json"},
    body:JSON.stringify({jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",hodina:new Date().getHours(),vylucit:AIN.videl,pozn:AIN.pozn||""})});
   let d;try{d=await r.json()}catch(e){throw new Error("AI server neodpovedá – skús to o chvíľu.")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");AIN.res=d;AIN.st="ok"}
- catch(e){AIN.st="err";AIN.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
+ catch(e){AIN.st="err";AIN.msg=ainChyba(e)}
  if(S[tab].at(-1)?.v=="aiJedlo")render()}
 
 /* ---------- menu reštaurácie: fotky → AI vyberie jedlo ---------- */
@@ -46,12 +51,12 @@ const ainZmensi=f=>new Promise(ok=>{const im=new Image(),u=URL.createObjectURL(f
 function ainMenuVyber(kam){const i=document.createElement("input");i.type="file";i.accept="image/*";
  if(kam=="cam")i.setAttribute("capture","environment");else i.multiple=true;
  i.onchange=async()=>{const F=[...i.files].slice(0,4);if(!F.length)return;const imgs=(await Promise.all(F.map(ainZmensi))).filter(Boolean);if(imgs.length)ainMenu(imgs)};i.click()}
-async function ainMenu(imgs){const c=ainCiel();AIN.st="mload";AIN.msg="";render();
- try{const r=await fetch(API+"/api/menu-ai",{method:"POST",headers:{"Content-Type":"application/json"},
+async function ainMenu(imgs){const c=ainCiel();AIN.st="mload";AIN.msg="";ainCakaj("mload");render();
+ try{const r=await fetch(API+"/api/menu-ai",{method:"POST",signal:ainSig(),headers:{"Content-Type":"application/json"},
    body:JSON.stringify({imgs,jedlo:AIN.m,...c,poTreningu:AIN.po,jazyk:ST.lang||"SK",pozn:AIN.pozn||""})});
   let d;try{d=await r.json()}catch(e){throw new Error("AI server neodpovedá – skús to o chvíľu.")}
   if(!r.ok)throw new Error(d.error||"Chyba servera");AIN.mres=d;AIN.st="mok"}
- catch(e){AIN.st="err";AIN.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
+ catch(e){AIN.st="err";AIN.msg=ainChyba(e)}
  if(S[tab].at(-1)?.v=="aiJedlo")render()}
 const ainTiles=(t,c)=>`<div class="ainmk">${[["kcal",t.kcal,c.kcal,""],["Bielkoviny",t.p,c.p," g"],["Sacharidy",t.s,c.s," g"],["Tuky",t.f,c.f," g"]].map(([l,v,ci,u])=>
  `<div><b>${v}${u}</b><span>${l}</span><i>/ ${ci}${u}</i></div>`).join("")}</div>`;
@@ -65,8 +70,8 @@ function ainMenuHTML(){const R=AIN.mres,N=R.najlepsie;
   <button class="btn g" style="width:100%;margin-top:8px" data-a="ainZavri">Zavrieť</button>`}
 
 VIEWS.aiJedlo=()=>{const R=AIN.res,T="AI jedlo",X=`<button class="btn g ainx" data-a="ainZavri" aria-label="Zavrieť">✕</button>`;
- if(AIN.st=="load")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI hľadá jedlo do tvojich makier…</b></div>`};
- if(AIN.st=="mload")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI číta menu…</b></div>`};
+ if(AIN.st=="load")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI hľadá jedlo do tvojich makier…</b>${AIN.pomaly?'<span class="mu sm">Server sa prebúdza, môže to trvať do minúty.</span>':""}</div>`};
+ if(AIN.st=="mload")return{t:T,r:X,h:`<div class="card aiload"><i class="aispin"></i><b>AI číta menu…</b>${AIN.pomaly?'<span class="mu sm">Server sa prebúdza, môže to trvať do minúty.</span>':""}</div>`};
  if(AIN.st=="mok"&&AIN.mres)return{t:T,r:X,h:ainMenuHTML()};
  // výsledok: 3 možnosti – ťuk otvorí detail so surovinami a postupom (VIEWS.aiJedloD)
  if(AIN.st=="ok"&&R){const M=ainMoz(R);
@@ -100,7 +105,7 @@ VIEWS.aiJedloD=i=>{const R=AIN.res,m=ainMoz(R)[+i],X=`<button class="btn g ainx"
 
 Object.assign(ACT,{
  // AI jedlo: jedlo dňa podľa času, „Po tréningu“ sa zapne samo (ainPoTr)
- ainOtvor:m=>{SH=null;Object.assign(AIN,{m:m||mealNow(),po:ainPoTr(),st:"",res:null,msg:"",videl:[]});
+ ainOtvor:m=>{SH=null;if(API)fetch(API+"/api/health").catch(()=>{}); /* zobudí server na Renderi, kým sa vypĺňa zadanie */Object.assign(AIN,{m:m||mealNow(),po:ainPoTr(),st:"",res:null,msg:"",videl:[]});
   S[tab].push({v:"aiJedlo",bt:curT});render("push")},
  ainM:m=>{ainK();AIN.m=m;render()},
  ainRez:x=>{ainK();AIN.rez=x==AIN_REZ[0]?"vol":"vl";render()},

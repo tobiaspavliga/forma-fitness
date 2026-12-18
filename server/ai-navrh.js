@@ -21,7 +21,8 @@ const r1 = x => Math.round(x * 10) / 10;
 async function ai(system, text, schema, imgs = []) {
   const p = provider();
   try {
-    if (p === "gemini") return await gemini(system, [...imgs.map(data => ({ type: "image", data, mime_type: "image/jpeg" })), { type: "text", text }], schema);
+    // 3 recepty sa píšu dlhšie – jeden model čaká až 45 s, spolu najviac ~60 s, potom návrh bez AI (appka nečaká donekonečna)
+    if (p === "gemini") return await gemini(system, [...imgs.map(data => ({ type: "image", data, mime_type: "image/jpeg" })), { type: "text", text }], schema, { casMs: 60000, kolo: 45000 });
     if (p === "claude") return await claude(system, [...imgs.map(data => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } })), { type: "text", text }], schema);
   } catch (e) { console.warn("AI návrh jedla:", e.message); }
   return null;
