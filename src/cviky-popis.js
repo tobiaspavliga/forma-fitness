@@ -471,6 +471,7 @@ const CVP={
  "Wide Grip Seated Row":["rowseat","veslov_sed","Široký úchop, lakte do strán – horný chrbát a zadné ramená."],
  "Chest Supported Row":["rowcs","veslov","Hrudník opretý o šikmú lavicu – žiadne švihanie, šetrí spodný chrbát."],
  "T-Bar Row":["tbar","veslov","Os ukotvená na jednom konci, ťaháš úzkym úchopom k hrudníku."],
+ "Chest Supported T-Bar Row":["rowcs","veslov","Hrudník opretý o podložku stroja, rúčky T-baru ťaháš k hrudníku – bez švihania, šetrí spodný chrbát."],
  "Single Arm Row":["row1","veslov","Jednou rukou s oporou o lavicu – plný rozsah a lepšie cítenie."],
  "Kroc Row":["row1","veslov","Ťažké jednoručné veslovanie na veľa opakovaní (15–25) – trocha švihu je povolená."],
  "Meadows Row":["tbar","veslov","Jednou rukou za koniec landmine osi – horný chrbát a zadné ramená."],

@@ -86,6 +86,7 @@ Seated Row:b|C.9 M.95
 Wide Grip Seated Row:b|C.8
 Chest Supported Row:b|D.34 M.85
 T-Bar Row:b|L.85 M.9
+Chest Supported T-Bar Row:b|M.85
 Single Arm Row:b|D.45 C.42
 Kroc Row:b|D.5
 Meadows Row:b|L.4

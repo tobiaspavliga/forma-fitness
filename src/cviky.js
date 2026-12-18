@@ -31,7 +31,7 @@ return [
  ["Lat Pulldown",CH,"latissimus","CM"],["Close Grip Lat Pulldown",CH,"latissimus","C"],["Neutral Grip Lat Pulldown",CH,"latissimus","C"],["Reverse Grip Lat Pulldown",CH,"latissimus","C"],
  ["Single Arm Lat Pulldown",CH,"latissimus","C"],["Straight Arm Pulldown",CH,"latissimus","CR"],["Bent Over Row",CH,"stred chrbta","BDS"],["Pendlay Row",CH,"stred chrbta","B"],
  ["Yates Row",CH,"stred chrbta","B"],["Seated Row",CH,"stred chrbta","CM"],["Wide Grip Seated Row",CH,"horný chrbát","C"],["Chest Supported Row",CH,"stred chrbta","DM"],
- ["T-Bar Row",CH,"stred chrbta","LM"],["Single Arm Row",CH,"latissimus","DC"],["Kroc Row",CH,"latissimus","D"],["Meadows Row",CH,"latissimus","L"],["Seal Row",CH,"stred chrbta","BD"],
+ ["T-Bar Row",CH,"stred chrbta","LM"],["Chest Supported T-Bar Row",CH,"stred chrbta","M"],["Single Arm Row",CH,"latissimus","DC"],["Kroc Row",CH,"latissimus","D"],["Meadows Row",CH,"latissimus","L"],["Seal Row",CH,"stred chrbta","BD"],
  ["Inverted Row",CH,"stred chrbta","W"],["High Row",CH,"horný chrbát","M"],["Low Row",CH,"latissimus","M"],["Renegade Row",CH,"stred chrbta, core","D"],["Pullover Machine",CH,"latissimus","M"],
  ["Deadlift",CH,"vzpriamovače, zadný reťazec","BTD"],["Sumo Deadlift",CH,"zadný reťazec","B"],["Deficit Deadlift",CH,"vzpriamovače","B"],["Rack Pull",CH,"vzpriamovače, trapézy","B"],
  ["Back Extension",CH,"vzpriamovače chrbta","WVM"],["Reverse Hyperextension",CH,"vzpriamovače, zadok","M"],["Superman",CH,"vzpriamovače chrbta","W"],["Jefferson Curl",CH,"vzpriamovače chrbta","BD"],
