@@ -108,7 +108,7 @@ const zivFarba=(q,t,v=1)=>t=="max"&&!v?"var(--mu)":t=="c"?pc3(q):t=="max"?(q>100
 function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length)return "";
  const J=Object.values(DB.fm).flat().map(fe),mi=Z.some(z=>!["p","s","f","fi","su","sa","caf","sod"].includes(z[0]));
  return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4],v);
-  return `<div style="margin-bottom:12px"><div class="row sm"><span>${z[1]}</span><span class="mu">${z[2]=="g"?f1(v):v<10?f1(v):Math.round(v)} / ${g} ${z[2]} · <b style="color:${c}">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}
+  return `<div style="margin-bottom:12px"><div class="row sm"><span>${z[1]}</span><span class="mu">${z[2]=="g"?f1(v):v<10?f1(v):Math.round(v)} / ${g} ${z[2]}<b style="color:${c};margin-left:10px">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}
   ${mi&&J.length?`<p class="mu sm" style="margin:0">Minerály a vitamíny poznáme pri ${J.filter(zivMi).length} z ${J.length} dnešných jedál (USDA).</p>`:""}</div>`}
 
 /* ---------- zoznam jedál (hľadanie + kategórie) ---------- */
