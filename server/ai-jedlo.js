@@ -118,7 +118,7 @@ const DEMO = { demo: true, note: "", typ: "jedlo", items: [
 
 const chyba = (msg, code) => Object.assign(new Error(msg), { code });
 // text k fotke: poznámka používateľa + poučenie z predchádzajúcich opráv
-const text = (note, opravy) => [note ? `Poznámka od používateľa: ${String(note).slice(0, 300)}` : "Rozpoznaj, čo je na fotke: jedlo, tabuľka nutričných hodnôt z obalu alebo recept.", process.env.AI_BEZ_UCENIA ? "" : UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
+const text = (note, opravy) => [note ? `Poznámka od používateľa (upresnenie – napr. značka, príchuť, druh alebo príprava; použi ju na presnejší názov a hodnoty, pri značkovom výrobku jeho známe nutričné hodnoty): ${String(note).replace(/[\r\n]+/g, " ").slice(0, 300)}` : "Rozpoznaj, čo je na fotke: jedlo, tabuľka nutričných hodnôt z obalu alebo recept.", process.env.AI_BEZ_UCENIA ? "" : UCENIE.poucenie(opravy)].filter(Boolean).join("\n\n");
 // ktorá AI sa použije (podľa kľúčov v .env)
 const provider = () => process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : process.env.ANTHROPIC_API_KEY ? "claude" : "demo");
 

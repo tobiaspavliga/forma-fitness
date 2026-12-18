@@ -125,7 +125,7 @@ function foodList(q=""){q=nrm(q.trim());
 const totH=e=>`<div class="ftot"><div><b>${e.k}</b><span>kcal</span></div><div><b>${e.p}</b><span>bielkoviny</span></div><div><b>${e.s}</b><span>sacharidy</span></div><div><b>${e.f}</b><span>tuky</span></div></div>`;
 
 /* ---------- AI fotka jedla ---------- */
-let SCAN=null; // {img, st:"load"|"ok"|"err", items:[{n,g,per,w,e,conf,sel}], note, meal, demo, msg}
+let SCAN=null; // {img, st:"pred"|"load"|"ok"|"err", items:[{n,g,per,w,e,conf,sel}], note, meal, demo, msg}
 const scanTot=()=>SCAN.items.filter(x=>x.sel).reduce((a,x)=>a+Math.round(x.per.k*x.g/100),0);
 const scanLine=x=>{const e=entry({...x.per,n:x.n},x.g);return `${e.k} kcal · B ${e.p} · S ${e.s} · T ${e.f} g`};
 /* recept: súčet vybraných surovín (živiny + gramy surovín) a hodnoty hotového jedla na 100 g */
@@ -147,7 +147,8 @@ function scanFile(file){if(!file)return;const img=new Image(),u=URL.createObject
 DB.aiOpr??=[];
 // nastaví jedlu z fotky potravinu p z databázy (názov, obrázok, hodnoty na 100 g)
 function sSet(x,p){if(!p)return;Object.assign(x,{n:p.n,w:p.w||"",e:p.e||"🍽️",conf:1,ed:false,per:{k:p.k,p:p.p,s:p.s,f:p.f,fi:p.fi,su:p.su,sa:p.sa,caf:p.caf}})}
-function scanData(img){SCAN={img,st:"load",items:[],note:"",meal:S.food.some(e=>e.v=="add")?ADDM:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push");analyze()}
+// najprv obrazovka s fotkou a nepovinnou poznámkou (značka, príchuť, druh…), AI sa spustí až tlačidlom Spočítať
+function scanData(img){SCAN={img,st:"pred",items:[],note:"",meal:S.food.some(e=>e.v=="add")?ADDM:mealNow(),demo:false,msg:""};tab="food";S.food.push({v:"scan",bt:tx("food")});render("push")}
 async function analyze(){SCAN.st="load";const me=SCAN;
  try{const r=await fetch(API+"/api/jedlo-foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:me.img.split(",")[1],type:"image/jpeg",note:me.note,opravy:DB.aiOpr.slice(-60)})});
   // odpoveď nemusí byť JSON (napr. GitHub Pages bez servera vráti HTML chybu) → zrozumiteľná hláška namiesto chyby prehliadača
@@ -221,6 +222,8 @@ Object.assign(VIEWS,{
      ${r.por>1?`<div class="chips" style="margin:10px 0 0"><button class="btn g" data-a="rq" data-i="${Math.round(recHm()/r.por)}">1 porcia (${Math.round(recHm()/r.por)} g)</button></div>`:""}</div>`}
     <div id="rtot" style="margin:12px 0">${recTot()}</div>${zapis("radd")}`};
   return{t:T,h:`<div class="simg"><img src="${s.img}" alt="Odfotené jedlo">${s.st=="load"?'<div class="sload"><i></i>AI číta fotku…<button class="sx" data-a="sZrus" aria-label="Zrušiť">✕</button></div>':""}</div>
+   ${s.st=="pred"?`<div class="lab">Čo to je? (nepovinné)</div><input id="snote" class="spred" value="${esc(s.note)}" maxlength="300" placeholder="napr. značka, príchuť, druh – Lidl skyr vanilka" enterkeyhint="go" aria-label="Upresnenie pre AI: značka, príchuť, druh">
+    <button class="btn big spgo" data-a="sGo">✨ Spočítať kalórie</button>`:""}
    ${s.st=="err"?`<div class="card warn"><b>Nepodarilo sa</b><div class="mu sm" style="margin:4px 0 10px">${esc(s.msg)}</div><button class="btn" data-a="sre">Skúsiť znova</button></div>`:""}
    ${ok&&s.demo?'<div class="card sm" style="border-color:var(--ac)">🧪 <b>Ukážka</b> – AI ešte nie je zapnutá (na serveri chýba API kľúč), toto sú vzorové hodnoty.</div>':""}
    ${ok&&s.typ=="etiketa"&&s.et?et(s.et):ok&&s.typ=="recept"&&s.rec&&s.items.length?rec(s.rec):ok?`
@@ -241,7 +244,9 @@ Object.assign(ACT,{
  fadd:id=>{const f=getF(id);if(!mnZapisat(f,ADDM))return;
   S.food=[{v:"food"}];render("pop");toast(`Pridané do: ${ADDM} · ${f.n}`)},
  /* fotoaparát: panel s kamerou zdola – ACT.foto je v kamera.js */
- sre:()=>{SCAN.note=val("snote");render();analyze()},
+ // SCAN.note sa priebežne ukladá z políčka #snote (input nižšie) – pri chybe políčko nie je, poznámka ostane
+ sre:()=>{SCAN.st="load";render();analyze()},
+ sGo:()=>{SCAN.note=SCAN.note.trim();SCAN.st="load";render();analyze()},
  ssel:i=>{SCAN.items[i].sel=!SCAN.items[i].sel;render()},
  // oprava jedla: iná potravina z našej databázy (gramy ostanú, hodnoty na 100 g sa zmenia)
  salt:(i,t)=>{const x=SCAN.items[i],n=x.alt[+t.dataset.v];x.alt[+t.dataset.v]=x.n;sSet(x,POTR.find(p=>p.n==n));render()},
@@ -276,6 +281,7 @@ Object.assign(ACT,{
   NK.forEach(k=>{f.h100[k]=f1(d.per[k]||0);f[k]=k=="k"?Math.round((d.per[k]||0)*d.g/100):f1((d.per[k]||0)*d.g/100)});
   const i=DB.fdb.findIndex(x=>x.c=="Moje jedlá"&&x.n==n);if(i>=0)DB.fdb[i]=f;else DB.fdb.push(f);
   save();toast((i>=0?"Prepísané":"Uložené")+" v Moje jedlá: "+n)}});
+root.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="snote"&&SCAN?.st=="pred"){e.preventDefault();ACT.sGo()}});
 /* vstupy bez prekreslenia (kurzor ostane v políčku) */
 root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.id=="q"&&S.food.at(-1)?.v=="add"){setT("lst",foodList(t.value),1);offFind(t.value)}

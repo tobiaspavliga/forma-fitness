@@ -2068,5 +2068,9 @@ const PREKLAD={
 "↻ Iné jedlá":["↻ Other meals","↻ Jiná jídla"],
 "Ostatné možnosti":["Other options","Ostatní možnosti"],
 "Poznámka pre AI, napr. aj s prílohou":["Note for AI, e.g. with a side dish","Poznámka pro AI, např. i s přílohou"],
-"Poznámka pre AI":["Note for AI","Poznámka pro AI"]
+"Poznámka pre AI":["Note for AI","Poznámka pro AI"],
+"Čo to je? (nepovinné)":["What is it? (optional)","Co to je? (nepovinné)"],
+"napr. značka, príchuť, druh – Lidl skyr vanilka":["e.g. brand, flavour, type – Lidl skyr vanilla","např. značka, příchuť, druh – Lidl skyr vanilka"],
+"Upresnenie pre AI: značka, príchuť, druh":["Details for AI: brand, flavour, type","Upřesnění pro AI: značka, příchuť, druh"],
+"✨ Spočítať kalórie":["✨ Count calories","✨ Spočítat kalorie"]
 };
