@@ -112,7 +112,8 @@ function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length
 function foodList(q=""){q=nrm(q.trim());
  const L=[...DB.fdb.map((f,i)=>({...f,id:"f"+i,por:true,e:ownE(f)})).filter(f=>f.c=="Moje jedlá"),...DB.recC.map(recFood),...KOMP.map(p=>({...komF(p.kod),id:"k"+p.kod})),...POTR.map((p,i)=>({...p,id:"p"+i}))]
   .filter(f=>(!FK||f.c==FK||FK=="S kofeínom"&&f.caf>0));
- if(q)L.splice(0,L.length,...hFilter(L,q,f=>f.b&&!nrm(f.n).includes(nrm(f.b))?f.b+" "+f.n:f.n)); // hľadá aj podľa značky // aj s preklepmi („jogrt“ → Jogurt)
+ if(q){const tx=f=>f.b&&!nrm(f.n).includes(nrm(f.b))?f.b+" "+f.n:f.n,H=hFilter(L,q,tx),z=x=>hNrm(tx(x)).startsWith(hNrm(q))?0:1;
+  L.splice(0,L.length,...H.map((x,i)=>[x,i]).sort((a,b)=>z(a[0])-z(b[0])||a[1]-b[1]).map(a=>a[0]))} // názov, ktorý začína hľadaným textom, ide dopredu („protein“ → Protein.sk…) // hľadá aj podľa značky // aj s preklepmi („jogrt“ → Jogurt)
  // recept komunity (id "r…") otvorí detail receptu s hodnotením a postupom
  const own=FK=="Recepty"||FK=="Moje jedlá",
   akcie=`<button class="rw fr" data-a="recNew"><span class="fth femo" style="color:var(--ac)">＋</span><div style="flex:1"><b style="color:var(--ac)">Vytvoriť vlastné jedlo alebo recept</b><div class="mu sm">Zo surovín – hodnoty sa prepočítajú samy</div></div></button>

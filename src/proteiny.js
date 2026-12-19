@@ -9,6 +9,8 @@
    ============================================================ */
 (()=>{const c="Proteíny";if(!PKAT.some(k=>k[0]==c))PKAT.push([c,"🥛"]);
  [
+  // Protein.sk – hodnoty na 100 g opísané z nutričnej tabuľky na protein.sk (screenshot od používateľa, príchuť Apple Pie, 19. 12. 2026) – jedna položka pre všetky príchute
+  ["Protein.sk proteín (rôzne príchute)","Protein.sk",397,80,8.59,7.46,0,7.16,0.48],
   ["Amix Clear Iso Whey Lemon-Lime","Amix",344,88,2,0.1,0,0.2,1.1,"https://images.openfoodfacts.org/images/products/859/406/000/2279/front_en.3.200.jpg"],
   ["Amix Whey Pro Fusion Protein, Dvojitá bílá čokoláda","Amix",374,75,7.8,4.7,0,3.4,1.3,"https://images.openfoodfacts.org/images/products/859/415/953/8801/front_cs.10.200.jpg"],
   ["Amix Whey Pro Fusion Protein, Jahoda","Amix",373,75,7.8,4.7,0,3.4,1.3,"https://images.openfoodfacts.org/images/products/859/415/953/2892/front_cs.8.200.jpg"],
@@ -281,8 +283,5 @@
   ["Weider Vegan Protein","Weider",362,82,5,1.1,0,0,2.9,"https://images.openfoodfacts.org/images/products/841/419/231/2926/front_es.28.200.jpg"],
   ["Weider Vegan protein iced cappuccino","Weider",360,80,5.8,1.3,0,0,2.9,"https://images.openfoodfacts.org/images/products/841/419/231/0151/front_fr.4.200.jpg"],
   ["Weider Whey Protein Matrix","Weider",399,64,19,7.2,0,3.9,0.8,"https://images.openfoodfacts.org/images/products/841/419/231/0304/front_es.12.200.jpg"]
- ].concat([
-  // Protein.sk – hodnoty na 100 g opísané z nutričnej tabuľky na protein.sk (screenshot od používateľa, príchuť Apple Pie, 19. 12. 2026) – jedna položka pre všetky príchute
-  ["Protein.sk proteín (rôzne príchute)","Protein.sk",397,80,8.59,7.46,0,7.16,0.48]
- ]).forEach(([n,b,k,p,s,f,fi,su,sa,img])=>{if(!POTR.some(x=>x.n==n))POTR.push({n,b,c,e:"🥛",k,p,s,f,fi,su,sa,caf:0,g:30,u:"1 odmerka 30 g",w:"",pr:"",...(img?{img}:{})})});
+ ].forEach(([n,b,k,p,s,f,fi,su,sa,img])=>{if(!POTR.some(x=>x.n==n))POTR.push({n,b,c,e:"🥛",k,p,s,f,fi,su,sa,caf:0,g:30,u:"1 odmerka 30 g",w:"",pr:"",...(img?{img}:{})})});
 })();
