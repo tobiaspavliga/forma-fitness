@@ -2110,5 +2110,6 @@ const PREKLAD={
 "2 listy":["2 leaves","2 listy"],
 "1 sáčok":["1 sachet","1 sáček"],
 "Proteíny":["Protein powders","Proteiny"],
-"1 odmerka 30 g":["1 scoop 30 g","1 odměrka 30 g"]
+"1 odmerka 30 g":["1 scoop 30 g","1 odměrka 30 g"],
+"Protein.sk proteín (rôzne príchute)":["Protein.sk protein (various flavours)","Protein.sk protein (různé příchutě)"]
 };
