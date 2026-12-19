@@ -193,6 +193,20 @@ const [PKAT,POTR]=(()=>{const A=[],B=[];
   ["Pesto",450,5,6,45,2,2,2.5,20,"1 lyžica","Pesto"],["Balzamikový ocot",90,0.5,17,0,0,15,0,10,"1 lyžica","Balsamic vinegar"],
   ["Kakao prášok",360,20,15,21,30,1,0,5,"1 lyžička","Cocoa bean"],["Strúhanka",380,12,75,3,4,5,1.3,20,"porcia","Bread crumbs"],
   ["Javorový sirup",260,0,67,0,0,60,0,20,"1 lyžica","Maple syrup"]]);
+ // korenia a bylinky: orientačné hodnoty na 100 g (sacharidy bez vlákniny, ako na etiketách v EÚ); porcia = bežné množstvo do jedla
+ K("Korenia a bylinky","🌿",[
+  ["Škorica mletá",247,4,28,1.2,53,2.2,0.03,3,"1 lyžička","Cinnamon"], ["Paprika mletá sladká",282,14,19,13,35,10,0.17,2,"1 lyžička","Paprika"],
+  ["Čierne korenie mleté",251,10.4,39,3.3,25,0.6,0.05,2,"1 lyžička","Black pepper"], ["Nové korenie",263,6.1,50,8.7,21.6,0,0.2,2,"1 lyžička","Allspice"],
+  ["Rasca",333,19.8,12,14.6,38,0.6,0.04,2,"1 lyžička","Caraway"], ["Rímska rasca (kmín)",375,17.8,34,22,10.5,2.3,0.42,2,"1 lyžička","Cumin"],
+  ["Chilli mleté",318,12,29,17,27,10,0.08,1,"štipka","Cayenne pepper"], ["Kari korenie",325,14,3,14,53,2.8,0.13,2,"1 lyžička","Curry powder"],
+  ["Kurkuma mletá",312,9.7,44,3.3,22.7,3.2,0.07,3,"1 lyžička","Turmeric"], ["Zázvor mletý",335,9,57,4.2,14,3.4,0.07,2,"1 lyžička","Ginger"],
+  ["Cesnak sušený granulovaný",331,16.6,64,0.7,9,2.4,0.15,3,"1 lyžička","Garlic powder"], ["Cibuľa sušená",341,10.4,64,1,15,6.6,0.19,3,"1 lyžička","Onion powder"],
+  ["Muškátový oriešok",525,5.8,28,36,21,28,0.04,1,"štipka","Nutmeg"], ["Klinčeky",274,6,32,13,34,2.4,0.7,1,"štipka","Clove"],
+  ["Bobkový list",313,7.6,49,8.4,26,0,0.06,1,"2 listy","Bay leaf"], ["Oregano sušené",265,9,27,4.3,42.5,4.1,0.06,1,"1 lyžička","Oregano"],
+  ["Bazalka sušená",233,23,10,4.1,37.7,1.7,0.19,1,"1 lyžička","Basil"], ["Majorán sušený",271,12.7,20,7,40,4.1,0.2,1,"1 lyžička","Marjoram"],
+  ["Tymian sušený",276,9.1,27,7.4,37,1.7,0.14,1,"1 lyžička","Thyme"], ["Rozmarín sušený",331,4.9,21,15,42.6,0,0.13,1,"1 lyžička","Rosemary"],
+  ["Petržlenová vňať sušená",292,26.6,24,5.5,26.7,7.3,1.1,1,"1 lyžička","Parsley"], ["Kôpor sušený",253,20,42,4.4,13.6,0,0.5,1,"1 lyžička","Dill"],
+  ["Vanilkový cukor",400,0,99,0,0,99,0,8,"1 sáčok","Vanilla sugar"], ["Soľ kuchynská",0,0,0,0,0,0,100,5,"1 lyžička","Salt"]]);
  K("Doplnky výživy","💪",[
   ["Srvátkový proteín",390,75,8,6,0,6,0.5,30,"1 odmerka","Whey protein"],["Proteínová tyčinka",360,33,35,12,8,5,0.5,55,"1 tyčinka","Protein bar"],
   ["Proteínový puding",75,10,6,1.5,0,4,0.2,200,"kelímok","Pudding"],["Kreatín",0,0,0,0,0,0,0,5,"1 odmerka","Creatine"],
