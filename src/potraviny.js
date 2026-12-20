@@ -120,6 +120,8 @@ const [PKAT,POTR]=(()=>{const A=[],B=[];
   ["Ľanové semienko",534,18,29,42,27,1.6,0,10,"lyžica","Flax"],["Kokos strúhaný",660,7,24,65,16,7,0,10,"lyžica","Desiccated coconut"],
   ["Para orechy",659,14,12,67,7.5,2.3,0,15,"3 kusy","Brazil nut"]]);
  K("Jedlá a prílohy","🍽️",[
+  // chlieb vo vajci: vlastný výpočet – 100 g chleba, 1 vajce, 20 ml mlieka, ~10 g vsiaknutého oleja; po vyprážaní ~170 g
+  ["Chlieb vo vajci",250,9.3,29,10.2,2.4,1.9,1.1,170,"2 krajce","French toast"],
   ["Bryndzové halušky",200,6,26,8,1.5,1,0.9,350,"tanier","Bryndzové halušky"],["Strapačky s kapustou",170,5,24,6,2,2,0.9,350,"tanier","Halušky"],
   ["Pirohy s bryndzou",210,7,30,7,1.5,1,0.8,300,"tanier","Pierogi"],["Segedínsky guláš",120,7,5,8,1.5,2,1,300,"tanier","Székely goulash"],
   ["Hovädzí guláš",130,11,6,7,1,2,1,300,"tanier","Goulash"],["Sviečková na smotane",150,9,10,8,1,4,0.9,300,"tanier","Svíčková"],
