@@ -2191,5 +2191,9 @@ const PREKLAD={
 "Cvik roka":["Exercise of the year", "Cvik roku"],
 "Priemer kalórií":["Average calories", "Průměr kalorií"],
 "Jedlo roka":["Food of the year", "Jídlo roku"],
-"Zapísať vlastné jedlo s vlastnými hodnotami":["Log a custom food with your own values", "Zapsat vlastní jídlo s vlastními hodnotami"]
+"Zapísať vlastné jedlo s vlastnými hodnotami":["Log a custom food with your own values", "Zapsat vlastní jídlo s vlastními hodnotami"],
+"Tréningy po týždňoch":["Workouts per week", "Tréninky po týdnech"],
+"týždňov za sebou":["weeks in a row", "týdnů v řadě"],
+"týždne za sebou":["weeks in a row", "týdny v řadě"],
+"Celý gym v jednej appke":["Your whole gym in one app", "Celý gym v jedné appce"]
 };
