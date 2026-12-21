@@ -173,9 +173,9 @@ function wrObrazok(s,t){const c=document.createElement("canvas");c.width=1080;c.
   txt(v,x+36,y+120,fit(v,370,92),900,"left",k==3?"#eab308":"#fff");txt(n,x+36,y+180,36,500,"left","rgba(255,255,255,.7)")});
  // tréningy po týždňoch – stĺpčeky
  let y=1300;if(s.tyz.some(Boolean)){txt("Tréningy po týždňoch",90,y,34,600,"left","rgba(255,255,255,.7)");const M=Math.max(...s.tyz,1),bw=900/53;
-  s.tyz.forEach((v,i)=>{const h=v?Math.max(10,v/M*120):5;g.fillStyle=v?"#5ccbd3":"rgba(255,255,255,.12)";g.beginPath();g.roundRect(90+i*bw,y+150-h,bw-4,h,4);g.fill()});y+=210}
+  s.tyz.forEach((v,i)=>{const h=v?Math.max(10,v/M*120):5;g.fillStyle=v?"#5ccbd3":"rgba(255,255,255,.12)";g.beginPath();g.roundRect(90+i*bw,y+140-h,bw-4,h,4);g.fill()});y+=195}
  [[s.cviky[0]&&cvN(s.cviky[0].c),"Cvik roka"],[s.kcal&&wrCis(s.kcal)+" kcal","Priemer kalórií denne"],[s.jedla[0]?.[0],"Jedlo roka"]].filter(r=>r[0]).forEach(([v,n])=>{if(y>1760)return;
-  txt(n,90,y,34,500,"left","rgba(92,203,211,.9)");txt(v,90,y+60,fit(String(v),900,54),800);y+=138});
+  txt(n,90,y,32,500,"left","rgba(92,203,211,.9)");txt(v,90,y+56,fit(String(v),900,50),800);y+=124});
  txt("Celý gym v jednej appke",990,1860,32,600,"right","rgba(255,255,255,.6)");return c}
 async function wrZdielaj(){if(!WR)return;const s=WR.s,t=wrTyp(s),c=wrObrazok(s,t),txt=`Môj rok ${s.Y} v NEXUS: ${s.n} tréningov, ${wrCis(s.kg)} kg 💪`;
  const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],`nexus-rok-${s.Y}.png`,{type:"image/png"});

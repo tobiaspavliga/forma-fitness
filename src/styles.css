@@ -972,7 +972,7 @@ html.kb .wo .wrest{display:none}
 .rycol.ryqt{height:64px;gap:2px;margin:0}.rycol.ryqt i{border-radius:2px;animation-delay:calc(.4s + var(--i) * .018s)}.rycol.ryqt.ryqs{height:42px;margin:4px 0 10px}
 .rycol.ryqm{height:90px;gap:4px}
 /* rebríček */
-.ryhb{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}.ryhb li{animation:wrin .6s both calc(.35s + var(--i) * .09s)}
+.ryhb{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.ryhb li{min-width:0;animation:wrin .6s both calc(.35s + var(--i) * .09s)}
 .ryhbt{display:flex;align-items:center;gap:10px;font-size:15px;margin-bottom:5px}.ryhbt span{font-weight:900;width:16px;color:var(--c2)}
 .ryhbt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ryhbt small{font-weight:700;opacity:.7}
 .ryhb i{display:block;height:8px;width:var(--w);border-radius:8px;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;animation:rybar 1s cubic-bezier(.2,.8,.2,1) both calc(.45s + var(--i) * .09s)}
