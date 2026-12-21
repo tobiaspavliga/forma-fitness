@@ -77,11 +77,11 @@ http.createServer((req, res) => {
     return;
   }
   // AI plán: split s cvikmi a kalórie/makrá podľa štúdií (server/ai-plan.js)
-  if (["/api/split-ai", "/api/makra-ai", "/api/rozcvicka-ai", "/api/navrh-ai"].includes(url.pathname) && req.method === "POST") {
+  if (["/api/split-ai", "/api/trening-ai", "/api/makra-ai", "/api/rozcvicka-ai", "/api/navrh-ai"].includes(url.pathname) && req.method === "POST") {
     let body = "";
     req.on("data", c => { body += c; if (body.length > 20000) req.destroy(); });
     req.on("end", async () => {
-      try { const b = JSON.parse(body || "{}"), co = url.pathname.slice(5, -3); // split | makra | rozcvicka | navrh
+      try { const b = JSON.parse(body || "{}"), co = url.pathname.slice(5, -3); // split | trening | makra | rozcvicka | navrh
         const r = await (co == "navrh" ? NAVRH.navrhAI : PLAN[co + "AI"])(b);
         json(res, 200, { ...r, zdroje: PLAN.ZDROJE[co] || [] }); }
       catch (e) { console.error("AI plán:", e.message); json(res, e.code || 500, { error: e.code ? e.message : "Chyba pri výpočte" }); }

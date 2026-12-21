@@ -34,9 +34,9 @@ const denIk=w=>w=="Voľno"?"🌙":w=="Kardio"?"🏃":String(w).match(EMOZ)?.[1]|
 // tréningy ako dlaždice: len názov (postava so svalmi je až v úprave tréningu)
 function treningyHTML(){const L=Object.keys(DB.ex);
  return `${L.length?`<div class="trg">${L.map(n=>`<button class="trk" data-a="splEdit" data-i="${esc(n)}"><span class="trik">${EMOZ.test(n)?`<i>${denIk(n)}</i>`:ico(CINKA+'<path d="M8.7 12h6.6"/>')}</span><b>${esc(denTx(n))}</b></button>`).join("")}</div>`:'<div class="grp" style="margin-top:12px"><div class="rw mu">Zatiaľ žiadny tréning</div></div>'}
-  <button class="btn big" style="width:100%" data-a="splEdit" data-i="">＋ Nový tréning</button>`}
+  <button class="btn big" style="width:100%" data-a="sheet" data-v="novy" data-i="t">＋ Nový tréning</button>`}
 /* deň bez plánu (ťuk na „Bez plánu“ v Tréningoch): moje uložené splity, moje tréningy na tento deň alebo voľný tréning.
-   AI split je v sekcii Split, prenos tréningov z inej appky v Nastaveniach. */
+   AI split a AI tréning sú v sekcii Split po ťuknutí na „＋ Nový split“ / „＋ Nový tréning“, prenos tréningov z inej appky v Nastaveniach. */
 SHEETS.bezPlan=k=>{spInit();const d=new Date(k+"T12:00:00"),isT=k==isoOf(TD),T=Object.keys(DB.ex);
  return hdl(isT?"Čo dnes cvičíš?":FN[WD[d.getDay()]]+" "+d.getDate()+"."+(d.getMonth()+1)+".")+`<div class="shc">
   <button class="btn big" style="width:100%" data-a="bpVolny">＋ Pridať voľný tréning</button>
@@ -50,8 +50,14 @@ function splityHTML(){spInit();
   return `<div class="rw spr ${on?"on":""}"><button class="spu" data-a="spUse" data-i="${i}" role="radio" aria-checked="${on}" aria-label="${on?"Vypnúť split":"Používať tento split"}"><i></i></button>
    <button class="dtn" data-a="spEdit" data-i="${i}"><b>${esc(s.n)}${on?' <span class="pill ok">Aktívny</span>':""}</b></button><span class="mu">›</span></div>`}).join("")||'<div class="rw mu">Zatiaľ žiadny split</div>'}
 </div>
-  <button class="btn big" style="width:100%" data-a="spEdit" data-i="">＋ Nový split</button>
-  <button class="btn big g aib" style="width:100%;margin-top:8px" data-a="go" data-v="aisplit">✨ Vygenerovať split pomocou AI</button>`}
+  <button class="btn big" style="width:100%" data-a="sheet" data-v="novy" data-i="s">＋ Nový split</button>`}
+/* „＋ Nový tréning“ / „＋ Nový split“ → až tu sa vyberá: ručne, alebo vygenerovať pomocou AI (ai-plan.js) */
+SHEETS.novy=k=>{const tr=k=="t";return hdl(tr?"Nový tréning":"Nový split")+`<div class="shc"><div class="nvv">
+ <button class="nvo" data-a="nvRucne" data-i="${k}"><span class="nvi">✍️</span><b>Vytvoriť ručne</b><span class="mu sm">${tr?"Cviky si vyberieš sám z knižnice":"Dni poskladáš z tvojich tréningov"}</span></button>
+ <button class="nvo ai" data-a="nvAI" data-i="${k}"><span class="nvi">✨</span><b>Vygenerovať pomocou AI</b><span class="mu sm">${tr?"Push, Pull, Ruky, Celé telo… podľa štúdií":"Celý týždeň podľa tvojich dní a cieľa"}</span></button></div></div>`};
+Object.assign(ACT,{
+ nvRucne:k=>{SH=null;k=="t"?ACT.splEdit(""):ACT.spEdit("")},
+ nvAI:k=>{SH=null;S[tab].push({v:k=="t"?"aitren":"aisplit",bt:curT});render("push")}});
 VIEWS.splits=()=>({t:"Split",h:seg("spt","",["Tréningy","Split"],SPT)+(SPT=="Split"?splityHTML():treningyHTML())});
 
 const SP_DNI=["Pondelok","Utorok","Streda","Štvrtok","Piatok","Sobota","Nedeľa"];

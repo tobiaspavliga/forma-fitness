@@ -75,6 +75,54 @@ Object.assign(ACT,{
   AIS.res=null;AIS.st="";save();tab="train";S.train=[{v:"train"}];render("pop");toast("Split uložený – týždeň je v Tréningoch")}
 });
 
+/* ---------- 1b) AI TRÉNING – jeden tréning (Split → Tréningy → ＋ Nový tréning → Vygenerovať pomocou AI) ----------
+   Zameranie (Push, Pull, Ruky, Celé telo…), cieľ, úroveň, čas a poznámka → server /api/trening-ai (server/ai-plan.js treningAI).
+   Výsledok: uložiť rovno, alebo upraviť v bežnom editore tréningu (SD.aiT) a uložiť tam. */
+const AIT={typ:"Push",ciel:"svaly",uroven:"mierne",min:60,pozn:"",st:"",res:null,msg:""};
+const AIT_TYPY=["Push","Pull","Legs","Upper","Lower","Celé telo","Hrudník","Chrbát","Ramená","Ruky","Nohy a zadok","Brucho"];
+async function aitGen(){AIT.st="load";AIT.msg="";render();
+ try{const r=await fetch(API+"/api/trening-ai",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({typ:AIT.typ,ciel:AIT.ciel,uroven:AIT.uroven,min:AIT.min,pozn:AIT.pozn,pohlavie:DB.me.sex,vek:DB.me.age})});
+  let d;try{d=await r.json()}catch(e){throw new Error("AI server neodpovedá – skús to o chvíľu.")}
+  if(!r.ok)throw new Error(d.error||"Chyba servera");if(!d.cviky?.length)throw new Error("AI nevrátila žiadne cviky – skús to znova.");AIT.res=d;AIT.st="ok"}
+ catch(e){AIT.st="err";AIT.msg=e.message=="Failed to fetch"?"Server nie je dostupný. Skontroluj internet.":e.message}
+ if(S[tab].at(-1)?.v=="aitren")render()}
+// voľný názov: „Push“ už existuje s inými cvikmi → „Push AI“, „Push AI2“…
+const aitMeno=(n,L)=>{n=(n||"Tréning").slice(0,26);if(!DB.ex[n]||DB.ex[n].join()==L.join())return n;let m=n.slice(0,24)+" AI",k=1;while(DB.ex[m]&&DB.ex[m].join()!=L.join())m=n.slice(0,23)+" AI"+(++k);return m};
+const aitCfg=R=>Object.fromEntries(R.cviky.map(c=>[c.n,{s:c.s,wu:c.zahr,op:c.opak,rir:c.rir,pz:c.pozn}]));
+VIEWS.aitren=()=>{const R=AIT.res,ch=(a,L,cur,f=x=>x)=>`<div class="chips">${L.map(x=>`<button class="btn ${x==cur?"":"g"}" data-a="${a}" data-i="${x}">${f(x)}</button>`).join("")}</div>`;
+ const form=`<div class="card aiint">✨ AI zostaví jeden tréning podľa metaanalýz o objeme, opakovaniach a blízkosti zlyhania (Schoenfeld, Robinson, Maeo…). Cviky vyberie z knižnice appky – potom ich môžeš vymeniť a uložiť.</div>
+  <div class="lab">Zameranie tréningu</div>${ch("aitTyp",AIT_TYPY,AIT.typ)}
+  <div class="lab">Cieľ</div>${seg("aitCi","",["Svaly","Sila"],AIT.ciel=="sila"?"Sila":"Svaly")}
+  <div class="lab">Úroveň</div>${seg("aitUr","",Object.values(AIUR),AIUR[AIT.uroven])}
+  <div class="lab">Čas na tréning</div>${ch("aitMin",[30,45,60,75,90],AIT.min,x=>x+" min")}
+  <div class="lab">Poznámka pre AI (nepovinné)</div><input id="aitp" maxlength="120" value="${esc(AIT.pozn)}" placeholder="Napr. len jednoručky, šetriť rameno, viac zadné delty" aria-label="Poznámka pre AI">
+  <button class="btn big" style="width:100%;margin-top:16px" data-a="aitGo">✨ Vygenerovať tréning</button>`;
+ if(AIT.st=="load")return{t:"AI tréning",h:`<div class="card aiload"><i class="aispin"></i><b>AI zostavuje tréning ${esc(AIT.typ)}…</b><div class="mu sm">Môže to trvať do pol minúty.</div></div>`};
+ if(AIT.st!="ok"||!R)return{t:"AI tréning",h:(AIT.st=="err"?`<div class="card warn"><b>Nepodarilo sa</b><div class="mu sm">${esc(AIT.msg)}</div></div>`:"")+form};
+ const sr=R.cviky.reduce((a,c)=>a+c.s,0);
+ return{t:"AI tréning",r:`<button class="btn" data-a="aitSave">Uložiť</button>`,h:`
+  ${R.demo?'<div class="card sm" style="border-color:var(--ac)">🧪 <b>Bez AI</b> – na serveri chýba API kľúč, tréning je zostavený podľa rovnakých pravidiel bez AI.</div>':""}
+  <h2 style="margin:4px 4px 6px">${denIk(R.nazov)} ${esc(R.nazov)}</h2>${R.vysvetlenie?`<p class="mu sm" style="margin:0 4px 12px">${esc(R.vysvetlenie)}</p>`:""}
+  <div class="lab">${R.cviky.length} cvikov · ${sr} sérií · asi ${Math.round(sr*2.75+5)} min</div><div class="grp">
+   ${R.cviky.map(c=>`<button class="rw" style="text-align:left" data-a="cvOpen" data-i="${esc(c.n)}"><div style="flex:1;min-width:0"><b>${esc(c.n)} <span class="cvi">ⓘ</span></b><div class="mu sm">${esc(MU(c.n))} · ${esc(aiCvik(c))}</div>${c.pozn?`<div class="mu sm aipz">${esc(c.pozn)}</div>`:""}</div></button>`).join("")}
+   <button class="rw" data-a="aitEdit"><b style="color:var(--ac)">✎ Upraviť – vymeniť cviky, poradie, série</b></button></div>
+  ${R.zasady?.length?`<div class="lab">Ako na to</div><div class="card sm"><ul class="aiul">${R.zasady.map(z=>`<li>${esc(z)}</li>`).join("")}</ul></div>`:""}
+  <button class="btn big" style="width:100%;margin-top:14px" data-a="aitSave">Uložiť tréning</button>
+  <button class="btn g" style="width:100%;margin-top:8px" data-a="aitNovy">Zmeniť zadanie a vygenerovať znova</button>
+  ${R.zdroje?.length?`<p class="mu" style="font-size:11.5px;margin:14px 4px">Podľa štúdií: ${R.zdroje.map(esc).join(" · ")}</p>`:""}`}};
+root.addEventListener("input",e=>{if(e.target.id=="aitp")AIT.pozn=e.target.value.slice(0,120)});
+{const sdSave1=ACT.sdSave;Object.assign(ACT,{
+ aitTyp:x=>{AIT.typ=x;render()},aitMin:x=>{AIT.min=+x;render()},
+ aitCi:x=>{AIT.ciel=x=="Sila"?"sila":"svaly";render()},
+ aitUr:x=>{AIT.uroven=Object.keys(AIUR).find(k=>AIUR[k]==x)||"mierne";render()},
+ aitGo:()=>aitGen(),aitNovy:()=>{AIT.st="";AIT.res=null;render()},
+ aitSave:()=>{const R=AIT.res;if(!R)return;const L=R.cviky.map(c=>c.n),n=aitMeno(R.nazov,L);DB.ex[n]=L;DB.exc[n]=aitCfg(R);
+  AIT.res=null;AIT.st="";SPT="Tréningy";save();popN(1);toast("Tréning uložený: "+n)},
+ aitEdit:()=>{const R=AIT.res;if(!R)return;const L=R.cviky.map(c=>c.n);SD={aiT:1,old:"",n:aitMeno(R.nazov,L),ex:L,cfg:aitCfg(R)};S[tab].push({v:"split",bt:curT});render("push")},
+ // uložené z editora → späť až do zoznamu tréningov (výsledok AI sa zahodí)
+ sdSave:()=>{if(!SD.aiT)return sdSave1();const d=S[tab].length;sdSave1();if(S[tab].length<d&&S[tab].at(-1)?.v=="aitren"){AIT.res=null;AIT.st="";SPT="Tréningy";popN(1)}}})}
+
 /* ---------- 2) AI KALÓRIE A MAKRÁ ---------- */
 const AIM={praca:DB.me.praca??0,st:"",res:null,msg:""};
 async function aiMakra(){AIM.st="load";render();const w=+DB.wt.at(-1)[1];

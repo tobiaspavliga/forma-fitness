@@ -1,6 +1,7 @@
 /* ============================================================
    AI PLÁN – generovanie splitu a výpočet kalórií a makier
    • POST /api/split-ai  {dni, frek, ciel, uroven, min, pohlavie, vek} → splity s cvikmi z našej knižnice + rutina na 7 dní
+   • POST /api/trening-ai {typ, ciel, uroven, min, pozn} → jeden tréning (Push, Ruky, Celé telo…) s cvikmi z knižnice
    • POST /api/makra-ai  {w, h, a, z, ciel, tempo, akt, praca}       → kcal, makrá, rozpis (BMR, pohyb, trávenie) a vysvetlenie
    AI (Gemini zadarmo / Claude) dostane zhrnutie overených štúdií (ZASADY_*) a musí sa podľa nich riadiť.
    Výsledok AI server vždy skontroluje: cviky len z knižnice (src/cviky.js), čísla v rozumných medziach.
@@ -127,6 +128,56 @@ async function splitAI(b = {}) {
   return ok ? { ...ok, demo: false } : splitBezAI(v);
 }
 
+/* ---------- 1b) JEDEN TRÉNING (Tréningy → Split → Nový tréning → AI) ----------
+   POST /api/trening-ai {typ, ciel, uroven, min, pohlavie, vek, pozn} → {nazov, vysvetlenie, zasady, cviky} – rovnaké zásady a knižnica ako split */
+const TYPY_TR = { "Push": "Push – hrudník, predné a bočné ramená, triceps", "Pull": "Pull – chrbát, zadné ramená, biceps, predlaktia",
+  "Legs": "Legs – kvadricepsy, hamstringy, zadok, lýtka, brucho", "Upper": "Upper – celé horné telo vyvážene (tlak aj ťah)",
+  "Lower": "Lower – celé dolné telo a brucho", "Celé telo": "Full body – celé telo v jednom tréningu", "Hrudník": "Hrudník (+ trochu tricepsu)",
+  "Chrbát": "Chrbát (+ trochu bicepsu a zadných ramien)", "Ramená": "Ramená – predné, bočné a zadné delty", "Ruky": "Ruky – biceps, triceps a predlaktia",
+  "Nohy a zadok": "Nohy so zameraním na zadok (glutes)", "Brucho": "Brucho a stred tela (core)" };
+const SYSTEM_TREN = `Si silový a kondičný tréner s vedeckým prístupom vo fitness appke NEXUS. Zostav JEDEN tréning podľa zadania používateľa.
+${ZASADY_SPLIT}
+
+PRAVIDLÁ ODPOVEDE:
+- Cviky vyberaj PRESNE podľa názvov z KNIŽNICE nižšie (aj so zátvorkou vybavenia), nič iné. Kardio nedávaj.
+- "nazov" = krátky názov tréningu do 20 znakov (napr. "Push", "Ruky A"). "cviky" v poradí, v akom sa cvičia – ťažké viackĺbové najprv.
+- Pri každom cviku: "s" = počet pracovných sérií (1–6), "opak" = rozsah opakovaní (napr. "6–10"), "rir" = napr. "1–2", "zahr" = zahrievacie série (1–2 pri prvom ťažkom viackĺbovom cviku, inak 0), "pozn" = krátka rada k technike alebo prečo cvik (max 80 znakov, po slovensky).
+- Tréning sa musí zmestiť do zadaných minút (~2,5–3 min na sériu + 5 min rozcvička) a pokryť všetky partie zamerania.
+- "vysvetlenie" = 2–3 vety po slovensky, prečo sú cviky takto. "zasady" = 2–4 krátke body (progresia, RIR, oddych).
+- Ak používateľ napísal poznámku (napr. vybavenie, zranenie, priorita), rešpektuj ju.
+
+KNIŽNICA CVIKOV (partia: cviky):
+${KNIZNICA}`;
+const SCHEMA_TREN = { type: "object", additionalProperties: false, required: ["nazov", "vysvetlenie", "zasady", "cviky"],
+  properties: { nazov: str, vysvetlenie: str, zasady: { type: "array", items: str },
+    cviky: { type: "array", items: { type: "object", additionalProperties: false, required: ["n", "s", "opak", "rir", "zahr", "pozn"],
+      properties: { n: str, s: num, opak: str, rir: str, zahr: num, pozn: str } } } } };
+DNI["Ruky"] = [C("Close Grip Bench Press (Barbell)", 3, "6–10", "1–2", 1), C("Incline Curl (Dumbbell)", 3, "10–15", "0–2", 0, "Biceps v natiahnutej polohe – viac rastu."), C("Overhead Triceps Extension (Cable)", 3, "10–15", "0–2", 0, "Triceps nad hlavou rastie viac (Maeo 2023)."),
+  C("Hammer Curl (Dumbbell)", 2, "10–15", "0–2"), C("Rope Pushdown (Cable)", 2, "12–15", "0–2"), C("Preacher Curl (Machine)", 2, "10–15", "0–1")];
+DNI["Brucho"] = [C("Cable Crunch (Cable)", 3, "10–15", "0–2"), C("Hanging Leg Raise", 3, "8–15", "0–2"), C("Ab Wheel Rollout", 2, "8–12", "1–2"), C("Pallof Press (Cable)", 2, "10–12", "1–2", 0, "Proti rotácii – stred tela pevne."), C("Side Plank", 2, "30–45 s", "1–2")];
+const DEMO_TR = { "Push": "Push", "Pull": "Pull", "Legs": "Legs", "Upper": "Upper A", "Lower": "Lower A", "Celé telo": "Full A", "Hrudník": "Hrudník", "Chrbát": "Chrbát",
+  "Ramená": "Ramená", "Ruky": "Ruky", "Nohy a zadok": "Lower B", "Brucho": "Brucho" };
+function treningBezAI(v) {
+  const k = DEMO_TR[v.typ] || "Full A", max = Math.max(3, Math.floor((v.min - 5) / 2.75)); let sp = 0; // len toľko sérií, koľko sa zmestí do času
+  const cviky = DNI[k].filter(c => (sp += c.s) <= max || sp - c.s < 6);
+  return { demo: true, nazov: v.typ, cviky, vysvetlenie: "Tréning bez AI (na serveri nie je API kľúč): ťažké viackĺbové cviky na začiatku, potom cviky so záťažou v natiahnutej polohe a izolované cviky.",
+    zasady: ["Pracovné série končí 1–2 opakovania pred zlyhaním (RIR 1–2).", "Keď zvládneš hornú hranicu opakovaní, pridaj 2,5 kg.", "Oddych 2–3 min pri ťažkých cvikoch, 1–2 min pri izolovaných."] };
+}
+async function treningAI(b = {}) {
+  const v = { typ: TYPY_TR[b.typ] ? b.typ : "Celé telo", ciel: b.ciel == "sila" ? "sila" : "svaly", uroven: ["zaciatocnik", "pokrocily"].includes(b.uroven) ? b.uroven : "mierne",
+    min: Math.round(medze(b.min || 60, 30, 120)), pohlavie: b.pohlavie == "z" ? "žena" : "muž", vek: Math.round(medze(b.vek || 25, 12, 90)), pozn: String(b.pozn || "").slice(0, 120) };
+  const text = `Zadanie používateľa:
+- Zameranie tréningu: ${TYPY_TR[v.typ]}
+- Cieľ: ${v.ciel == "sila" ? "sila (aj svaly)" : "svaly (hypertrofia)"}
+- Úroveň: ${{ zaciatocnik: "začiatočník (do 1 roka)", mierne: "mierne pokročilý (1–3 roky)", pokrocily: "pokročilý (3+ roky)" }[v.uroven]}
+- Čas na tréning: ${v.min} min
+- ${v.pohlavie}, ${v.vek} rokov${v.pozn ? `\n- Poznámka používateľa: ${v.pozn}` : ""}`;
+  const r = await ai(SYSTEM_TREN, text, SCHEMA_TREN);
+  const ok = r && skontrolujSplit({ splity: [{ nazov: r.nazov, cviky: r.cviky }], rutina: [] });
+  if (!ok) return treningBezAI(v);
+  return { demo: false, nazov: ok.splity[0].nazov, cviky: ok.splity[0].cviky, vysvetlenie: String(r.vysvetlenie || ""), zasady: (r.zasady || []).slice(0, 5).map(String) };
+}
+
 /* ---------- 2) KALÓRIE A MAKRÁ ---------- */
 const MAKRA = require("../src/makra.js"); // rozdelenie makier – rovnaký výpočet ako v appke
 const ZASADY_MAKRA = `ZÁSADY Z VÝSKUMU (dodržuj ich):
@@ -251,6 +302,7 @@ Návrh appky (kontrola): ${JSON.stringify(base)}`;
 
 // zdroje, ktoré appka ukáže používateľovi pod výsledkom
 const ZDROJE = {
+  get trening() { return this.split; },
   split: ["Schoenfeld, Ogborn & Krieger 2016 – Sports Med (frekvencia)", "Schoenfeld, Ogborn & Krieger 2017 – J Sports Sci (objem)", "Schoenfeld, Grgic & Krieger 2019 – J Sports Sci (frekvencia pri rovnakom objeme)",
     "Robinson a kol. 2024 – Sports Med (blízkosť zlyhania)", "Maeo a kol. 2021, 2023 – tréning v natiahnutej polohe", "Schoenfeld a kol. 2016 – J Strength Cond Res (oddych)"],
   makra: ["Mifflin a kol. 1990 / Frankenfield a kol. 2005 – J Am Diet Assoc (BMR)", "Westerterp 2004 – Nutr Metab (trávenie, TEF)", "Morton a kol. 2018 – Br J Sports Med (bielkoviny)",
@@ -259,4 +311,4 @@ const ZDROJE = {
     "Seitz & Haff 2016 – Sports Med (postaktivačné zlepšenie výkonu)", "de Salles a kol. 2009 – Sports Med (oddych medzi sériami)", "Zourdos a kol. 2016 – J Strength Cond Res (RIR)"]
 };
 
-module.exports = { splitAI, makraAI, rozcvickaAI, rozcvickaVypocet, makraVypocet, splitBezAI, skontrolujSplit, ZDROJE };
+module.exports = { splitAI, treningAI, treningBezAI, TYPY_TR, makraAI, rozcvickaAI, rozcvickaVypocet, makraVypocet, splitBezAI, skontrolujSplit, ZDROJE };

@@ -900,7 +900,7 @@ html.kb .wo .wrest{display:none}
 .rycard::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);transform:translateX(-100%);animation:ryshn 4.5s ease-in-out infinite 1s;pointer-events:none}
 .rycard b{display:block;font-size:17px}.ryce{font-size:30px;filter:drop-shadow(0 0 10px rgba(92,203,211,.6))}.rycp{background:var(--ac);color:#fff;border-radius:99px;padding:7px 14px;font-weight:700;font-size:14px}
 @keyframes ryshn{60%,100%{transform:translateX(100%)}}
-.ry{position:absolute;inset:0;z-index:300;overflow:hidden;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;background:#000;--c:#0799a5;--c2:#5ccbd3;--px:0;--py:0;
+.ry{position:absolute;inset:0;z-index:300;overflow:hidden;overflow:clip;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;background:#000;--c:#0799a5;--c2:#5ccbd3;--px:0;--py:0;
  font-family:-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif}
 .ry.rc2{--c:#0e7490;--c2:#67e8f9}.ry.rc3{--c:#0799a5;--c2:#4ade80}.ry.rc4{--c:#0b6e78;--c2:#eab308}.ry.rc5{--c:#155e75;--c2:#5ccbd3}
 .ry.rc6{--c:#0b6e78;--c2:#eab308}.ry.rc7{--c:#0f766e;--c2:#4ade80}.ry.rc8{--c:#0f766e;--c2:#5ccbd3}.ry.rc9{--c:#0e7490;--c2:#67e8f9}
@@ -917,15 +917,14 @@ html.kb .wo .wrest{display:none}
 .rypt{position:absolute;inset:0;pointer-events:none;translate:calc(var(--px) * 14px) calc(var(--py) * 14px);transition:translate .8s cubic-bezier(.2,.8,.2,1)}
 .rypt i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:var(--c2);box-shadow:0 0 10px var(--c2);opacity:0;animation:ryup var(--t) linear infinite var(--dl);transition:background .8s,box-shadow .8s}
 @keyframes ryup{10%{opacity:.8}80%{opacity:.5}to{transform:translateY(-920px) translateX(30px);opacity:0}}
-/* pásiky priebehu a zavretie */
-.rybars{position:absolute;left:14px;right:14px;top:calc(var(--sat,44px) + 14px);display:flex;gap:4px;z-index:3}
-.rybars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}.rybars i b{display:block;height:100%;width:0;background:#fff;box-shadow:0 0 8px var(--c2)}
-.rybars i.ok b{width:100%}.rybars i.on b{animation:wrbar 7s linear forwards}@keyframes wrbar{to{width:100%}}
-.ry.pz .rybars i.on b,.ry.pz .ryin *{animation-play-state:paused!important}
+/* lišta priebehu (vpravo, zvislá) a zavretie */
+.ryrail{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
+.ryrail i{width:3px;height:12px;border-radius:3px;background:rgba(255,255,255,.2);transition:height .35s cubic-bezier(.2,.8,.2,1),background .35s}.ryrail i.ok{background:rgba(255,255,255,.55)}
+.ryrail i.on{height:28px;background:#fff;box-shadow:0 0 10px var(--c2)}
 .ryx{position:absolute;right:12px;top:calc(var(--sat,44px) + 28px);z-index:4;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font-size:16px}
 /* obrazovka a prechody */
-.rys{position:absolute;inset:0;z-index:2}
-.ryin{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:108px 28px 56px;translate:calc(var(--px) * 6px) calc(var(--py) * 6px);transition:translate .6s cubic-bezier(.2,.8,.2,1)}
+.rys{position:absolute;inset:0;z-index:2;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rys::-webkit-scrollbar{display:none}
+.ryin{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;overflow:clip;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--sat,44px) + 60px) 30px 48px 26px;translate:calc(var(--px) * 6px) calc(var(--py) * 6px);transition:translate .6s cubic-bezier(.2,.8,.2,1)}
 .ryin>*{position:relative;animation:wrin .75s cubic-bezier(.2,.8,.2,1) both}
 .ryin>:nth-child(2){animation-delay:.1s}.ryin>:nth-child(3){animation-delay:.2s}.ryin>:nth-child(4){animation-delay:.3s}.ryin>:nth-child(5){animation-delay:.4s}.ryin>:nth-child(6){animation-delay:.5s}.ryin>:nth-child(7){animation-delay:.6s}
 .ryin.ryout{animation:ryoutf .38s cubic-bezier(.4,0,.6,1) forwards;pointer-events:none}.ryin.ryout.b{animation-name:ryoutb}.ryin.ryout>*{animation:none}
@@ -1031,3 +1030,46 @@ html.kb .wo .wrest{display:none}
 .dnc{display:flex;align-items:center;gap:14px}.dni{font-size:30px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--line);flex:none}
 .dntr .dth{font-size:24px;margin-top:2px}.dnl{width:100%;margin:6px 0 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);font:inherit;color:inherit;text-align:left}
 .dnm{margin-bottom:12px}.dnm:last-child{margin-bottom:0}
+/* zhrnutie: animácie stoja, kým obrazovka nie je aktívna (posúvanie); po odpovedi v kvíze sa úvod neopakuje (.ryfix) */
+.ryin:not(.on),.ryin:not(.on) *{animation-play-state:paused!important}
+.ryin.ryfix>*:not(.ryqr):not(.ryhint2),.ryin.ryfix .ryqb:not(.ok):not(.bad),.ryin.ryfix .rytipn{animation:none!important}
+/* úvod: potiahni hore */
+.ryswipe{margin-top:44px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--c2);font-weight:700}
+.ryswipe i{width:22px;height:22px;border-left:3px solid var(--c2);border-top:3px solid var(--c2);transform:rotate(45deg);margin-left:8px;animation:ryup2 1.4s ease-in-out infinite}
+@keyframes ryup2{50%{translate:0 -10px;opacity:.5}}
+.ryhint2{margin:18px 0 0;font-size:14px;font-weight:700;color:var(--c2);opacity:.85;animation:wrin .6s both .5s,wrpul 1.8s ease-in-out infinite 1.2s!important}
+/* kvíz */
+.ryqh{font-size:30px;line-height:1.15}.ryqp{opacity:.6;font-size:14px}
+.ryqo{display:grid;gap:10px;margin-top:20px}.ryqo.g{grid-template-columns:repeat(4,1fr)}
+.ryqb{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .15s,background .3s,border-color .3s,opacity .3s;animation:wrin .55s cubic-bezier(.2,.8,.2,1) both calc(.25s + var(--i) * .07s)}
+.ryqb:active{transform:scale(.97)}.ryqb span{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;color:var(--c2)}
+.ryqb b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px}.ryqb i{font-style:normal;font-weight:900;font-size:18px}
+.ryqo.g .ryqb{justify-content:center;padding:14px 4px}.ryqo.g .ryqb b{flex:none;text-align:center}.ryqo.g .ryqb i{display:none}
+.ryqb.ok{background:color-mix(in srgb,#22c55e 30%,transparent);border-color:#4ade80;box-shadow:0 0 24px rgba(74,222,128,.35);animation:ryok .55s cubic-bezier(.2,1.6,.4,1)}.ryqb.ok span{background:#22c55e;color:#fff}
+.ryqb.bad{background:color-mix(in srgb,#ef4444 28%,transparent);border-color:#f87171;animation:rybad .45s}.ryqb.bad span{background:#ef4444;color:#fff}
+.ryqb.dim{opacity:.38}.ryqb:disabled{cursor:default}
+@keyframes ryok{40%{transform:scale(1.05)}}@keyframes rybad{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.ryqr{margin:16px 0 0;font-size:16px;line-height:1.4;font-weight:600;background:none!important;animation:wrin .5s both}.ryqr.ok{color:#4ade80}.ryqr.bad{color:#fca5a5}
+/* tip posuvníkom */
+.rytipn{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px}.rytipn b{font-size:88px;font-weight:900;line-height:1;letter-spacing:-3px;font-variant-numeric:tabular-nums;text-shadow:0 0 40px color-mix(in srgb,var(--c2) 55%,transparent)}
+.rytipn span{font-size:18px;font-weight:700;color:var(--c2)}
+.ryrange{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:10px;padding:0;border:0;margin:8px 0 0;touch-action:pan-y;
+ background:linear-gradient(90deg,var(--c),var(--c2)) 0/var(--p,50%) 100% no-repeat,rgba(255,255,255,.12)}
+.ryrange::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 6px color-mix(in srgb,var(--c2) 35%,transparent),0 4px 14px rgba(0,0,0,.4)}
+.ryrange::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 6px color-mix(in srgb,var(--c2) 35%,transparent)}
+.ryrl{opacity:.5;margin-top:8px}.rytipb{width:100%;margin-top:22px;background:linear-gradient(90deg,var(--ac),#5ccbd3)!important;color:#fff!important;box-shadow:0 8px 30px rgba(7,153,165,.45)}
+.rytipv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.rytipv div{border-radius:20px;padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);animation:wrin .5s both}
+.rytipv div.sk{border-color:color-mix(in srgb,var(--c2) 60%,transparent);box-shadow:0 0 30px color-mix(in srgb,var(--c2) 25%,transparent);animation-delay:.15s}
+.rytipv span{display:block;font-size:13px;opacity:.7;font-weight:700}.rytipv b{font-size:44px;font-weight:900;letter-spacing:-1px}.rytipv .ryn{font-size:44px!important;letter-spacing:-1px}
+/* typ roka – zakrytá guľa */
+button.ryorb{border:0;background:none;color:#fff;font:inherit;padding:0;cursor:pointer}
+.ryorb.zak span{font-size:80px;font-weight:900;color:#fff;text-shadow:0 0 30px var(--c2);animation:wrtyp 1s cubic-bezier(.2,1.6,.4,1) both .3s,ryzak 1.6s ease-in-out infinite 1.3s!important}
+.ryorb.zak::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid var(--c2);opacity:0;animation:ryping 1.8s ease-out infinite 1s}
+@keyframes ryzak{50%{transform:scale(1.12) rotate(-6deg)}}@keyframes ryping{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.rytipv b,.rytipv .ryn{display:block;line-height:1.1}
+/* výber pri „Nový tréning / Nový split“: ručne alebo AI (splity.js) */
+.nvv{display:grid;gap:10px;padding:4px 0 8px}.nvo{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit}
+.nvo .nvi{grid-row:1/3;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--line)}.nvo b{font-size:16px}
+.nvo.ai{border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--ac) 22%,transparent),var(--card))}.nvo.ai .nvi{background:color-mix(in srgb,var(--ac) 30%,transparent)}
+.nvo:active{transform:scale(.98)}
