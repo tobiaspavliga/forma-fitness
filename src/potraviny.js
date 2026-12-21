@@ -208,7 +208,30 @@ const [PKAT,POTR]=(()=>{const A=[],B=[];
   ["Bazalka sušená",233,23,10,4.1,37.7,1.7,0.19,1,"1 lyžička","Basil"], ["Majorán sušený",271,12.7,20,7,40,4.1,0.2,1,"1 lyžička","Marjoram"],
   ["Tymian sušený",276,9.1,27,7.4,37,1.7,0.14,1,"1 lyžička","Thyme"], ["Rozmarín sušený",331,4.9,21,15,42.6,0,0.13,1,"1 lyžička","Rosemary"],
   ["Petržlenová vňať sušená",292,26.6,24,5.5,26.7,7.3,1.1,1,"1 lyžička","Parsley"], ["Kôpor sušený",253,20,42,4.4,13.6,0,0.5,1,"1 lyžička","Dill"],
-  ["Vanilkový cukor",400,0,99,0,0,99,0,8,"1 sáčok","Vanilla sugar"], ["Soľ kuchynská",0,0,0,0,0,0,100,5,"1 lyžička","Salt"]]);
+  ["Vanilkový cukor",400,0,99,0,0,99,0,8,"1 sáčok","Vanilla sugar"], ["Soľ kuchynská",0,0,0,0,0,0,100,5,"1 lyžička","Salt"],
+  // ďalšie korenia (21. 12. 2026): jednodruhové podľa USDA FoodData Central (verejné dielo), sacharidy bez vlákniny
+  ["Paprika údená",282,14,19,13,35,10,0.17,2,"1 lyžička","Paprika"], ["Paprika mletá pálivá",282,14,19,13,35,10,0.17,2,"1 lyžička","Paprika"],
+  ["Chilli vločky",318,12,29,17,27,10,0.08,1,"štipka","Chili pepper"], ["Kardamón mletý",311,10.8,40.5,6.7,28,0,0.05,1,"štipka","Cardamom"],
+  ["Koriander mletý",298,12.4,13,17.8,41.9,0,0.09,2,"1 lyžička","Coriander"], ["Fenikel semeno",345,15.8,12.5,14.9,39.8,0,0.22,2,"1 lyžička","Fennel"],
+  ["Aníz",337,17.6,35.4,15.9,14.6,0,0.04,2,"1 lyžička","Anise"], ["Badián",337,17.6,35.4,15.9,14.6,0,0.04,1,"1 hviezdička","Illicium verum"],
+  ["Horčičné semienko",508,26,12,36,12,6.8,0.03,3,"1 lyžička","Mustard seed"], ["Šafran",310,11.4,61.5,5.9,3.9,0,0.37,0.1,"štipka","Saffron"],
+  ["Pažítka sušená",311,21,38,3.5,26,0,0.18,1,"1 lyžička","Chives"], ["Šalvia sušená",315,10.6,20.4,12.8,40.3,1.7,0.03,1,"1 lyžička","Salvia officinalis"],
+  ["Estragón sušený",295,22.8,42.8,7.2,7.4,0,0.16,1,"1 lyžička","Tarragon"], ["Mäta sušená",285,19.9,22,6,29.8,0,0.88,1,"1 lyžička","Spearmint"],
+  ["Pískavica (senovka grécka)",323,23,33,6.4,24.6,0,0.17,2,"1 lyžička","Fenugreek"], ["Borievky",330,4,25,16,40,0,0.05,1,"5 bobúľ","Juniper berry"],
+  ["Ružové korenie",300,6,45,9,25,0,0.1,1,"štipka","Schinus"], ["Biele korenie mleté",296,10.4,42.4,2.1,26.2,0,0.01,1,"štipka","White pepper"],
+  ["Morská soľ",0,0,0,0,0,0,100,5,"1 lyžička","Sea salt"], ["Himalájska soľ",0,0,0,0,0,0,98,5,"1 lyžička","Himalayan salt"],
+  // zmesi korenín: vlastný orientačný výpočet z bežného zloženia (korenie + soľ + cukor) – nie hodnoty konkrétneho výrobcu;
+  // zmesi na mäso majú zvyčajne veľa soli (30–40 %), pri konkrétnom balení platí etiketa
+  ["Provensálske bylinky",270,10,25,6,38,3,0.1,1,"1 lyžička","Herbes de Provence"], ["Talianske bylinky",270,10,25,6,38,3,0.1,1,"1 lyžička","Italian seasoning"],
+  ["Garam masala",330,13,35,15,25,3,0.2,2,"1 lyžička","Garam masala"], ["Bylinková soľ",40,1,6,0.5,2,1,85,3,"1 lyžička","Herbal salt"],
+  ["Zeleninové korenie (typu Vegeta)",160,8,20,1,3,12,55,3,"1 lyžička","Vegeta (condiment)"],
+  ["Grilovacie korenie",220,8,30,5,15,6,35,5,"1 lyžička","Spice mix"], ["Korenie na kurča",230,8,32,6,15,8,35,5,"1 lyžička","Spice mix"],
+  ["Korenie na bravčové mäso",220,8,30,5,15,5,38,5,"1 lyžička","Spice mix"], ["Korenie na steak",260,9,40,5,20,5,25,5,"1 lyžička","Steak"],
+  ["Gulášové korenie",270,12,28,11,28,8,15,5,"1 lyžička","Goulash"], ["Gyros korenie",250,9,35,6,18,5,30,5,"1 lyžička","Gyros"],
+  ["BBQ korenie",260,6,50,4,10,30,25,5,"1 lyžička","Barbecue"], ["Cajun korenie",270,10,35,8,20,5,30,5,"1 lyžička","Cajun cuisine"],
+  ["Taco korenie (mexické)",290,10,40,9,22,5,28,5,"1 lyžička","Taco"], ["Korenie na ryby",220,8,30,5,15,5,40,4,"1 lyžička","Spice mix"],
+  ["Korenie na zemiaky",230,8,33,5,15,6,35,4,"1 lyžička","Spice mix"], ["Kebab korenie",260,10,33,8,20,6,28,5,"1 lyžička","Kebab"],
+  ["Korenie na pečené kura (zlaté)",240,8,35,6,14,10,32,5,"1 lyžička","Spice mix"], ["Pikantné korenie na krídelká",270,10,35,8,22,8,30,5,"1 lyžička","Buffalo wing"]]);
  K("Doplnky výživy","💪",[
   ["Srvátkový proteín",390,75,8,6,0,6,0.5,30,"1 odmerka","Whey protein"],["Proteínová tyčinka",360,33,35,12,8,5,0.5,55,"1 tyčinka","Protein bar"],
   ["Proteínový puding",75,10,6,1.5,0,4,0.2,200,"kelímok","Pudding"],["Kreatín",0,0,0,0,0,0,0,5,"1 odmerka","Creatine"],

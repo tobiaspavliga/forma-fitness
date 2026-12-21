@@ -34,19 +34,37 @@ function swapName(a,b){PLANS.forEach(p=>{for(const d in p[1])if(p[1][d]==a)p[1][
 const r25k=x=>Math.round(x/2.5)*2.5; // zaokrúhlenie na kotúče 2,5 kg
 /* nový cvik do tréningu: začína JEDNOU pracovnou sériou (ďalšie pridáš ＋), pred ňou zahrievacie
    a za ňou drop série podľa nastavenia v splite (c = DB.exc[split][cvik]).
-   Sivé hodnoty = minulý tréning. Ak ti minule ostali 3+ opakovania v zálohe (RIR), navrhne o 2,5 kg viac
-   (postupné zvyšovanie záťaže – progressive overload). */
+   Sivé hodnoty v poliach = presne to, čo si dal minule (len na pozretie – keď napíšeš novú váhu, zmiznú).
+   Návrh na dnes je v riadku pod názvom cviku (e.tip):
+   • progresívne preťaženie zapnuté (poOn) a minule si vo všetkých sériách dal cieľové opakovania → o krok viac
+     (veľká činka a Smith +2,5 kg – najmenšie kotúče sú 1,25 kg na stranu, inak +1 kg),
+   • inak ak ti minule ostali 3+ opakovania v zálohe (RIR), navrhne o 2,5 kg viac. */
+DB.po={};   // progresívne preťaženie pri cviku {cvik:{on, r cieľové opakovania}} – pamätá sa aj nabudúce
+DB.rirC={}; // RIR pri konkrétnom cviku zapnuté / vypnuté (inak všeobecné DB.rirOn)
+DB.pozn={}; // poznámky ku cvikom {cvik:"text"}
+const poOn=(x,c={})=>!isK(x)&&!!(c.po??DB.po[x]?.on);
+const poCiel=(x,c={})=>Math.max(1,parseInt(c.por??DB.po[x]?.r)||8);
+const poKrok=x=>/^(Barbell|Smith|EZ Bar|Trap Bar)$/.test(cvInfo(x).eq)?2.5:1;
+const rirX=(x,c={})=>!!(c.rir??DB.rirC[x]??DB.rirOn);
+const rirE=e=>e.ri??DB.rirOn;   // RIR v rozbehnutom cviku (staršie tréningy bez e.ri → všeobecné nastavenie)
+// návrh váhy na dnes z minulých sérií L
+function poTip(x,c,L){if(!L?.length)return "";const P=L.filter(s=>+s[0]>0),top=Math.max(0,...P.map(s=>+s[0])),ciel=poCiel(x,c);
+ if(poOn(x,c)&&top>0){const ok=P.filter(s=>+s[0]>=top).every(s=>+s[1]>=ciel);
+  return ok?`Progresívne preťaženie: dnes skús ${wt(top+poKrok(x))} × ${ciel}`:`Zostaň na ${wt(top)}, kým nedáš ${ciel} opak.`}
+ return L[0][2]>=3&&+L[0][0]>0?`Minule ti ostali ${L[0][2]}+ opak. v zálohe → skús ${wt(r25k(+L[0][0]+2.5))}`:""}
+// po zapnutí / zmene cieľa v ⋯ počas tréningu prepočíta návrh pod názvom cviku
+const wpoTip=e=>{e.tip=poTip(e.n,{po:e.po},DB.prev[e.n]||(DB.log[e.n]?.length?DB.log[e.n]:null))};
 function newEx(x,c={}){
  if(isK(x)){const p=DB.prevK[x]||[],{min,km,...ck}=c;return{n:x,k:1,sets:[],min:"",km:"",int:p[2]??1,done:false,kmh:"",skl:"",m:"",W:"",po:"",sk:"",kg:"",ph:[min||p[0]||20,km||p[1]||""],pk:{...p[3],...ck}}} // nastavenie z tréningu má prednosť pred minulým razom
  const L=DB.prev[x]||(DB.log[x]?.length?DB.log[x]:null),b=best(x),p=L?[...L[0]]:[b||"",parseInt(c.op)||10];
- const viac=L&&p[2]>=3&&+p[0]>0,ph=[viac?r25k(+p[0]+2.5):p[0],p[1]],top=+ph[0]||0,wu=c.wu||0,ds=c.ds||0,ps=c.s||1;
+ const ph=[p[0],p[1]],top=+ph[0]||0,wu=c.wu||0,ds=c.ds||0,ps=c.s||1;
  // pracovné série: počet zo splitu (predvolene 1), sivé hodnoty zo zodpovedajúcej minulej série
  const prac=[...Array(ps)].map((_,j)=>({w:0,kg:"",r:"",done:false,rir:null,ph:j&&L?.[j]?[L[j][0],L[j][1]]:[...ph],ph2:L?.[j]?.[4]?[L[j][3],L[j][4]]:undefined}));
  // zahrievacie: 1 → 50 %, 2 → 40 a 70 %, 3 → 40, 60, 80 % pracovnej váhy, menej opakovaní
  const warm=[...Array(wu)].map((_,k)=>({w:1,kg:"",r:"",done:false,ph:[top?r25k(top*(wu<2?.5:.4+.4*k/(wu-1))):"",Math.max(3,10-3*k)]}));
  // drop série: každá o ~20 % ľahšia než predošlá, opakovania „do zlyhania“
  const drop=[...Array(ds)].map((_,k)=>({d:1,kg:"",r:"",done:false,ph:[top?r25k(top*.8**(k+1)):"",ph[1]]}));
- return{n:x,uni:jeUni(x,c),rest:c.rest??null,tip:viac?`Minule ti ostali ${p[2]}+ opak. v zálohe → skús ${wt(ph[0])}`:"",sets:[...warm,...prac,...drop]}}
+ return{n:x,uni:jeUni(x,c),ri:rirX(x,c),po:poOn(x,c),rest:c.rest??null,tip:poTip(x,c,L),sets:[...warm,...prac,...drop]}}
 const exCfg=(w,x)=>DB.exc[w]?.[x]||{};
 /* Unilaterálny cvik = každá strana zvlášť: jedna séria má dva riadky polí (Ľ: kg, r, rir · P: kg2, r2, rir2).
    Zapnúť sa dá pri každom cviku – v úprave tréningu (cfg.uni) aj počas tréningu (⋯); voľba sa pamätá v DB.uni[cvik].
@@ -166,7 +184,24 @@ const rirI=(i,j,s,q="")=>`<label class="wi wrr"><input inputmode="numeric" data-
 const wPol=(e,i,j,s,q="")=>{const p=q?ph2(s):s.ph||[],st=e.uni?strana(q?1:0):"",naz=e.uni?(q?" pravá":" ľavá"):"";
  return `<label class="wi">${st}<input inputmode="decimal" data-wk="${i}:${j}:kg${q}" value="${vU(s["kg"+q]??"")}" placeholder="${vU(p[0])||0}" aria-label="Váha${naz}"><span>${jU()}</span></label><span class="mu">×</span>
   <label class="wi"><input inputmode="numeric" data-wk="${i}:${j}:r${q}" value="${s["r"+q]??""}" placeholder="${p[1]||0}" aria-label="Opakovania${naz}"><span>opak.</span></label>`};
-const wHead=(e,i)=>`<div class="wh"><button class="wnm" data-a="cvOpen" data-i="${esc(e.n)}" aria-label="Popis cviku"><b>${esc(e.n)}</b><span class="cvi">ⓘ</span></button><button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>`;
+// ikona poznámky (list s čiarami) – pri cviku v tréningu aj v úprave tréningu; vyplnená poznámka = farebná
+const IK_POZN=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg>`;
+const poznBtn=x=>`<button class="ib pzb ${DB.pozn[x]?"on":""}" data-a="sheet" data-v="pozn" data-i="${esc(x)}" aria-label="Poznámka ku cviku">${IK_POZN}</button>`;
+const wHead=(e,i)=>`<div class="wh"><button class="wnm" data-a="cvOpen" data-i="${esc(e.n)}" aria-label="Popis cviku"><b>${esc(e.n)}</b><span class="cvi">ⓘ</span></button>${e.k?"":poznBtn(e.n)}<button class="ib" data-a="sheet" data-v="wmenu" data-i="${i}" aria-label="Možnosti cviku">⋯</button></div>`;
+/* okno s poznámkou ku cviku (nie na celú obrazovku): píše sa rovno do DB.pozn, ukladá sa pri písaní */
+SHEETS.pozn=x=>hdl("Poznámka")+`<div class="shc"><div class="mu sm" style="margin:0 2px 8px">${esc(x)}</div>
+ <textarea id="poznT" data-x="${esc(x)}" rows="5" maxlength="600" placeholder="Napr. sedadlo na 4, úzky úchop, pozor na lakeť…">${esc(DB.pozn[x]||"")}</textarea>
+ <button class="btn big" style="width:100%;margin-top:10px" data-a="poznOk">Hotovo</button></div>`;
+/* rekord v sérii (PR): viac kíl než kedykoľvek, alebo viac opakovaní s rovnakou či väčšou váhou než doteraz.
+   Ľahšie série, než bola minule najťažšia (napr. zníženie váhy na konci), sa nerátajú. Porovnáva sa s históriou
+   pred dnešným tréningom: DB.tren (celé tréningy), DB.prev (minulý tréning), DB.sess (najťažšie série po dňoch). */
+function prHist(x){const H=[];(DB.tren||[]).forEach(t=>(t.x?.[x]||[]).forEach(s=>{if(typeof s[2]!="string"||s[2]==="")H.push([+s[0]||0,+s[1]||0]);if(s[4])H.push([+s[3]||0,+s[4]||0])}));
+ (DB.prev[x]||[]).forEach(s=>{H.push([+s[0]||0,+s[1]||0]);if(s[4])H.push([+s[3]||0,+s[4]||0])});(DB.sess[x]||[]).forEach(s=>H.push([+s[1]||0,1]));return H}
+function jePR(x,kg,r,H=prHist(x)){kg=+kg||0;r=+r||0;if(!H.length||r<=0)return false;
+ const minule=Math.max(0,...(DB.prev[x]||[]).map(s=>+s[0]||0));if(kg<minule)return false;
+ return !H.some(h=>h[0]>=kg&&h[1]>=r)}
+// odfajknutá pracovná séria je rekord? (pri Ľ/P stačí jedna strana)
+const sPR=(e,s,H)=>!!(s.done&&!s.w&&!s.d&&!e.k&&(jePR(e.n,s.kg,s.r,H)||e.uni&&jePR(e.n,s.kg2,s.r2,H)));
 /* týždenné série svalov, ktoré cvik naozaj precvičí: hlavný sval a pomocné s aspoň polovicou série (bench → hrudník, triceps, ramená).
    Série = uložené od pondelka (weekSets) + odfajknuté teraz; zahrievacie a drop sa nerátajú. Pomocný sval dostane za sériu ½ (SYN v mobile.js),
    preto vyjdú aj polovice: číslo ukazuje len celé série, rozrobená je napoly vyplnený dielik. Ťuk → z ktorých cvikov série sú. */
@@ -176,7 +211,7 @@ const serZona=q=>q<6?"":q<GOAL?"zr":"pk";
 function wTyz(e,i){const G=DB.wo.ex.reduce((g,x)=>x.k?g:addSets(g,x.n,tuSer(x)),weekSets()),T=Math.round(GOAL*1.5);
  return `<button class="wweek" data-a="sheet" data-v="wser" data-i="${i}" aria-label="Týždenné série podľa svalov"><span class="mu up">Týždenné série</span>
   ${cvSv(e.n).map(m=>{const n=G[m]||0;return `<span class="wsv"><span>${m}</span><span class="wseg">${[...Array(T)].map((_,q)=>`<i class="${serZona(q)} ${q+1<=n+.01?"on":q<n-.01?"on pol":""}"></i>`).join("")}</span><b>${Math.floor(n+.01)}<span class="mu">/${GOAL}</span></b></span>`}).join("")}
-  <span class="wleg sm mu"><span><i class="dot" style="background:#8a8f98"></i>Malý rast</span><span><i class="dot" style="background:var(--ac)"></i>Rastová zóna</span><span><i class="dot" style="background:var(--today)"></i>Maximálny rast</span></span></button>`}
+</button>`}
 // odkiaľ sú série: cviky od pondelka vrátane tohto tréningu
 SHEETS.wser=i=>{const e=DB.wo?.ex[i];if(!e)return "";const P={},p=(x,n)=>{if(n>0)P[x]=(P[x]||0)+n};
  const D=weekDetail();for(const m in D)if(m)for(const x in D[m].ex)if(MU(x)==m)p(x,D[m].ex[x]);DB.wo.ex.forEach(x=>p(x.n,tuSer(x))); // hlavný sval = celé série, teda ich počet
@@ -185,13 +220,14 @@ SHEETS.wser=i=>{const e=DB.wo?.ex[i];if(!e)return "";const P={},p=(x,n)=>{if(n>0
   <p class="mu sm snote" style="margin-top:12px">Keď je sval v cviku hlavný, ráta sa mu celá séria. Keď len pomáha, ráta sa polovica alebo štvrtina.</p></div>`};
 function wCard(e,i){
  if(!e.k&&isK(e.n)&&!e.sets.some(s=>s.done))DB.wo.ex[i]=e=newEx(e.n,exCfg(DB.wo.n,e.n)); // rozbehnutý tréning zo staršej verzie
- if(e.k)return kCard(e,i);const W=DB.wo;let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w&&!s.d);
+ if(e.k)return kCard(e,i);const W=DB.wo,R=rirE(e),H=prHist(e.n);let k=0;const cur=e.sets.findIndex(s=>!s.done&&!s.w&&!s.d);
+ // séria = riadok, ktorý sa dá potiahnuť doľava → červený ✕ ju zmaže (pracovná, zahrievacia aj drop)
  return `<div class="wcard">${wHead(e,i)}
- ${e.uni?`<div class="wuni">Unilaterálne · každá strana zvlášť</div>`:""}${e.tip?`<div class="wuni">↑ ${esc(e.tip)}</div>`:""}
+ ${DB.pozn[e.n]?`<button class="wpz" data-a="sheet" data-v="pozn" data-i="${esc(e.n)}">${esc(DB.pozn[e.n])}</button>`:""}${e.tip?`<div class="wuni">↑ ${esc(e.tip)}</div>`:""}
  <div class="wsets"><div class="wplus"><button class="wwarm" data-a="wwarm" data-i="${i}">＋ Zahrievacia séria</button><button class="wwarm wdrop" data-a="wdrop" data-i="${i}">＋ Drop séria</button></div>
- ${e.sets.map((s,j)=>`<div class="wrow ${e.uni?"un":""} ${DB.rirOn?"rr":""} ${s.done?"ok":""} ${s.w?"w":""} ${s.d?"d":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":s.d?"D":++k}</span>
+ ${e.sets.map((s,j)=>`<div class="wsw"><button class="wsx" data-a="wsetDel" data-i="${i}:${j}" aria-label="Zmazať sériu" tabindex="-1">✕</button><div class="wrow ${e.uni?"un":""} ${R?"rr":""} ${s.done?"ok":""} ${sPR(e,s,H)?"pr":""} ${s.w?"w":""} ${s.d?"d":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":s.d?"D":++k}</span>
   ${wPol(e,i,j,s)}
-  ${DB.rirOn?s.w||s.d?"<span></span>":rirI(i,j,s):""}${e.uni?wPol(e,i,j,s,"2")+(DB.rirOn?s.w||s.d?"<span></span>":rirI(i,j,s,"2"):""):""}<button class="wc" data-a="wchk" data-i="${i}:${j}" aria-label="Séria hotová">✓</button></div>`).join("")}
+  ${R?s.w||s.d?"<span></span>":rirI(i,j,s):""}${e.uni?wPol(e,i,j,s,"2")+(R?s.w||s.d?"<span></span>":rirI(i,j,s,"2"):""):""}<button class="wc" data-a="wchk" data-i="${i}:${j}" aria-label="Séria hotová">✓</button></div></div>`).join("")}
  <div class="wpm"><button data-a="wdel" data-i="${i}" aria-label="Odobrať sériu">−</button><button data-a="wadd" data-i="${i}" aria-label="Pridať sériu">＋</button></div></div>
  ${wTyz(e,i)}</div>`}
 /* kardio v tréningu: čas + nastavenia podľa športu (rýchlosť, sklon, watty, poschodia…) a intenzita → kalórie hneď počas zadávania */
@@ -212,7 +248,7 @@ const restBar=()=>`<div class="wrest" id="wrest" style="--p:${RT.run?1-RT.left/(
 /* panel „Oddych medzi sériami“: − ubere a ＋ pridá 10 s, čas sa dá aj napísať (sekundy alebo m:ss, aj 0) */
 SHEETS.rest=()=>hdl("")+`<div class="shc rtc"><b>Oddych medzi sériami</b><div class="rtv"><button class="ib" data-a="rt" data-i="-" aria-label="O 10 sekúnd menej">−</button>
  <input id="rtIn" inputmode="numeric" value="${fmt(DB.rest)}" aria-label="Dĺžka oddychu"><button class="ib" data-a="rt" data-i="+" aria-label="O 10 sekúnd viac">＋</button></div>
- <div class="grp rth"><button class="rw" data-a="hlasOn"><b>Povedať nahlas koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div></div>`;
+ <div class="grp rth"><button class="rw" data-a="hlasOn"><b>Povedať nahlas koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div><p class="mu sm" style="margin:8px 4px 0">Keď hrá hudba, hlas sa nespustí – len zavibruje.</p></div>`;
 // „90“ → 90 s, „1:30“ → 90 s
 const rtParse=v=>{const t=String(v).trim().split(":").map(x=>parseInt(x)||0);return Math.max(0,Math.min(3600,t.length>1?t[0]*60+t[1]:t[0]))};
 
@@ -223,11 +259,15 @@ Object.assign(VIEWS,{
   <div class="grp sdl">${SD.ex.map((x,i)=>{const c=SD.cfg[x]||{},k=isK(x),o=SDO.has(x);
    // zbalený riadok: len názov cviku a šípka; nastavenie, popis a odporúčanie sú po rozbalení (sdDetail)
    return `<div class="rw sdr ${o?"open":""}" data-i="${i}"><div class="sdt"><span class="sdh" aria-label="Potiahni a zmeň poradie">≡</span><button class="dtn" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}"><b>${esc(x)}</b></button>
-   <span class="row" style="gap:4px;flex:none"><button class="ib sm2 sdo" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}" aria-label="Nastavenie cviku"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
-   ${o?`<div class="sdc">${sdDetail(x,i,c)}${k?stp(i,"min",c.min||20,"Čas","min")+kPol(x).map(p=>stp(i,p,c[p]?String(c[p]).replace(".",","):"–",kNaz(p),c[p]?kJed(p):"")).join(""):`<div class="sdg">${stl(i,"s",c.s||1,"Série")+stl(i,"wu",c.wu||0,"Zahrievacie")+stl(i,"ds",c.ds||0,"Drop série")+stl(i,"rest",fmt(c.rest??DB.rest),"Oddych")}</div><button class="stp stu" data-a="sdUni" data-i="${i}"><span class="mu">Unilaterálne (Ľ/P)</span><span class="sw ${jeUni(x,c)?"on":""}"></span></button>`+sdOdp(x,i)}
+   <span class="row" style="gap:4px;flex:none">${k?"":poznBtn(x)}<button class="ib sm2 sdo" data-a="sdOpen" data-i="${esc(x)}" aria-expanded="${o}" aria-label="Nastavenie cviku"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></div>
+   ${o?`<div class="sdc">${sdDetail(x,i,c)}${k?stp(i,"min",c.min||20,"Čas","min")+kPol(x).map(p=>stp(i,p,c[p]?String(c[p]).replace(".",","):"–",kNaz(p),c[p]?kJed(p):"")).join(""):`<div class="sdg">${stl(i,"s",c.s||1,"Série")+stl(i,"wu",c.wu||0,"Zahrievacie")+stl(i,"ds",c.ds||0,"Drop série")+stl(i,"rest",fmt(c.rest??DB.rest),"Oddych")}</div><button class="stp stu" data-a="sdUni" data-i="${i}"><span class="mu">Unilaterálne (Ľ/P)</span><span class="sw ${jeUni(x,c)?"on":""}"></span></button>
+    <button class="stp stu" data-a="sdRir" data-i="${i}"><span class="mu">RIR (opak. v zálohe)</span><span class="sw ${rirX(x,c)?"on":""}"></span></button>
+    <button class="stp stu" data-a="sdPo" data-i="${i}"><span class="mu">Progresívne preťaženie</span><span class="sw ${poOn(x,c)?"on":""}"></span></button>
+    ${poOn(x,c)?stp(i,"por",poCiel(x,c),"Cieľ opakovaní"):""}`+sdOdp(x,i)}
     <div class="sdb"><button data-a="cvOpen" data-i="${esc(x)}">ⓘ Ako sa cvičí</button><button data-a="sdSwap" data-i="${i}">⇄ Vymeniť</button><button class="zle" data-a="sdDel" data-i="${i}">✕ Odstrániť</button></div></div>`:""}</div>`}).join("")||'<button class="rw sdpr" data-a="libOpen" data-v="split" data-i=""><b>Zatiaľ žiadne cviky</b><span class="mu sm">Ťukni a vyber ich z knižnice</span></button>'}</div>
   ${SD.ex.length?`<button class="btn sdadd" data-a="libOpen" data-v="split" data-i="">＋ Pridať cvik</button>`:""}
   ${SD.ex.length?`<div class="lab">Čo precvičíš</div>${sdNahlad()}`:""}
+  <div class="grp" style="margin-top:12px"><button class="rw" data-a="hlasOn"><b>Povedať nahlas koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div>
   <button class="btn big" style="width:100%" data-a="sdSave">Uložiť tréning</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať tréning</button>`:""}`}),
  /* výber cviku z knižnice */
  lib:()=>({t:"Pridať cvik",r:`<button class="btn" data-a="back">Hotovo</button>`,h:`<input id="lq" value="${esc(PKq)}" placeholder="Hľadať cvik… (napr. bench, drep, zhyby)" style="margin-bottom:10px">
@@ -273,7 +313,10 @@ function sdNahlad(){const K="\u0000sd";DB.ex[K]=SD.ex;DB.exc[K]=SD.cfg;
 /* menu cviku (⋯) – panel zdola */
 SHEETS.wmenu=i=>{const e=DB.wo?.ex[i];if(!e)return "";
  return hdl(esc(e.n))+`<div class="shc"><div class="grp">${e.k?"":`<button class="rw" data-a="wuni" data-i="${i}"><b>Unilaterálne</b><span class="sw ${e.uni?"on":""}"></span></button>
-  <button class="rw" data-a="rirOn"><b>RIR</b><span class="sw ${DB.rirOn?"on":""}"></span></button>`}
+  <button class="rw" data-a="rirOn" data-i="${i}"><b>RIR</b><span class="sw ${rirE(e)?"on":""}"></span></button>
+  <button class="rw" data-a="wpo" data-i="${i}"><b>Progresívne preťaženie</b><span class="sw ${e.po?"on":""}"></span></button>
+  ${e.po?`<div class="rw"><span>Cieľ opakovaní</span><span class="stp"><button data-a="wpoR" data-i="${i}:-1" aria-label="Menej">−</button><b>${poCiel(e.n)}</b><button data-a="wpoR" data-i="${i}:1" aria-label="Viac">＋</button></span></div>`:""}
+  <button class="rw" data-a="sheet" data-v="pozn" data-i="${esc(e.n)}"><b>Poznámka</b><span class="mu">${DB.pozn[e.n]?"upraviť":"＋"}</span></button>`}
   <button class="rw" data-a="wswap" data-i="${i}"><b>Vymeniť cvik</b><span class="mu">⇄</span></button>
   ${DB.wo.ex.length>1?`<button class="rw" data-a="sheet" data-v="wporadie" data-i="${i}"><b>Zmeniť poradie</b><span class="mu">≡</span></button>`:""}
   <button class="rw" data-a="wrem" data-i="${i}"><b style="color:var(--bad)">Odstrániť cvik</b></button></div></div>`};
@@ -288,12 +331,14 @@ Object.assign(ACT,{
  splEdit:s=>{SD={old:s||"",n:s||"",ex:[...(DB.ex[s]||[])],cfg:JSON.parse(JSON.stringify(DB.exc[s]||{}))};S[tab].push({v:"split",bt:curT});render("push")},
  sdMv:s=>{const[i,d]=pair(s);mvIn(SD.ex,i,d);render()},sdDel:s=>{SD.ex.splice(s,1);render()},
  // pracovné série (1–10), zahrievacie (0–4), drop série (0–3), minúty kardia (po 5)
- sdCfg:s=>{const[i,k,d]=s.split(":"),x=SD.ex[+i],c=(SD.cfg[x]??={}),M={s:[1,10,1],wu:[0,4,1],ds:[0,3,1],min:[5,180,5],rest:[0,600,15]}[k]||[0,AKT_MAX[k],AKT_P[k][2]]; // nastavenia kardia: rýchlosť, sklon, watty…
-  c[k]=Math.max(M[0],Math.min(M[1],(c[k]??(k=="min"?20:k=="s"?1:k=="rest"?DB.rest:0))+d*M[2]));if(AKT_P[k]){c[k]=Math.round(c[k]*10)/10;if(!c[k])delete c[k]}render()},
+ sdCfg:s=>{const[i,k,d]=s.split(":"),x=SD.ex[+i],c=(SD.cfg[x]??={}),M={s:[1,10,1],wu:[0,4,1],ds:[0,3,1],min:[5,180,5],rest:[0,600,15],por:[1,50,1]}[k]||[0,AKT_MAX[k],AKT_P[k][2]]; // nastavenia kardia: rýchlosť, sklon, watty…
+  c[k]=Math.max(M[0],Math.min(M[1],(c[k]??(k=="min"?20:k=="s"?1:k=="rest"?DB.rest:k=="por"?poCiel(x):0))+d*M[2]));if(AKT_P[k]){c[k]=Math.round(c[k]*10)/10;if(!c[k])delete c[k]}render()},
  sdOpen:x=>{SDO.has(x)?SDO.delete(x):SDO.add(x);render()},
  sdOdp:i=>{const x=SD.ex[+i],o=ODP[odpTyp(x)];if(!o)return;Object.assign(SD.cfg[x]??={},{s:o.s,wu:o.wu,ds:o.ds,rest:o.rest});render();toast("Nastavené podľa odporúčania")},
  sdUni:i=>{const x=SD.ex[+i],c=(SD.cfg[x]??={});c.uni=!jeUni(x,c);render()},
- hlasOn:()=>{DB.hlas=DB.hlas===false;save();SH.fresh=false;render();if(DB.hlas)povedz()},
+ sdRir:i=>{const x=SD.ex[+i],c=(SD.cfg[x]??={});c.rir=!rirX(x,c);render()},
+ sdPo:i=>{const x=SD.ex[+i],c=(SD.cfg[x]??={});c.po=!poOn(x,c);if(c.po)c.por??=poCiel(x,c);render()},
+ hlasOn:()=>{DB.hlas=DB.hlas===false;save();if(SH)SH.fresh=false;render();if(DB.hlas)povedz()},
  sdSwap:i=>{PK={to:"sdswap",i:+i};PKg=MU(SD.ex[i]);PKe="";PKq="";S[tab].push({v:"lib",bt:curT});render("push")},
  sdSave:()=>{const n=SD.n.trim();if(!n)return toast("Zadaj názov tréningu");if(n=="Voľno"||n=="Kardio")return toast(`Názov „${n}“ patrí typu dňa – vyber iný`);
   if(n!=SD.old&&DB.ex[n])return toast("Tréning s týmto názvom už existuje");if(!SD.ex.length)return toast("Pridaj aspoň jeden cvik");
@@ -337,7 +382,13 @@ Object.assign(ACT,{
  // nová pracovná séria – pred drop série (tie idú vždy na koniec)
  wadd:i=>{const e=DB.wo.ex[i],l=e.sets.filter(s=>!s.w&&!s.d).at(-1),j=e.sets.findIndex(s=>s.d);
   e.sets.splice(j<0?e.sets.length:j,0,{w:0,kg:"",r:"",done:false,rir:null,ph:l?[l.kg||l.ph[0],l.r||l.ph[1]]:["",10]});DB.wo.i=i;render()},
- rirOn:()=>{DB.rirOn=!DB.rirOn;SH=null;render()},
+ // RIR, progresívne preťaženie: zapne sa len pri tomto cviku a zapamätá sa aj nabudúce (nastavenie v splite ustúpi)
+ rirOn:i=>{const e=DB.wo.ex[i],c=DB.exc[DB.wo.n]?.[e.n];e.ri=!rirE(e);DB.rirC[e.n]=e.ri;if(c)delete c.rir;SH.fresh=false;render()},
+ wpo:i=>{const e=DB.wo.ex[i],c=DB.exc[DB.wo.n]?.[e.n];e.po=!e.po;(DB.po[e.n]??={}).on=e.po;if(c){delete c.po;if(c.por)DB.po[e.n].r??=c.por}wpoTip(e);SH.fresh=false;render()},
+ wpoR:s=>{const[i,d]=pair(s),e=DB.wo.ex[i],o=(DB.po[e.n]??={on:e.po});o.r=Math.max(1,Math.min(50,poCiel(e.n)+d));const c=DB.exc[DB.wo.n]?.[e.n];if(c)delete c.por;wpoTip(e);SH.fresh=false;render()},
+ poznOk:()=>{SH=null;render()},
+ // zmazanie série potiahnutím doľava a ťuknutím na ✕
+ wsetDel:s=>{const[i,j]=pair(s),e=DB.wo?.ex[i];if(!e?.sets[j])return;e.sets.splice(j,1);DB.wo.i=i;render();window.Capacitor?.Plugins?.Haptics?.impact({style:"LIGHT"}).catch(()=>{})},
  /* kardio */
  kint:s=>{const[i,k]=pair(s);DB.wo.ex[i].int=k;DB.wo.i=i;render()},
  kchk:i=>{const e=DB.wo.ex[i];if(!e.done){const o=kPln(e);if(!(+o.min>0))return toast("Zadaj čas v minútach");for(const p of["min",...kPol(e.n)])e[p]=String(o[p]??"")} // sivé hodnoty sa zapíšu
@@ -364,6 +415,7 @@ root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
  if(t.dataset.wk&&DB.wo){const[i,j,f]=t.dataset.wk.split(":"),e=DB.wo.ex[i],v=t.value.replace(",",".");
   if(j=="c"){e[f]=v;setT("kc"+i,kcalK(kPln(e)));setT("kp"+i,kcPopis(e))}   // kardio: minúty / km → hneď prepočíta kalórie
   else e.sets[j][f]=f.startsWith("rir")?(v===""?null:+v):f.startsWith("kg")?vK(v):v}
+ if(t.id=="poznT"){const x=t.dataset.x,v=t.value.slice(0,600);if(v.trim())DB.pozn[x]=v;else delete DB.pozn[x];save()}
  if(t.id=="lq"){PKq=t.value;setT("llst",libHTML(PKq),1)}if(t.id=="sdn"){t.value=SD.n=t.value.replace(/\|/g,"");const b=$(".nze");if(b)b.textContent=denIk(SD.n)}}); // „|“ oddeľuje údaje v tlačidlách
 root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;
  if(t.dataset.wk&&DB.wo&&t.value.trim()){const[i,j,f]=t.dataset.wk.split(":"),x=DB.wo.ex[i];   // záporné a nezmyselne veľké čísla opraviť
@@ -376,6 +428,21 @@ root.addEventListener("change",e=>{if(mode!="app")return;const t=e.target;
 root.addEventListener("scroll",e=>{const c=e.target;if(!c.classList?.contains("wcar")||!DB.wo||c.children.length<2)return;
  const k=Math.round(c.scrollLeft/(c.children[1].offsetLeft-c.children[0].offsetLeft));if(k==DB.wo.i)return;DB.wo.i=k;
  document.querySelectorAll(".wdots i").forEach((d,j)=>d.classList.toggle("on",j==k))},true);
+
+/* ---------- séria v tréningu: potiahnutie doľava ukáže červené ✕ (ťuk = zmazať) ----------
+   Riadok má touch-action: pan-y – zvislé posúvanie sérií ostáva prehliadaču, vodorovný pohyb je náš
+   (preto sa z riadku séria neprepne na ďalší cvik; karty sa posúvajú za nadpis a okolie). */
+const WSW=74; // o koľko px sa riadok odsunie, aby bolo vidno ✕
+const wswZavri=ok=>document.querySelectorAll(".wsw.open").forEach(w=>{if(w!=ok){w.classList.remove("open");w.querySelector(".wrow").style.transform=""}});
+root.addEventListener("pointerdown",e=>{const row=e.target.closest?.(".wsw>.wrow");if(e.target.closest?.(".wsx"))return;wswZavri(row?.parentNode);if(!row||e.button>0)return;
+ const w=row.parentNode,x0=e.clientX,y0=e.clientY,sc=row.getBoundingClientRect().width/row.offsetWidth||1,z=w.classList.contains("open")?-WSW:0;let ide=null,dx=0;
+ const mv=ev=>{const mx=(ev.clientX-x0)/sc,my=(ev.clientY-y0)/sc;
+  if(ide==null){if(Math.abs(mx)<8&&Math.abs(my)<8)return;ide=Math.abs(mx)>Math.abs(my);if(ide){row.setPointerCapture?.(ev.pointerId);row.style.transition="none"}}
+  if(!ide)return;ev.preventDefault();dx=Math.max(-WSW-30,Math.min(0,z+mx));row.style.transform=`translateX(${dx}px)`;w.querySelector(".wsx").style.opacity=Math.min(1,-dx/WSW)};
+ const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(!ide)return;
+  row.style.transition="";const o=dx<-WSW/2;w.classList.toggle("open",o);row.style.transform=o?`translateX(-${WSW}px)`:"";w.querySelector(".wsx").style.opacity="";
+  const stop=k=>{k.stopPropagation();k.preventDefault()};addEventListener("click",stop,true);setTimeout(()=>removeEventListener("click",stop,true),60)}; // klik hneď po potiahnutí (myš) neodfajkne sériu
+ addEventListener("pointermove",mv,{passive:false});addEventListener("pointerup",up);addEventListener("pointercancel",up)});
 
 /* ---------- editor splitu: zmena poradia potiahnutím za ≡ ----------
    Riadok ide za prstom, ostatné sa odsúvajú; po pustení sa cvik presunie v SD.ex.

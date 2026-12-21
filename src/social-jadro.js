@@ -44,7 +44,7 @@ function stav(d, me, kto) {
     priv: u.priv !== false, otv: mut(u.id), ...(u.id == me ? { folT: u.folT || 0, blok: u.blok || [], cit: u.cit || {} } : {}), // otv = jeho obsah vidím
     np: d.posts.filter(p => p.uid == u.id && p.img).length,
     nfo: u.fol.length, nfl: fl(u.id).length, st: u.st || null,          // štatistiky profilu sú verejné
-    ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [], sx: u.sx || null } : { fol: [], fl: [] }) });
+    ...(mut(u.id) ? { fol: u.fol, fl: fl(u.id), split: u.split || null, tr: u.tr || [], sx: u.sx || null, hi: u.hi || [], hf: u.hf || [] } : { fol: [], fl: [] }) });
   const vidim = new Set([me, "fitko", ...M.fol, kto].filter(id => id && vidi(d, me, id))); // kto = práve otvorený (verejný) profil
   const feed = d.posts.filter(p => vidim.has(p.uid)).sort((a, b) => b.ts - a.ts).slice(0, 100).map(p => ({ ...p,
     liked: p.likes.includes(me), likes: p.likes.length, lb: p.likes.find(x => x != me && iF(x)) || "",
@@ -78,6 +78,17 @@ function prezyvka(d, me, b) {
 const cislo = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
 const splity = x => x && typeof x == "object" ? Object.fromEntries(Object.entries(x).slice(0, 12).map(([k, L]) =>
   [s(k, 30), (Array.isArray(L) ? L : []).slice(0, 30).map(e => [s(e?.[0], 60), cislo(e?.[1], 20), cislo(e?.[2], 10), cislo(e?.[3], 10), cislo(e?.[4], 300)]).filter(e => e[0])]).filter(([k]) => k)) : null;
+/* história pre kamarátov (len pri vzájomnom sledovaní, ako split a tréningy):
+   hi = posledných 30 tréningov {d dátum, n názov, m min, kg spolu, sr sérií, pr rekordov, x: [[cvik, série, najťažšie kg, opak.]]}
+   hf = posledných 14 dní stravy {d, k kcal, p, s, f, j: [[jedlo dňa, názov, kcal]]} – všetko orezané na rozumnú veľkosť */
+const desat = (v, max) => Math.max(0, Math.min(max, Math.round((+v || 0) * 10) / 10));
+const jeDat = d => /^\d{4}-\d\d-\d\d$/.test(d);
+const histTr = x => Array.isArray(x) ? x.slice(0, 30).filter(t => t && typeof t == "object" && jeDat(t.d)).map(t => ({ d: t.d, n: s(t.n, 30), m: cislo(t.m, 600),
+  kg: cislo(t.kg, 1e6), sr: cislo(t.sr, 300), pr: cislo(t.pr, 50),
+  x: (Array.isArray(t.x) ? t.x : []).slice(0, 15).map(e => [s(e?.[0], 60), cislo(e?.[1], 50), desat(e?.[2], 1000), cislo(e?.[3], 200)]).filter(e => e[0]) })) : [];
+const histStr = x => Array.isArray(x) ? x.slice(0, 14).filter(t => t && typeof t == "object" && jeDat(t.d)).map(t => ({ d: t.d, k: cislo(t.k, 2e4),
+  p: cislo(t.p, 2000), s: cislo(t.s, 3000), f: cislo(t.f, 2000),
+  j: (Array.isArray(t.j) ? t.j : []).slice(0, 25).map(e => [s(e?.[0], 20), s(e?.[1], 60), cislo(e?.[2], 1e4)]).filter(e => e[1]) })) : [];
 // štatistiky profilu {h hodiny v gyme, n tréningov, kg zdvihnutých} – len rozumné čísla
 const cislaSt = x => { const c = (v, max) => Math.max(0, Math.min(max, Math.round((+v || 0) * 10) / 10));
   return x && typeof x == "object" ? { h: c(x.h, 1e5), n: Math.round(c(x.n, 1e5)), kg: Math.round(c(x.kg, 1e9)) } : null; };
@@ -108,7 +119,7 @@ function akcia(d, b) {
         split: b.split && typeof b.split == "object" ? Object.fromEntries(Object.entries(b.split).slice(0, 7).map(([k, v]) => [s(k, 3), s(v, 30)])) : null,
         priv: b.priv !== false,
         tr: Array.isArray(b.tr) ? b.tr.slice(0, 5).map(t => [s(t[0], 20), s(t[1], 30), s(t[2], 60)]) : [],
-        st: cislaSt(b.st), sx: splity(b.sx) });
+        st: cislaSt(b.st), sx: splity(b.sx), hi: histTr(b.hi), hf: histStr(b.hf) });
     }
     obnov(d, me, M, b.kam);
     if (b.vstup) M.gymTs = Date.now();                       // pípnutie turniketu

@@ -1,3 +1,4 @@
+import AVFoundation
 import Capacitor
 import UIKit
 import WidgetKit
@@ -23,9 +24,27 @@ public class NexusWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/* Hudba (src/hlas.js): Hlas.hudba() → {hra} – hrá práve hudba z inej appky (Spotify, Apple Music…)?
+   Vtedy appka koniec oddychu nahlas nehovorí. */
+@objc(HlasPlugin)
+public class HlasPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HlasPlugin"
+    public let jsName = "Hlas"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "hudba", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func hudba(_ call: CAPPluginCall) {
+        call.resolve(["hra": AVAudioSession.sharedInstance().isOtherAudioPlaying])
+    }
+}
+
 /* Capacitor načíta pluginy z knižníc sám; vlastný plugin appky treba zaregistrovať tu (SceneDelegate.swift). */
 class NexusViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
+        // zvuk appky (hlas, cinknutie) sa zmieša s hudbou z inej appky – otvorenie appky hudbu nezastaví
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         bridge?.registerPluginInstance(NexusWidgetPlugin())
+        bridge?.registerPluginInstance(HlasPlugin())
     }
 }

@@ -867,3 +867,66 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .ainp{width:100%;margin:12px 0 10px;box-sizing:border-box}
 .spred{width:100%;box-sizing:border-box;margin-bottom:12px}.spgo{width:100%}
 .sdadd{width:100%;margin:12px 0 6px}
+
+/* ---------- tréning: mazanie série potiahnutím, rekord (PR), poznámky, otvorená klávesnica (21. 12. 2026) ---------- */
+.wsw{position:relative;margin-top:4px;border-radius:16px;overflow:hidden}.wsw>.wrow{margin-top:0;transition:transform .22s cubic-bezier(.32,.72,0,1),background .25s;touch-action:pan-y}
+.wsx{position:absolute;right:0;top:0;bottom:0;width:66px;border:0;border-radius:16px;background:var(--skip);color:#fff;font-size:20px;font-weight:800;opacity:0;transition:opacity .2s}
+.wsw.open .wsx{opacity:1}
+/* rekord: zlatá séria v tréningu aj v súhrne */
+.wrow.pr,.srow.pr{background:rgba(234,179,8,.26)}.wrow.pr .wi,.srow.pr .wi{background:rgba(234,179,8,.32)}.wrow.pr .wc{background:#eab308;color:#1c1400}.srow.pr .wn,.wrow.pr .wn{color:#eab308}
+.srow.pr{border-radius:14px;padding:3px 2px}
+/* poznámka ku cviku */
+.pzb{color:var(--mu)}.pzb.on{color:var(--ac)}
+.wpz{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:auto;margin:-6px 4px 10px;padding:0;background:none;border:0;color:var(--mu);font:inherit;font-size:13px;text-align:left;flex:none}
+#poznT{resize:none;min-height:110px;border-radius:16px;padding:12px}
+/* otvorená klávesnica v tréningu: polia sérií ostanú na mieste a využijú celú výšku – týždenné série, bodky,
+   tlačidlá zahrievacej / drop série a poznámka sa skryjú, nadpis sa zmenší; posúva sa len zoznam sérií */
+html.kb .wo .wweek,html.kb .wo .wdots,html.kb .wo .wplus,html.kb .wo .wpz,html.kb .wo .wuni,html.kb .wo .wpm{display:none}
+html.kb .wo .wtop{margin-bottom:6px}html.kb .wo .wtop h1{font-size:20px}html.kb .wo .wcard{padding-top:10px}html.kb .wo .wh{margin-bottom:6px}
+html.kb .wo .wrest{display:none}
+/* vlastné jedlo (src/vlastne-jedlo.js) */
+.vjfoto{width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
+.vjg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.vjp{display:grid;gap:4px}.vjp .wi input{max-width:none;text-align:left;font-size:17px}.vjk{grid-column:1/-1}
+/* história tréningov a stravy (src/historia.js) */
+.hsbtn{width:100%;margin-top:10px}.pfb .hsbtn{margin-top:0}
+.hsr{gap:10px;text-align:left}.hsk{white-space:nowrap;font-size:17px}.hspr{background:rgba(234,179,8,.2);color:#eab308;white-space:nowrap}
+.hspr2{margin-top:10px;color:#eab308;font-weight:700}
+.hsset{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:.5px solid var(--line)}.hsset:first-of-type{margin-top:8px}.hsset>span:nth-child(2){flex:1}
+.hsset .wn{width:26px;height:26px;font-size:13px}.hsset.w .wn{color:#f59e0b}.hsset.d .wn{color:#6aaef2}
+/* ---------- ročné zhrnutie „Môj rok“ (src/wrapped.js) – príbehy na celú obrazovku ---------- */
+.rycard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;background:linear-gradient(120deg,rgba(7,153,165,.35),rgba(242,177,52,.28));border:1px solid rgba(242,177,52,.35)}
+.rycard b{display:block;font-size:17px}.ryce{font-size:30px}.rycp{background:var(--tx);color:var(--bg);border-radius:99px;padding:7px 14px;font-weight:700;font-size:14px}
+.ry{position:absolute;inset:0;z-index:300;overflow:hidden;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background 0s;
+ --a:#0b3d4f;--b:#0799a5;--c:#f2b134;background:linear-gradient(160deg,var(--a),var(--b) 60%,var(--c))}
+.ry::before,.ry::after{content:"";position:absolute;border-radius:50%;filter:blur(8px);opacity:.5;animation:wrfl 9s ease-in-out infinite alternate}
+.ry::before{width:420px;height:420px;right:-140px;top:-80px;background:var(--c)}.ry::after{width:360px;height:360px;left:-140px;bottom:-60px;background:var(--a);animation-delay:-4s}
+@keyframes wrfl{to{transform:translate(-40px,60px) scale(1.15)}}
+.ry.rc0{--a:#111827;--b:#0799a5;--c:#5ccbd3}.ry.rc1{--a:#3b0764;--b:#7c3aed;--c:#f472b6}.ry.rc2{--a:#7c2d12;--b:#ea580c;--c:#facc15}
+.ry.rc3{--a:#052e16;--b:#16a34a;--c:#a3e635}.ry.rc4{--a:#422006;--b:#ca8a04;--c:#fde047}.ry.rc5{--a:#0c4a6e;--b:#0284c7;--c:#67e8f9}
+.ry.rc6{--a:#450a0a;--b:#dc2626;--c:#fb923c}.ry.rc7{--a:#164e63;--b:#0d9488;--c:#bef264}.ry.rc8{--a:#4a044e;--b:#c026d3;--c:#fda4af}
+.ry.rc9{--a:#1e1b4b;--b:#4f46e5;--c:#93c5fd}.ry.rc10{--a:#0f172a;--b:#be185d;--c:#f59e0b}.ry.rc11{--a:#0b3d4f;--b:#0799a5;--c:#f2b134}
+.rybars{position:absolute;left:14px;right:14px;top:calc(var(--sat,44px) + 14px);display:flex;gap:4px;z-index:2}
+.rybars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.rybars i b{display:block;height:100%;width:0;background:#fff}
+.rybars i.ok b{width:100%}.rybars i.on b{animation:wrbar 7s linear forwards}@keyframes wrbar{to{width:100%}}
+.ryx{position:absolute;right:12px;top:calc(var(--sat,44px) + 28px);z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:#fff;font-size:17px}
+.rys{position:absolute;inset:0;display:flex;align-items:center;padding:110px 28px 60px;z-index:1}
+.ryin{width:100%;animation:wrin .6s cubic-bezier(.2,.8,.2,1)}.ryin>*{animation:wrin .7s cubic-bezier(.2,.8,.2,1) both}
+.ryin>:nth-child(2){animation-delay:.12s}.ryin>:nth-child(3){animation-delay:.24s}.ryin>:nth-child(4){animation-delay:.36s}.ryin>:nth-child(5){animation-delay:.48s}
+@keyframes wrin{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.rylogo{font-weight:900;font-size:22px;letter-spacing:.5px}.rylogo i{color:var(--c);font-style:normal}.rylogo span{font-weight:600;opacity:.85;font-size:15px;margin-left:6px}
+.ryh{font-size:54px;line-height:1;margin:18px 0 14px;font-weight:900}.ryy{font-size:96px;background:linear-gradient(90deg,#fff,var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ryk{font-size:20px;font-weight:700;opacity:.9;margin:0 0 6px}.ryp{font-size:17px;line-height:1.45;opacity:.92;margin:12px 0 0}.ryp b{color:#fff}
+.ryn{display:inline-block;font-size:92px;line-height:1;font-weight:900;letter-spacing:-2px;font-variant-numeric:tabular-nums}.ryn2{font-size:84px}
+.ryu{font-size:28px;font-weight:800;margin-left:8px;opacity:.9}.ryh2{font-size:30px;font-weight:800;margin:4px 0 0}
+.ryh3{font-size:40px;line-height:1.08;font-weight:900;margin:4px 0 0}.rycap::first-letter{text-transform:uppercase}
+.rytap{margin-top:40px;font-weight:700;opacity:.8;animation:wrpul 1.6s ease-in-out infinite}@keyframes wrpul{50%{opacity:.35}}
+.rytop{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:8px}.rytop li{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 14px;animation:wrin .6s both;animation-delay:calc(.35s + var(--i)*.08s)}
+.rytop span{font-weight:900;font-size:18px;width:18px;opacity:.8}.rytop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rytop small{font-weight:700;opacity:.85}
+.rybox{margin-top:26px;background:rgba(0,0,0,.2);border-radius:22px;padding:16px 18px;display:grid;gap:2px}.rybox span{opacity:.8;font-size:14px;font-weight:600}.rybox b{font-size:40px;font-weight:900}.rybox small{font-size:15px;opacity:.9}
+.rytyp{font-size:96px;line-height:1.1;margin:8px 0;animation:wrtyp 1s cubic-bezier(.2,1.6,.4,1) both .2s}.rytyp.sm{font-size:54px;margin:10px 0 0}@keyframes wrtyp{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+.rysum{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.25);border-radius:28px;padding:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ryst{display:block;font-size:28px;font-weight:900;margin-bottom:12px}.ryg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ryg div{background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}.ryg b{display:block;font-size:24px;font-weight:900}.ryg span{font-size:13px;opacity:.85}
+.ryr{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid rgba(255,255,255,.18);font-size:14px}.ryr span{opacity:.8}.ryr b{text-align:right}
+.rybtn{display:grid;gap:8px;margin-top:16px}.rybtn .btn{width:100%}.rybtn .btn:not(.g){background:#fff;color:#0b3d4f}.rybtn .btn.g{background:rgba(255,255,255,.18);color:#fff}
+@media(prefers-reduced-motion:reduce){.ry::before,.ry::after,.ryin,.ryin>*,.rytop li,.rytyp,.rytap{animation:none}}

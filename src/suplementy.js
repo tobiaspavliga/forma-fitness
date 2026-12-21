@@ -173,7 +173,7 @@ const suppHTML=()=>`<div class="lab">Suplementy</div><div class="grp">${DB.supps
  <button class="rw spadd" data-a="go" data-v="suppick" data-i=""><span class="spl">＋</span><b>Pridať suplement</b></button></div>`;
 
 /* zoznam na výber (hľadanie bez diakritiky aj v poznámke, napr. „spanok“) */
-function suppList(q=""){q=nrm(q.trim());const L=SUPL.map((s,ix)=>({...s,ix})).filter(s=>!q||nrm(s.n+" "+s.k+" "+s.o+" "+s.t).includes(q));
+function suppList(q=""){q=q.trim();const L=hFilter(SUPL.map((s,ix)=>({...s,ix})),q,s=>s.n+" "+s.k+" "+s.o+" "+s.t); // aj s preklepmi a synonymami (hFilter v mobile.js)
  const has=n=>DB.supps.some(x=>x.n==n);
  return `<div class="grp">${L.map(s=>`<div class="rw fr"><button class="frb" data-a="go" data-v="supinfo" data-i="${s.ix}" aria-label="Viac o: ${esc(s.n)}">${supImg(s,"fth sup")}<div style="flex:1;min-width:0"><b>${esc(s.n)}</b></div></button>
   ${has(s.n)?'<span class="tk on" aria-label="Už pridané">✓</span>':`<button class="btn g sm2" data-a="suppick" data-i="${s.ix}" aria-label="Pridať ${esc(s.n)}">＋</button>`}</div>`).join("")

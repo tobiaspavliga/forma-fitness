@@ -216,13 +216,33 @@ function dolad(r, opravy) {
   return r;
 }
 
-async function analyzujJedlo({ img, type = "image/jpeg", note = "", opravy = [] }) {
+async function analyzujJedlo({ img, type = "image/jpeg", note = "", opravy = [], rezim = "" }) {
   if (!img || typeof img !== "string") throw chyba("Chýba fotka", 400);
   if (!["image/jpeg", "image/png", "image/webp"].includes(type)) throw chyba("Nepodporovaný formát fotky", 400);
+  if (rezim === "makra") return analyzujMakra(img, type);
   const p = provider(), t = text(note, opravy);
   if (p === "gemini") return dolad(await gemini(SYSTEM, [{ type: "image", data: img, mime_type: type }, { type: "text", text: t }], SCHEMA, { stabilne: true }), opravy);
   if (p === "claude") return dolad(await claude(SYSTEM, [{ type: "image", source: { type: "base64", media_type: type, data: img } }, { type: "text", text: t }], SCHEMA), opravy);
   await new Promise(ok => setTimeout(ok, 1200)); return DEMO;
+}
+
+/* ---------- vlastné jedlo z fotky vypísaných makier (rezim "makra") ----------
+   Používateľ si makrá vyrátal sám (poznámka, screenshot z inej appky, papier, etiketa) a odfotí ich.
+   AI len PREPÍŠE čísla – nič neodhaduje. Hodnoty sú na celú porciu (ako sú napísané), gramy len ak sú uvedené. */
+const SYSTEM_MAKRA = `Si pomocník vo fitness appke. Na fotke sú vypísané nutričné hodnoty jedla – poznámka v mobile, screenshot z inej appky, papier alebo tabuľka na obale.
+Prepíš PRESNE čísla, ktoré vidíš, nič neodhaduj ani neprepočítavaj. Hodnoty vráť pre celú porciu tak, ako sú napísané
+(ak je to tabuľka na 100 g a je uvedená porcia, prepočítaj na porciu; ak porcia uvedená nie je, vráť hodnoty na 100 g a "gramy" = 100).
+"nazov" = názov jedla po slovensky, ak je na fotke (inak krátky popis podľa toho, čo vidíš, napr. "Vlastné jedlo"). "gramy" = hmotnosť porcie v g, ak je uvedená, inak 0.
+kcal, bielkoviny (protein), sacharidy (carbs), tuky (fat), vláknina (fiber), cukry (sugar), soľ (salt) – čo na fotke nie je, daj 0. Ak je uvedené len kJ, prepočítaj na kcal (kJ / 4,184).
+Ak na fotke žiadne hodnoty nie sú, vráť všetko 0 a "nazov" prázdny.`;
+const SCHEMA_MAKRA = { type: "object", additionalProperties: false, required: ["nazov", "gramy", "kcal", "protein", "carbs", "fat", "fiber", "sugar", "salt"],
+  properties: { nazov: { type: "string" }, gramy: num, kcal: num, protein: num, carbs: num, fat: num, fiber: num, sugar: num, salt: num } };
+async function analyzujMakra(img, type) {
+  const p = provider(), t = "Prepíš nutričné hodnoty z fotky.";
+  if (p === "gemini") return { typ: "makra", makra: await gemini(SYSTEM_MAKRA, [{ type: "image", data: img, mime_type: type }, { type: "text", text: t }], SCHEMA_MAKRA, { stabilne: true }) };
+  if (p === "claude") return { typ: "makra", makra: await claude(SYSTEM_MAKRA, [{ type: "image", source: { type: "base64", media_type: type, data: img } }, { type: "text", text: t }], SCHEMA_MAKRA) };
+  await new Promise(ok => setTimeout(ok, 900)); // bez API kľúča: ukážka, aby sa dal vyskúšať postup
+  return { typ: "makra", demo: true, makra: { nazov: "Kuracie s ryžou (ukážka)", gramy: 400, kcal: 620, protein: 48, carbs: 72, fat: 14, fiber: 4, sugar: 3, salt: 1.2 } };
 }
 
 /* ---------- AI postup receptu ----------

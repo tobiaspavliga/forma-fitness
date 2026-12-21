@@ -183,7 +183,7 @@ const buyHTML=()=>`<div style="margin-top:6px">${PRICES.map((p,i)=>`<div class="
    naľavo zjedené (ťuknutím zapíšeš jedlo), napravo spálené (ťuknutím zapíšeš spálené kalórie);
    dole vľavo kamera (AI fotka jedla), vpravo ＋ = rovno výber jedla do jedla dňa podľa času (ACT.jedloDo v strava.js) */
 const calorieHTML=()=>{const e=Math.round(sum("k")),b=burn(),g=DB.goal.kcal+b,p=Math.round(e/g*100);
- return `<div class="kc3"><button class="kcs" data-a="go" data-v="add" data-i="${mealNow()}" aria-label="Zapísať jedlo"><span class="kci">🍽️</span><b>${e}</b><span>zjedené kcal</span></button>${ring(e,g,e,p+" % z "+g,pc3(p))}
+ return `<div class="kc3"><button class="kcs" data-a="go" data-v="add" data-i="${mealNow()}" aria-label="Zapísať jedlo"><span class="kci">🍽️</span><b>${e}</b><span>zjedené kcal</span></button>${ring(e,g,e,p+" % z "+g,pc3(p,PRESAH.kcal))}
  <button class="kcs" data-a="go" data-v="activity" data-i="" aria-label="Zapísať spálené kalórie"><span class="kci">🔥</span><b>${b}</b><span>spálené kcal</span></button></div>
  <div class="kcb"><button class="cam" data-a="foto" aria-label="Odfotiť jedlo – AI ho rozpozná">${CAM}</button><button class="cam" data-a="jedloDo" data-i="${mealNow()}" aria-label="Pridať jedlo">${ico('<path d="M12 5v14M5 12h14"/>')}</button></div>`};
 const hist=d=>dstate(new Date(TD.getFullYear(),TD.getMonth(),d,12));
@@ -214,7 +214,11 @@ const kalView=()=>{calHTML(1);const z=new Date(TD.getFullYear(),TD.getMonth()+ca
    OBRAZOVKY
    ============================================================ */
 // percentá v Strave: len 3 pevné farby (žiadny prechod) – zelená = okolo cieľa, oranžová = trochu mimo, červená = ďaleko
-const pc3=p=>p<40||p>120?"#ef4444":p<75||p>110?"#f59e0b":"#22c55e";
+/* 3 farby percent (Strava, voda): pod cieľom zelená od 75 %, oranžová 40–75 %, červená menej.
+   NAD cieľom niet oranžovej – prekročenie je rovno červené, hranica podľa toho, ako veľmi presah vadí (PRESAH):
+   viac bielkovín či vlákniny neuškodí tak ako viac tukov, cukru alebo kalórií. */
+const PRESAH={kcal:110,p:130,s:115,f:110,fi:150,su:110,sa:110,voda:150};
+const pc3=(p,hor=115)=>p<40||p>hor?"#ef4444":p<75?"#f59e0b":"#22c55e";
 const pc=p=>{let h=p<=50?p:p<=100?50+(p-50)*1.6:p<=105?130:p<=115?130*(115-p)/10:0;return `hsl(${Math.max(0,Math.min(130,h))} 72% 52%)`};
 const gi=(l,k,v,u)=>`<div class="rw"><span>${l}</span><span class="row" style="gap:6px"><input data-k="${k}" type="number" value="${v}" style="width:88px;text-align:right" aria-label="${l}"><span class="mu sm" style="width:28px">${u}</span></span></div>`;
 const day0=d=>new Date(d).setHours(0,0,0,0);
@@ -226,7 +230,7 @@ const VIEWS={
 /* ===== 1) DOMOV: permanentka · vstup (môj QR kód · naskenovať QR fitka) · Gym komunita: poznámky + správy ===== */
 /* warn = permanentka končí o menej ako 5 dní alebo už skončila → červená karta s výkričníkom */
 home:()=>{const l=left(),warn=l<5,no=DB.me.plan=="Bez permanentky"; // no = nový používateľ, ešte nič nekúpil
- return{t:tx("home"),h:`${DB.fit.on?`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}Permanentka</b><span class="pill ${l>0&&!warn?"ok":"no"}">${no?"Žiadna":l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div>
+ return{t:tx("home"),h:`${TD.getMonth()==0?wrKartaBtn():""/* v januári: zhrnutie minulého roka (wrapped.js) */}${DB.fit.on?`<div class="card ${warn?"warn":""}"><div class="row"><b>${warn?'<span class="exc">!</span>':""}Permanentka</b><span class="pill ${l>0&&!warn?"ok":"no"}">${no?"Žiadna":l<=0?"Expirovaná":warn?"Končí čoskoro":"Aktívna"}</span></div>
  <div class="row" style="margin-top:8px"><div><h2>${esc(DB.me.plan)}</h2><div class="sm ${warn?"bad":"mu"}">${no?"Zatiaľ nemáš permanentku – kúp si ju tu v appke.":`Platí do ${new Date(DB.me.until).toLocaleDateString("sk-SK")}${l>0?` · ešte ${l} ${l==1?"deň":l<5?"dni":"dní"}`:""}`}</div></div><button class="btn pillb" data-a="renew">${buy?"Skryť":"Kúpiť"}</button></div>${buy?buyHTML():""}</div>
  <div class="card"><b>Vstup</b><div class="vstd"><button data-a="sheet" data-v="qr" data-i="" aria-label="Zväčšiť QR kód">${qrV(96)}<span>Môj QR kód</span></button><button data-a="vstupQR"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4" rx=".6"/><rect x="13" y="7" width="4" height="4" rx=".6"/><rect x="7" y="13" width="4" height="4" rx=".6"/><path d="M13 13h1.5M16.5 13H17v1.5M13 16v1h4"/><path d="M2 12h20" stroke="var(--ac)" stroke-width="2.2"/></svg><span>Naskenovať QR fitka</span></button></div></div>
  <div class="card occ" id="occ" style="${occStyle()}">${occHTML()}</div>`:fitOff()}
@@ -240,18 +244,18 @@ train:()=>{const wg=weekSets(),w=wOf(selDt),ex=exs(w),ms=[...new Set(ex.map(MU))
  ${w=="Kardio"?kdHero(isT,dl):ex.length?`<div class="hero hz"><button class="exp hzeye" data-a="denZoom" data-i="${isoOf(selDt)}" aria-label="Cviky a série tréningu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="hzf" data-a="denZoom" data-i="${isoOf(selDt)}" role="button" aria-label="Cviky a série tréningu">${bodyZ(dayMap(w),dayP(w))}</div><div class="hzr"><div><h2 class="hn">${esc(w)}</h2><div class="mu sm hzt">${trvanie(w).min} min</div></div><button class="btn big" data-a="wstart" data-i="${esc(w)}">${DB.wo?"Pokračovať":"Začať"}</button></div></div>`:`<div class="hero" style="cursor:pointer" data-a="sheet" data-v="bezPlan" data-i="${isoOf(selDt)}" role="button" aria-label="Vybrať split alebo voľný tréning"><div class="hl"><div class="mu sm up">🌙 ${isT?"DNES":dl.toUpperCase()}</div><h2 class="hn">Bez plánu</h2>${DB.wo?`<button class="btn big" data-a="free">Pokračovať</button>`:""}</div><div class="hf">${fbody(hl([]))}</div></div>`}
  ${st!="d"&&(ex.length||w=="Kardio")?`<button class="btn g big chg" data-a="sheet" data-v="dplan" data-i="${isoOf(selDt)}">${ex.length||w=="Kardio"?"⇄ "+(isT?"Zmeniť dnešný plán":"Zmeniť plán dňa"):""}</button>`:""}
  <div class="card" style="margin-top:14px;cursor:pointer" data-a="go" data-v="bodyfull" data-i=""><div class="row"><b>Svaly tento týždeň</b><span class="exp" aria-label="Nahliadnuť do analytiky svalov"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div><div style="text-align:center;margin-top:6px">${body(wk(wg),"100%")}</div></div>
- <div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="kalendar" data-i="">${calHTML()}<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span></div></div>`}},
+ <div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="kalendar" data-i="">${calHTML()}<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px"><span><i class="dot" style="background:var(--done)"></i>Odcvičené</span><span><i class="dot" style="background:var(--skip)"></i>Vynechané</span></div></div>${histBtn("me","t","História tréningov")}`}},
 /* detail svalov: len väčšia postava (bez legendy a čísel) */
 /* bodyfull = analytika svalov (src/svaly-analytika.js) */
 exercise:x=>{if(isK(x)){const p=DB.prevK[x],a=kAkt(x); // kardio: čas a nastavenia, nie série s kilami
  return{t:x,h:`${kHTML(x)}${p?`<div class="lab">Naposledy</div><div class="card"><b>${kTxt({n:x,min:p[0],km:p[1],...p[3]})}</b></div>`:""}${a?`<button class="btn big" style="width:100%" data-a="go" data-v="akt" data-i="${esc(a.n)}">Zapísať aktivitu</button>`:""}`}}
  const L=DB.log[x]||[],last=L.at(-1)||[60,8];return{t:x,h:`${cvHTML(x)}<div class="lab">Zapísať sériu</div><div class="card"><b>Série</b>${L.map((s,j)=>`<div class="set"><span class="mu">${j+1}</span><span>${wt(s[0])}</span><span>${s[1]}×</span><span style="color:var(--ac)">${j&&s[0]>L[j-1][0]?"▲":""}</span></div>`).join("")||'<div class="mu sm" style="margin-top:6px">Zatiaľ žiadna séria.</div>'}<div class="row" style="gap:6px;margin-top:10px"><input type="number" step=".5" id="kg" value="${last[0]}" aria-label="kg"><input type="number" id="rp" value="${last[1]}" aria-label="opakovania"><button class="btn" data-a="setadd" data-i="${esc(x)}">Zapísať</button></div></div><div class="card"><b>Oddych</b><div style="margin:8px 0"><div class="mu sm">Dĺžka (s)</div><input id="mx" type="number" min="0" max="900" value="${DB.rest}" aria-label="Dĺžka oddychu v sekundách"></div><div id="rest">${restHTML()}</div></div>`}},
 /* ===== 3) STRAVA: kruh · makrá · voda · aktivita + hodinky ===== */
-food:()=>{/* percentá aj pruhy makier a vody majú 3 pevné farby podľa pc3() – farba pruhu = farba percent */kcalZapis();/* dnešné kalórie do kalendára Stravy (strava.js) */const wp=Math.round(DB.water/DB.waterGoal*100),wc=pc3(wp);
+food:()=>{/* percentá aj pruhy makier a vody majú 3 pevné farby podľa pc3() – farba pruhu = farba percent */kcalZapis();/* dnešné kalórie do kalendára Stravy (strava.js) */const wp=Math.round(DB.water/DB.waterGoal*100),wc=pc3(wp,PRESAH.voda);
  return{t:tx("food"),h:`<div class="card"><b>Kalórie</b><div id="ringb" style="margin-top:8px">${calorieHTML()}</div></div>
  ${zivKarta()}
  <div class="lab">Zjedené jedlá</div>${fmPlanTxt()}${MEALS.map(m=>{const L=DB.fm[m]||[];return `${(o=>`<div class="grp"><div class="rw mrow"><button class="mh ${o?"open":""}" data-a="mfold" data-i="${m}" aria-expanded="${o}"><span class="chev2" aria-hidden="true">›</span><span class="mt"><b>${m}</b><span class="mkc">${Math.round(L.reduce((a,x)=>a+fe(x).k,0))} kcal</span></span></button><button class="btn g" data-a="go" data-v="add" data-i="${m}" aria-label="Pridať jedlo: ${m}">＋</button></div>${o?L.map((x,j)=>{x=fe(x);return `<div class="rw fr"><button class="frb" data-a="go" data-v="zjed" data-i="${m}|${j}" aria-label="Detail: ${esc(x.n)}">${fimg(x)}<div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${mnZapis(x)} · ${Math.round(x.k)} kcal</div></div></button><button class="ib sm2" data-a="jaOpen" data-v="${m}" data-i="${j}" aria-label="Kopírovať alebo presunúť">⋯</button><button class="ib sm2" data-a="delf" data-v="${m}" data-i="${j}" aria-label="Odstrániť">✕</button></div>`}).join(""):""}</div>`)(!!ST.mo?.[m])}`}).join("")}
- <div class="card" style="cursor:pointer" data-a="go" data-v="voda" data-i=""><div class="row"><b>Pitný režim <span class="mu">›</span></b><span class="mu sm">${DB.water} / ${DB.waterGoal} ml · <b style="color:${pc3(wp)}">${wp} %</b></span></div><div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,wp)}%;background:${wc}"></b></div><button class="btn g" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="wa" data-i="-${DB.glass}" ${DB.water>0?"":"disabled"} aria-label="Ubrať vodu">−</button><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="wa" data-i="${DB.glass}" aria-label="Pridať vodu">＋</button></div></div>
+ <div class="card" style="cursor:pointer" data-a="go" data-v="voda" data-i=""><div class="row"><b>Pitný režim <span class="mu">›</span></b><span class="mu sm">${DB.water} / ${DB.waterGoal} ml · <b style="color:${pc3(wp,PRESAH.voda)}">${wp} %</b></span></div><div class="row" style="margin-top:12px;gap:14px"><div class="bar" style="flex:1"><b style="width:${Math.min(100,wp)}%;background:${wc}"></b></div><button class="btn g" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="wa" data-i="-${DB.glass}" ${DB.water>0?"":"disabled"} aria-label="Ubrať vodu">−</button><button class="btn" style="width:44px;height:44px;border-radius:50%;font-size:22px;padding:0" data-a="wa" data-i="${DB.glass}" aria-label="Pridať vodu">＋</button></div></div>
  ${suppHTML()}
  ${stKalKarta()}
  <p class="mu sm snote" style="text-align:center">Cieľ kalórií, makrá, pitný režim aj denný limit kofeínu si upravíš v <b>Nastavenia →</b> <button class="lnk2 und" data-a="goals">Ciele a parametre</button>.</p>`}}, // pod vodou suplementy, potom kalendár (ako v Tréningoch), úplne dole poznámka o nastaveniach
@@ -340,10 +344,31 @@ function hLev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;
    mn=Math.min(mn,r[j])}
   if(mn>max)return max+1;p2=p;p=r}
  return p[b.length]}
+/* KONTEXT: slovo nemusí sedieť ani s preklepmi a predsa ide o to isté –
+   • iný tvar slova (pády, množné číslo): porovná sa koreň bez koncovky (hKmen: „kuracieho“ ~ „kuracie“, „vajcia“ ~ „vajce“),
+   • iné slovo pre tú istú vec (HSYN, po slovensky, česky, anglicky aj hovorovo): „drep“ ~ „squat“, „kura“ ~ „chicken“,
+   • poradie slov je jedno („prsia kuracie“ = „kuracie prsia“) – každé slovo sa hľadá samostatne.
+   Zhoda cez koreň alebo synonymum má o niečo horšie skóre než priama zhoda (výsledky idú za ňou). */
+const hKmen=w=>w.length<5?w:w.replace(/(ovia|ami|ach|ami|ovi|ieho|iemu|eho|emu|ych|ymi|ich|imi|om|ou|ov|ia|ie|iu|ej|y|a|e|i|o|u)$/,"");
+const HSYN=[["drep","squat","drepy"],["bench","tlak na lavici","benchpress"],["mrtvy tah","deadlift","mrtvak"],["zhyb","pull up","pullup","chin up"],
+ ["klik","push up","pushup"],["biceps","bicak","bicepsovy zdvih","curl"],["triceps","tricak","pushdown"],["ramena","shoulder","ramenny","delty"],
+ ["hrudnik","chest","prsia"],["chrbat","back","lat"],["nohy","legs","leg"],["brucho","abs","core"],["vypad","lunge","vypady"],["beh","run","running","behanie","jogging"],
+ ["bicykel","cycling","bike","rotoped"],["kura","kurca","kuracie","chicken","kurci"],["hovadzie","beef"],["bravcove","pork"],["ryba","fish","losos","tuniak"],
+ ["vajce","vajcia","vajicko","egg","vejce"],["mlieko","milk","mleko"],["jogurt","yogurt","jogurty"],["tvaroh","quark","cottage"],["syr","cheese","syry"],
+ ["chlieb","chleba","bread","pecivo"],["ryza","rice","ryzu"],["zemiaky","zemiak","brambory","potato","krumple"],["cestoviny","pasta","testoviny","spagety"],
+ ["ovsene vlocky","ovsene","oats","ovsenka","ovsena kasa"],["banan","banana"],["jablko","apple","jablka"],["protein","proteinovy","whey","srvatkovy","bielkoviny"],
+ ["kreatin","creatine"],["kofein","caffeine","kava","coffee"],["horcik","magnesium","magnezium"],["vitamin d","d3","vitamin d3"],["omega 3","rybi olej","fish oil"],
+ ["spanok","sleep","melatonin","zaspavanie"],["klby","kolagen","joints","kolena"],["predtreningovka","pre workout","preworkout","booster"],
+ ["korenie","korenia","spice","koreni"],["maso","meat","steak","kurca","bravcove","hovadzie","gyros","kebab","grilovacie","kridelka"],["skorica","cinnamon","skorice"],["cesnak","garlic","cesnek"],["cibula","onion","cibule"],["sol","salt"],["cukor","sugar","cukr"]]
+ .map(g=>g.map(hNrm));
+const hSyn=w=>{const k=hKmen(w);return HSYN.filter(g=>g.some(x=>x==w||hKmen(x)==k)).flat().filter(x=>x!=w)};
 // skóre zhody: 0 = presne, vyššie = viac preklepov, -1 = nesedí (podľa skóre sa výsledky zoradia)
 function hSkore(q,t){const W=hNrm(q).trim().split(/\s+/).filter(Boolean);if(!W.length)return 0;
  const T=hNrm(t),ws=T.split(/[^a-z0-9]+/).filter(Boolean).map(hZdv),spolu=hZdv(T.replace(/[^a-z0-9]/g,""));let s=0;
- for(const w of W){if(T.includes(w))continue;const w2=hZdv(w),d=hTol(w2.length);if(!d)return -1;
+ for(const w of W){if(T.includes(w))continue;
+  const k=hKmen(w);if(k.length>=3&&ws.some(x=>hKmen(x)==k||x.startsWith(k))){s+=.6;continue}    // iný tvar toho istého slova
+  if(hSyn(w).some(x=>x.length<4?ws.includes(x):T.includes(x)||ws.some(y=>hKmen(y)==hKmen(x)))){s+=.8;continue} // synonymum (krátke len ako celé slovo)
+  const w2=hZdv(w),d=hTol(w2.length);if(!d)return -1;
   let b=hLev(w2,spolu.slice(0,w2.length),d)+.5;               // začiatok textu bez medzier („benchpres“)
   for(const x of ws)b=Math.min(b,hLev(w2,x,d),x.length>w2.length?hLev(w2,x.slice(0,w2.length),d)+.5:9); // celé slovo alebo jeho začiatok
   if(b>d+.5)return -1;s+=b}

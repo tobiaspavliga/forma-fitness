@@ -31,12 +31,12 @@ VIEWS.voda=()=>{vodaSync();const wp=Math.round(DB.water/DB.waterGoal*100),S=voda
  hm=Math.max(1,...S.H),od=S.H.findIndex(v=>v>0),hv=S.H.indexOf(Math.max(...S.H)),hmin=Math.min(od<0?7:od,7),
  hod=S.H.slice(hmin,24),dn=["Ne","Po","Ut","St","Št","Pi","So"];
  return{t:"Pitný režim",h:`<div class="card" style="text-align:center"><div class="vodb"><b>${vodaT(DB.water)}</b><span class="mu"> / ${vodaT(DB.waterGoal)}</span></div>
-  <div class="bar" style="margin:12px 0"><b style="width:${Math.min(100,wp)}%;background:${pc3(wp)}"></b></div><b style="color:${pc3(wp)}">${wp} %</b>
+  <div class="bar" style="margin:12px 0"><b style="width:${Math.min(100,wp)}%;background:${pc3(wp,PRESAH.voda)}"></b></div><b style="color:${pc3(wp,PRESAH.voda)}">${wp} %</b>
   <div class="row" style="justify-content:center;gap:14px;margin-top:12px"><button class="btn g" style="width:52px;height:52px;border-radius:50%;font-size:24px;padding:0" data-a="wa" data-i="-${DB.glass}" ${DB.water>0?"":"disabled"} aria-label="Ubrať vodu">−</button>
   <button class="btn" style="width:52px;height:52px;border-radius:50%;font-size:24px;padding:0" data-a="wa" data-i="${DB.glass}" aria-label="Pridať vodu">＋</button></div></div>
  <div class="lab">Štatistiky</div><div class="card"><div class="vst"><div><b>${S.p7!=null?vodaT(S.p7):"–"}</b><span>priemer za 7 dní</span></div><div><b>${S.p30!=null?vodaT(S.p30):"–"}</b><span>priemer za 30 dní</span></div><div><b>${S.zn?S.spl+"/"+S.zn:"–"}</b><span>dní so splneným cieľom</span></div></div>
   <div class="mu sm" style="margin:14px 0 6px">Posledných 14 dní</div>
-  <div class="occh vodh" aria-hidden="true">${L.map(z=>`<i style="height:${z.v?Math.max(4,Math.round(z.v/mx*100)):4}%;background:${z.v?pc3(Math.round(z.v/z.g*100)):""}"></i>`).join("")}</div>
+  <div class="occh vodh" aria-hidden="true">${L.map(z=>`<i style="height:${z.v?Math.max(4,Math.round(z.v/mx*100)):4}%;background:${z.v?pc3(Math.round(z.v/z.g*100),PRESAH.voda):""}"></i>`).join("")}</div>
   <div class="occl">${L.map((z,i)=>`<span>${i%2==0||i==13?dn[z.d.getDay()]:""}</span>`).join("")}</div>
   <div class="mu sm" style="margin:16px 0 6px">Kedy piješ najviac</div>
   ${od<0?'<div class="mu sm">Graf sa ukáže, keď si pár dní zapisuješ vodu cez ＋.</div>':`<div class="occh vodh" aria-hidden="true">${hod.map((v,i)=>`<i class="${i+hmin==hv?"best":""}" style="height:${Math.max(4,Math.round(v/hm*100))}%"></i>`).join("")}</div>

@@ -150,7 +150,7 @@ VIEWS.frekDet=()=>{const F=freqN(16),n=F.length,sum=F.reduce((a,b)=>a+b,0),mx=Ma
 
 /* ---------- obrazovka Progres ---------- */
 VIEWS.prog=()=>{if(!DB.sess[sx]&&Object.keys(DB.sess).length)sx=Object.keys(DB.sess)[0]; // vybraný cvik ešte nemá záznam → prvý, ktorý má
- return{t:tx("prog"),h:navKarta()+teloKarta()+tukKarta()+silaKarta()+silPartieKarta()+frekKarta()+odzHTML()}};
+ return{t:tx("prog"),h:wrKartaBtn()+navKarta()+teloKarta()+tukKarta()+silaKarta()+silPartieKarta()+frekKarta()+odzHTML()}};
 
 Object.assign(ACT,{
  // telesný tuk v % do dnešného riadku DB.wt (keď dnes váha nie je, pridá riadok s poslednou váhou)

@@ -33,7 +33,8 @@ VIEWS.user=id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div clas
  const sx=Object.entries(M.sx||{}).filter(([,L])=>L.length),tren=()=>`${M.split?`<div class="lab">Tento týždeň</div>${pfTyz(M.split)}${!me&&M.sx?`<button class="btn g" style="width:100%;margin-top:10px" data-a="kopTyz" data-i="${id}">⧉ Skopírovať celý týždeň</button>`:""}`:""}
   ${sx.length?`<div class="lab">Tréningy</div>${sx.map(([n,L])=>pfTr(id,n,L,me)).join("")}`:""}
   ${M.tr?.length?`<div class="lab">Posledné tréningy</div><div class="grp">${M.tr.map(t=>`<div class="rw"><span class="row" style="gap:10px;min-width:0"><span class="pfi">${denIk(t[1])}</span><span><b>${esc(denTx(t[1]))}</b>${t[2]?`<div class="mu sm">${esc(t[2])}</div>`:""}</span></span><span class="mu sm">${esc(t[0])}</span></div>`).join("")}</div>`:""}
-  ${M.split||sx.length||M.tr?.length?"":'<div class="pfl"><b>Zatiaľ žiadne tréningy.</b></div>'}`;
+  ${M.split||sx.length||M.tr?.length?"":'<div class="pfl"><b>Zatiaľ žiadne tréningy.</b></div>'}
+  ${me||M.hi?.length||M.hf?.length?`<div class="pfb" style="margin-top:14px">${histBtn(id,"t","Tréningy")}${histBtn(id,"s","Strava")}</div>`:""}`; // história tréningov a stravy (src/historia.js)
  const zalozky=u.fitko||!mu?"":`<div class="pft" role="tablist">${[["p","Príspevky",PIK.grid],["t","Tréning",PIK.cin]].map(([k,n,i])=>`<button role="tab" aria-selected="${zal==k}" class="${zal==k?"on":""}" data-a="pfZal" data-v="${k}" data-i="${id}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">${i}</svg>${n}</button>`).join("")}</div>`;
  return{t:u.fitko?u.n:"@"+u.u,r:me||u.fitko||bl?"":`<button data-a="sheet" data-v="pfmenu" data-i="${id}" aria-label="Viac možností">⋯</button>`,
   h:hlav+btns+(u.fitko?"":statyHTML(me?staty():u.st))+neobn+(mu?zalozky+(zal=="t"&&!u.fitko?tren():u.nz?"":prisp()):u.nz&&iFol(id)?"":zamok)}};

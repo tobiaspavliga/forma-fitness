@@ -48,8 +48,15 @@ function fit(){
  // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
  h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
- if(kb&&!wasKb)setTimeout(()=>document.activeElement?.scrollIntoView?.({block:"center"}),50);
+ if(kb&&!wasKb)setTimeout(kbUkaz,50);
  wasKb=kb}
+/* po otvorení klávesnice ukáž políčko, do ktorého sa píše. V tréningu sa obrazovka nehýbe: zoznam sérií (.wsets)
+   sa posunie len o toľko, aby bolo políčko vidno (a ak už vidno je, nič sa nehne); inde políčko do stredu. */
+function kbUkaz(){const a=document.activeElement,w=a?.closest?.(".wsets");if(!a?.scrollIntoView)return;
+ if(!w)return a.scrollIntoView({block:"center"});
+ const r=a.getBoundingClientRect(),q=w.getBoundingClientRect(),m=q.height/w.offsetHeight||1;
+ if(r.top<q.top)w.scrollTop-=(q.top-r.top)/m+8;else if(r.bottom>q.bottom)w.scrollTop+=(r.bottom-q.bottom)/m+8;
+ const s=document.querySelector(".scr");if(s&&document.querySelector(".wo"))s.scrollTop=0} // obrazovka tréningu ostane hore
 // Okno ako iOS Simulátor v Xcode (len ?app na počítači): lišta s názvom zariadenia hore, ovládacie tlačidlá dole.
 // Je to len vzhľad – telefón (appka) je v strede okna, okno sa zmenšuje spolu s ním (--ph-s).
 function simOkno(){
@@ -133,7 +140,7 @@ function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||"null")}catch(
  // staršie uložené dáta: partia „Hrudník“ sa rozdelila na hornú (šikmé tlaky) a dolnú časť
  DB.mus=DB.mus.flatMap(m=>m[0]=="Hrudník"?[["Horný hrudník",m[1]],["Dolný hrudník",m[1]]]:[m]);
  DB.lib.forEach(l=>{if(l[1]=="Hrudník")l[1]=/šikm|incline/i.test(l[0])?"Horný hrudník":"Dolný hrudník"});
- if(d.day!=ISO)denNuluj(); // nový deň (den.js)
+ if(d.day!=ISO)denNuluj(d.day); // nový deň (den.js) – včerajšie jedlá idú do histórie
  denPlanJedla();
  document.documentElement.dataset.theme=ST.theme=="Svetlý"?"light":"dark"}
 load();cvStare();DB.tren??=[];DB.supps.forEach(x=>{x.n=SUP_STARE[x.n]||x.n}); // suplementy: staré názvy → bežné (Vitamín D3 → Vitamín D)

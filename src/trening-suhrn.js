@@ -24,7 +24,8 @@ function woStats(W){const min=Math.max(1,Math.round(((W.t1||Date.now())-W.t0)/6e
  return{min,ton,ser,pr,nove,g,kmin,kk,hr,silaMin,ks,kcal}}
 
 // jeden riadok série v súhrne – rovnaké polia ako v tréningu (data-wk), takže oprava sa zapíše rovno do DB.wo
-const sRow=(e,i,s,j,n)=>`<div class="srow ${e.uni?"un":""} ${s.w?"w":""} ${s.d?"d":""}"><span class="wn">${s.w?"Z":s.d?"D":n}</span>
+// pr = rekord (zlatá séria, sPR vo workout.js)
+const sRow=(e,i,s,j,n,pr)=>`<div class="srow ${e.uni?"un":""} ${pr?"pr":""} ${s.w?"w":""} ${s.d?"d":""}"><span class="wn">${s.w?"Z":s.d?"D":n}</span>
  ${wPol(e,i,j,s)}${!s.w&&!s.d?rirI(i,j,s):"<span></span>"}${e.uni?wPol(e,i,j,s,"2")+(!s.w&&!s.d?rirI(i,j,s,"2"):"<span></span>"):""}
  <button class="ib sm2" data-a="wsDel" data-i="${i}:${j}" aria-label="Odstrániť sériu">✕</button></div>`;
 
@@ -34,9 +35,9 @@ function sCvik(e,i){
    <div class="srow k"><div class="kgr">${["min",...kPol(e.n)].map(p=>`<label class="wi"><input inputmode="decimal" data-wk="${i}:c:${p}" value="${kCis(e[p])}" placeholder="0" aria-label="${p=="min"?"Minúty":kNaz(p)}"><span>${p=="min"?"min":p=="skl"?"% sklon":kJed(p)}</span></label>`).join("")}</div>
    <button class="ib sm2" data-a="wsDel" data-i="${i}:c" aria-label="Odstrániť">✕</button></div></div>`}
  const D=e.sets.map((s,j)=>[s,j]).filter(([s])=>s.done);if(!D.length)return "";let n=0;
- const ob=D.reduce((a,[s])=>a+objS(s,e.uni),0);
+ const ob=D.reduce((a,[s])=>a+objS(s,e.uni),0),H=prHist(e.n);
  return `<div class="card"><div class="row"><button class="lnk2" style="text-align:left" data-a="cvOpen" data-i="${esc(e.n)}"><b>${esc(e.n)}</b></button><span class="mu sm">${kgS(jLb()?ob*2.2046:ob)} ${jU()}</span></div>
-  ${D.map(([s,j])=>sRow(e,i,s,j,s.w||s.d?0:++n)).join("")}</div>`}
+  ${D.map(([s,j])=>sRow(e,i,s,j,s.w||s.d?0:++n,sPR(e,s,H))).join("")}</div>`}
 
 VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu">Tréning už je uložený.</p>`};
  const X=woStats(W),spl=Object.keys(DB.ex);
@@ -82,7 +83,7 @@ Object.assign(ACT,{
    const top=Math.max(...L.map(s=>s[0]));
    if(top>0)zapSila(e.n,top,k)});
   DB.ton0=(DB.ton0||0)+drop;
-  (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),x:H,t:[W.t0,W.t1||Date.now()],...(X.hr?{hr:X.hr,hm:W.hm,kc:X.kcal}:{})}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
+  (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),sr:X.ser,pr:X.pr.length,kc:X.kcal,x:H,t:[W.t0,W.t1||Date.now()],...(X.hr?{hr:X.hr,hm:W.hm,kc:X.kcal}:{})}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
   const bol=DB.done[k];DB.done[k]=bol&&!bol.split(" + ").includes(W.n)?bol+" + "+W.n:bol||W.n; // druhý tréning v ten istý deň prvý neprepíše
   DB.trMin[k]=(DB.trMin[k]||0)+X.min; // dĺžka → hodiny v gyme na profile
   if(!dnes){if(DB.kcalD?.[k])DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku

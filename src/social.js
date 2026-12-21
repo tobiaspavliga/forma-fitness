@@ -51,7 +51,8 @@ function prof(){const mon=new Date(TD);mon.setDate(TD.getDate()-((TD.getDay()+6)
  const tr=Object.keys(DB.done).sort().reverse().slice(0,5).map(k=>[new Date(k+"T12:00:00").toLocaleDateString("sk-SK"),DB.done[k],""]);
  // splity s cvikmi a sériami – kamarát (len pri vzájomnom sledovaní) si ich môže skopírovať
  const sx=Object.fromEntries(Object.keys(DB.ex).map(w=>[w,exs(w).map(x=>{const c=exCfg(w,x);return[x,c.s||1,c.wu||0,c.ds||0,c.min||0]})]));
- return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr,st:staty(),sx,priv:DB.me.priv!==false}} // st = hodiny v gyme, počet tréningov, kg – verejné
+ return{n:DB.me.name,u:DB.me.user,img:/^(data:image\/jpeg|https:)/.test(DB.me.img||"")?DB.me.img:"",note:DB.me.note,split,tr,st:staty(),sx,priv:DB.me.priv!==false,
+  hi:DB.me.hTr!==false?histMojeTr().slice(0,30):[],hf:DB.me.hStr!==false?histMojeStr().slice(0,14).map(histStrKomp):[]}} // história pre kamarátov (src/historia.js) // st = hodiny v gyme, počet tréningov, kg – verejné
 // dôkaz totožnosti: prihlásený = token zo Supabase, telefón bez účtu = jeho náhodný tajný kľúč (ST.skl)
 // getSession vie na iPhone po návrate z pozadia „visieť“ (zámok úložiska) – po 6 s pokračujeme bez neho a skúsi sa to nabudúce
 const doCasu=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error("network")),ms))]);

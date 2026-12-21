@@ -101,10 +101,10 @@ function zivSuma(k){if(k=="sod")return sum("sa")*400;                           
  const i=typeof MIKRO_K!="undefined"?MIKRO_K.indexOf(k):-1;if(i<0)return sum(k);
  return Object.values(DB.fm).flat().map(fe).reduce((a,x)=>{const m=zivMi(x);return a+(m?m[i]*x.g/100:0)},0)}
 // limit (max) pri nule nie je „splnený“, len nič nezapísané → sivá, nie zelená
-const zivFarba=(q,t,v=1)=>t=="max"&&!v?"var(--mu)":t=="c"?pc3(q):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
+const zivFarba=(q,t,v=1,z0)=>t=="max"&&!v?"var(--mu)":t=="c"?pc3(q,z0):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
 function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length)return "";
  const J=Object.values(DB.fm).flat().map(fe),mi=Z.some(z=>!["p","s","f","fi","su","sa","caf","sod"].includes(z[0]));
- return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4],v);
+ return `<div class="card">${Z.map(z=>{const v=zivSuma(z[0]),g=zivCiel(z),q=Math.round(v/(g||1)*100),c=zivFarba(q,z[4],v,PRESAH[z[0]]);
   return `<div style="margin-bottom:12px"><div class="row sm"><span>${z[1]}</span><span class="mu">${z[2]=="g"?f1(v):v<10?f1(v):Math.round(v)} / ${g} ${z[2]}<b style="color:${c};margin-left:10px">${q} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div></div>`}).join("")}
   ${mi&&J.length?`<p class="mu sm" style="margin:0">Minerály a vitamíny poznáme pri ${J.filter(zivMi).length} z ${J.length} dnešných jedál (USDA).</p>`:""}</div>`}
 
@@ -188,7 +188,7 @@ Object.assign(VIEWS,{
  /* výber jedla do vybraného jedla dňa (raňajky…) */
  add:m=>{ADDM=m;if(!RC.st)recLoad();
   const e=S[tab].at(-1);if(e.v=="add"&&!e.o){e.o=1;OFF.q="";OFF.r=[];FK=e.fk||""} // nové otvorenie výberu = prázdne hľadanie (návrat z detailu ho nechá)
-  return{t:"Pridať: "+m,w:FK,h:`<div class="qrow"><input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo" aria-label="Hľadať jedlo, produkt alebo značku"><button class="qcam" data-a="kodOpen" aria-label="Načítať čiarový kód"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button><button class="qcam" data-a="foto" aria-label="Odfotiť jedlo – AI spočíta kalórie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="aic aiq" data-a="ainOtvor" data-i="${m}" aria-label="AI navrhne jedlo">AI</button></div>
+  return{t:"Pridať: "+m,w:FK,h:`<div class="qrow"><input id="q" value="${esc(OFF.q)}" placeholder="Hľadať jedlo" aria-label="Hľadať jedlo, produkt alebo značku"><button class="qcam" data-a="kodOpen" aria-label="Načítať čiarový kód"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button><button class="qcam" data-a="foto" aria-label="Odfotiť jedlo – AI spočíta kalórie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="aic aiq" data-a="ainOtvor" data-i="${m}" aria-label="AI navrhne jedlo">AI</button><button class="qcam" data-a="vjOtvor" aria-label="Zapísať vlastné jedlo s vlastnými hodnotami"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
 
   ${FK?`<div class="chips"><button class="btn" data-a="fk" data-i="">${FK=="S kofeínom"?"☕ ":""}${FK} ✕</button></div>`:""}
   <div id="lst">${foodList(OFF.q)}</div><div class="lab">🛒 Produkty a značky</div><div class="grp" id="offl">${offHTML()}</div>
@@ -322,15 +322,15 @@ function stKalHTML(full){const m0=stPrvy();stM=Math.max(m0,Math.min(0,stM));cons
  n=new Date(y,mo+1,0).getDate(),off=(z.getDay()+6)%7;
  let c=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>`<span class="h">${d}</span>`).join("")+"<span></span>".repeat(off);
  for(let d=1;d<=n;d++){const x=new Date(y,mo,d,12),now=x.toDateString()==TD.toDateString(),k=kcalDen(x),p=kcalPc(k),
-  cls=(now?"kn":"")+(!p&&day0(x)>day0(TD)?" kx":""),st=p?` style="background:${pc3(p)};color:#fff"`:"";
+  cls=(now?"kn":"")+(!p&&day0(x)>day0(TD)?" kx":""),st=p?` style="background:${pc3(p,PRESAH.kcal)};color:#fff"`:"";
   c+=full?`<button class="${cls}"${st} data-a="stDen" data-i="${isoOf(x)}" aria-label="${d}. ${mo+1}.${p?` – ${k[0]} z ${k[1]} kcal`:""}">${d}</button>`:`<span class="${cls}"${st}>${d}</span>`}
  return `<div class="calh"><button class="ar" data-a="stM" data-i="-1" ${stM<=m0?"disabled":""} aria-label="Predošlý mesiac">‹</button><b>${MES[mo]} ${y}</b><button class="ar" data-a="stM" data-i="1" ${stM>=0?"disabled":""} aria-label="Nasledujúci mesiac">›</button></div><div class="cal${full?" big":""}">${c}</div>`}
 const stLeg=()=>`<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px;flex-wrap:wrap"><span><i class="dot" style="background:#22c55e"></i>V cieli</span><span><i class="dot" style="background:#f59e0b"></i>Trochu mimo</span><span><i class="dot" style="background:#ef4444"></i>Ďaleko od cieľa</span></div>`;
-const stKalKarta=()=>`<div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="stKal" data-i="">${stKalHTML()}${stLeg()}</div>`;
+const stKalKarta=()=>`<div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="stKal" data-i="">${stKalHTML()}${stLeg()}</div>${histBtn("me","s","História jedál")}`;
 // celá obrazovka: mesiac + koľko dní bolo v cieli, mimo a ďaleko, priemer kalórií
 VIEWS.stKal=()=>{kcalZapis();const h=stKalHTML(1),z=new Date(TD.getFullYear(),TD.getMonth()+stM,1,12),o={z:0,o:0,c:0,s:0,n:0};
  for(const d=new Date(z);d.getMonth()==z.getMonth()&&day0(d)<=day0(TD);d.setDate(d.getDate()+1)){const k=kcalDen(d),p=kcalPc(k);if(!p)continue;
-  const c=pc3(p);o[c=="#22c55e"?"z":c=="#f59e0b"?"o":"c"]++;o.s+=k[0];o.n++}
+  const c=pc3(p,PRESAH.kcal);o[c=="#22c55e"?"z":c=="#f59e0b"?"o":"c"]++;o.s+=k[0];o.n++}
  return{t:"Kalendár stravy",h:`<div class="card">${h}${stLeg()}</div>
  <div class="lab">${MES[z.getMonth()]} ${z.getFullYear()}</div><div class="card"><div class="ftot cals"><div><b style="color:#22c55e">${o.z}</b><span>v cieli</span></div><div><b style="color:#f59e0b">${o.o}</b><span>trochu mimo</span></div><div><b style="color:#ef4444">${o.c}</b><span>ďaleko</span></div></div>
  <div class="row sm" style="margin-top:10px"><span class="mu">Priemer za deň</span><b>${o.n?Math.round(o.s/o.n)+" kcal":"–"}</b></div></div>
