@@ -1023,3 +1023,11 @@ html.kb .wo .wrest{display:none}
 .rybtn{display:grid;gap:8px;margin-top:16px}.rybtn .btn{width:100%}.rybtn .btn:not(.g){background:linear-gradient(90deg,var(--ac),#5ccbd3);color:#fff;box-shadow:0 8px 30px rgba(7,153,165,.45)}
 .rybtn .btn.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
 @media(prefers-reduced-motion:reduce){.ry *,.ry *::before,.ry *::after,.rycard::after{animation:none!important;transition:none!important}}
+/* vlastné jedlo: hodnoty pod sebou (názov vľavo, číslo s jednotkou vpravo) */
+.vjr{cursor:text}.vjr>span:first-child{flex:1;min-width:0}.vjr .wi{flex:none;width:124px;justify-content:flex-end;padding:7px 10px}.vjr .wi input{max-width:none;font-size:16px}
+.vjr .wi span{min-width:26px;text-align:left}.vjr.vjk>span:first-child{font-weight:700}.vjr.vjk .wi input{font-weight:700}.vjnm{background:none;border:0;padding:4px 0;font-size:16px}
+.vjr .chev2,.rw .chev2.open{transition:transform .2s}.rw .chev2{color:var(--mu);font-size:20px}.rw .chev2.open{transform:rotate(90deg)}
+/* detail dňa z kalendára (historia.js) */
+.dnc{display:flex;align-items:center;gap:14px}.dni{font-size:30px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--line);flex:none}
+.dntr .dth{font-size:24px;margin-top:2px}.dnl{width:100%;margin:6px 0 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);font:inherit;color:inherit;text-align:left}
+.dnm{margin-bottom:12px}.dnm:last-child{margin-bottom:0}

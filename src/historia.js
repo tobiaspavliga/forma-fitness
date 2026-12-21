@@ -5,7 +5,7 @@
    • id "me" = moje údaje z telefónu: DB.tren (každý uložený tréning) a DB.fmH (archív jedál, den.js) + dnešok z DB.fm.
    • Kamarát: rovnaká obrazovka z jeho profilu (u.hi tréningy, u.hf strava – posiela ich prof() v social.js,
      server ich ukáže len pri vzájomnom sledovaní). Či kamaráti históriu vidia, sa dá vypnúť (DB.me.hTr, DB.me.hStr).
-   Vstupy: profil (záložka Tréning), Tréningy (pod kalendárom), Strava (pod kalendárom).
+   Vstupy: profil (záložka Tréning). Ťuk na deň v kalendári Tréningov / Stravy otvorí detail dňa (VIEWS.trDen, VIEWS.stDenV).
    ============================================================ */
 let HSEG="t"; // zvolená časť: t = tréningy, s = strava
 
@@ -18,7 +18,7 @@ function histKomp(t){const x=Object.entries(t.x||{}).map(([c,L])=>{const P=L.fil
 const histMojeTr=()=>(DB.tren||[]).map((t,i)=>({...histKomp(t),i})).reverse();
 // moje dni so stravou od najnovšieho: archív + dnešok
 function histMojeStr(){const D={...(DB.fmH||{})},dnes={};
- for(const j in DB.fm){const L=(DB.fm[j]||[]).map(fe).filter(x=>x?.n);if(L.length)dnes[j]=L.map(x=>[x.n,Math.round(x.k||0),f1(x.p||0),f1(x.s||0),f1(x.f||0),x.g||0])}
+ for(const j in DB.fm){const L=(DB.fm[j]||[]).map(fe).filter(x=>x?.n);if(L.length)dnes[j]=L.map(fmPol)}
  if(Object.keys(dnes).length)D[isoOf(TD)]={m:dnes};
  return Object.keys(D).sort().reverse().map(d=>{const J=Object.entries(D[d].m||{}).flatMap(([j,L])=>L.map(x=>[j,...x])),sc=i=>Math.round(J.reduce((a,x)=>a+(+x[i]||0),0));
   return{d,k:sc(2),p:sc(3),s:sc(4),f:sc(5),j:J}})}
@@ -71,3 +71,48 @@ Object.assign(ACT,{
  histZd:k=>{const c=k=="t"?"hTr":"hStr";DB.me[c]=DB.me[c]===false;save();render()}}); // profil sa na server pošle sám do 15 s (social.js)
 // tlačidlo do histórie (Tréningy, Strava, profil)
 const histBtn=(id,k,t)=>`<button class="btn g big hsbtn" data-a="histOpen" data-v="${k}" data-i="${id}">🕘 ${t}</button>`;
+
+/* ---------- DETAIL DŇA z kalendára (Tréningy aj Strava) ----------
+   denDen(k) = všetko, čo o dni k vieme: dnes z živých údajov (DB.fm, DB.act, DB.supps, DB.water),
+   staršie dni z archívu DB.fmH (den.js) a tréningy z DB.tren. Dni pred 21. 12. 2026 majú v archíve len jedlá s B/S/T. */
+function denDen(k){const dnes=k==isoOf(TD),H=DB.fmH?.[k]||{};
+ const m=dnes?Object.fromEntries(Object.entries(DB.fm).map(([j,L])=>[j,(L||[]).map(fe).filter(x=>x?.n).map(fmPol)]).filter(e=>e[1].length)):H.m||{};
+ return{dnes,m,a:dnes?DB.act.map(x=>[x.n,Math.round(x.k||0)]):H.a||[],sp:dnes?DB.supps.filter(x=>x.done).map(x=>x.n):H.sp||[],v:dnes?DB.water:H.v||0,
+  kc:kcalDen(new Date(k+"T12:00:00")),tr:(DB.tren||[]).map((t,i)=>({t,i})).filter(o=>o.t.d==k)}}
+const denNic=t=>`<div class="card dnc"><span class="dni">${t[0]}</span><div><b>${t[1]}</b>${t[2]?`<div class="mu sm">${t[2]}</div>`:""}</div></div>`;
+const denAkt=L=>L.length?`<div class="lab">Aktivita · ${L.reduce((a,x)=>a+x[1],0)} kcal</div><div class="grp">${L.map(x=>`<div class="rw"><span style="flex:1;min-width:0">🔥 ${esc(x[0])}</span><b>${x[1]} kcal</b></div>`).join("")}</div>`:"";
+const denJedloMa=D=>Object.keys(D.m).length||D.v||D.sp.length||D.kc?.[0]>0;
+
+// Tréningy → ťuk na deň: zapísaný tréning (všetky série), aktivita, voľno, vynechaný alebo naplánovaný tréning
+VIEWS.trDen=k=>{const d=new Date(k+"T12:00:00"),D=denDen(k),st=dstate(d),w=wOf(d),dn=String(DB.done[k]||"");let h="";
+ h+=D.tr.map(o=>`<div class="dntr">${VIEWS.histTr("me|"+o.i).h}</div>`).join("");
+ if(!D.tr.length&&dn)h+=denNic(["✅",`Odcvičené: ${esc(denTx(dn))}`,"Série sa ukladajú od tréningov ukončených cez „Ukončiť“ a „Uložiť“."]);
+ if(!D.tr.length&&!dn){
+  if(st=="r")h+=denNic(["🌙","Voľno – rest day","Podľa splitu bez tréningu. Regenerácia je tiež súčasť tréningu."]);
+  else if(st=="s")h+=denNic(["❌","Vynechaný tréning",w&&w!="Voľno"?`Naplánovaný bol ${esc(denTx(w))}.`:""]);
+  else if(st=="f"||st=="t")h+=denNic([w=="Voľno"?"🌙":denIk(w),st=="t"?`Dnes: ${esc(denTx(w))}`:`Naplánované: ${esc(denTx(w))}`,w=="Voľno"?"Voľno podľa splitu.":"Tréning zatiaľ nie je odcvičený."]);
+  else h+=denNic(["📅","Žiadny záznam","V tento deň si ešte appku nepoužíval."])}
+ h+=denAkt(D.a);
+ if(st=="t"||st=="f")h+=`<button class="btn g big" style="width:100%;margin-top:4px" data-a="calDay" data-i="${k}">Otvoriť deň v Tréningoch</button>`;
+ if(denJedloMa(D))h+=`<button class="rw dnl" data-a="go" data-v="stDenV" data-i="${k}"><span>🍽️ Strava v tento deň${D.kc?.[0]?` · ${D.kc[0]} kcal`:""}</span><span class="mu">›</span></button>`;
+ return{t:histDat(k),h}};
+
+// Strava → ťuk na deň: kalórie, makrá pod sebou, voda, aktivita, suplementy a všetky jedlá
+VIEWS.stDenV=k=>{const d=new Date(k+"T12:00:00"),D=denDen(k),J=Object.entries(D.m),all=J.flatMap(e=>e[1]),sc=i=>all.reduce((a,x)=>a+(+x[i]||0),0);
+ if(day0(d)>day0(TD))return{t:histDat(k),h:denNic(["📅","Tento deň ešte len príde.",""])};
+ const kcal=all.length?sc(1):D.kc?.[0]||0,ciel=D.kc?.[1]||DB.goal.kcal,burn=D.a.reduce((a,x)=>a+x[1],0),q=Math.round(kcal/(ciel||1)*100),c=pc3(q,PRESAH.kcal);
+ const novy=all.some(x=>x.length>6),bar=(n,v,g,u,kl,i)=>{const p=Math.round(v/(g||1)*100),f=kl=="caf"?(!v?"var(--mu)":p>100?"#ef4444":p>=80?"#f59e0b":"#22c55e"):pc3(p,PRESAH[kl]);
+  return `<div class="dnm" style="--i:${i}"><div class="row sm"><span>${n}</span><span class="mu">${u=="g"?f1(v):Math.round(v)} / ${g} ${u}<b style="color:${f};margin-left:10px">${p} %</b></span></div><div class="bar" style="margin-top:5px"><b style="width:${Math.min(100,p)}%;background:${f}"></b></div></div>`};
+ const M=[["Bielkoviny",3,DB.goal.p,"g","p"],["Sacharidy",4,DB.goal.c,"g","s"],["Tuky",5,DB.goal.f,"g","f"],...(novy?[["Vláknina",7,DB.g2.fi,"g","fi"],["Cukor",8,DB.g2.su,"g","su"],["Soľ",9,DB.g2.sa,"g","sa"],["Kofeín",10,DB.g2.caf||400,"mg","caf"]]:[])];
+ let h=`<div class="card"><div class="row"><b>Kalórie</b><span class="mu sm">${kcal} / ${ciel} kcal<b style="color:${c};margin-left:10px">${q} %</b></span></div>
+  <div class="bar" style="margin-top:8px;height:10px"><b style="width:${Math.min(100,q)}%;background:${c}"></b></div>${burn?`<div class="mu sm" style="margin-top:8px">🔥 Spálené aktivitou: ${burn} kcal</div>`:""}</div>`;
+ if(all.length)h+=`<div class="lab">Makrá</div><div class="card">${M.map(([n,i,g,u,kl],j)=>bar(n,sc(i-1),g,u,kl,j)).join("")}</div>`;
+ if(D.v)h+=`<div class="card"><div class="row"><b>💧 Pitný režim</b><span class="mu sm">${D.v} / ${DB.waterGoal} ml</span></div></div>`;
+ h+=denAkt(D.a);
+ if(D.sp.length)h+=`<div class="lab">Suplementy</div><div class="grp">${D.sp.map(n=>`<div class="rw"><span>💊 ${esc(n)}</span><span style="color:var(--done)">✓</span></div>`).join("")}</div>`;
+ h+=J.map(([j,L])=>`<div class="lab">${esc(j)} · ${L.reduce((a,x)=>a+(+x[1]||0),0)} kcal</div><div class="grp">${L.map(x=>`<div class="rw"><div style="flex:1;min-width:0"><b>${esc(x[0])}</b>
+  <div class="mu sm">${x[5]?Math.round(x[5])+" g · ":""}B ${x[2]} · S ${x[3]} · T ${x[4]}</div></div><b>${x[1]}<small class="mu"> kcal</small></b></div>`).join("")}</div>`).join("");
+ if(!all.length&&!D.v&&!D.a.length&&!D.sp.length)h+=`<p class="mu sm snote">${kcal?"Pre tento deň máme len súčet kalórií – jedlá a makrá sa ukladajú od 21. 12. 2026.":"V tento deň nie je zapísané jedlo."}</p>`;
+ if(D.tr.length||DB.done[k])h+=`<button class="rw dnl" data-a="go" data-v="trDen" data-i="${k}"><span>${denIk(DB.done[k]||D.tr[0]?.t.n)} Tréning: ${esc(denTx(DB.done[k]||D.tr[0].t.n))}</span><span class="mu">›</span></button>`;
+ return{t:histDat(k),h}};
+Object.assign(ACT,{calDen:k=>{S[tab].push({v:"trDen",p:k,bt:curT});render("push")}});

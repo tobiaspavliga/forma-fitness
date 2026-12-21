@@ -11,7 +11,10 @@ const NK=["k","p","s","f","fi","su","sa","caf"]; // kcal, živiny a kofeín (mg)
 const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // hľadanie bez diakritiky
 // záznam do jedla: hodnoty na 100 g × gramy, alebo hodnoty porcie × počet porcií
 function entry(f,g,x){const e={n:f.n,g:x?0:f1(g),w:f.w||"",e:f.e||"🍽️"};if(f.img)e.img=f.img;if(f.ml!=null)e.ml=f.ml;else if(f.off)e.ml=jeTek(f);if(x){e.x=x;e.u=f.u}
- NK.forEach(k=>e[k]=f1((f[k]||0)*(x?x:g/100)));e.k=Math.round(e.k);return e}
+ NK.forEach(k=>e[k]=f1((f[k]||0)*(x?x:g/100)));e.k=Math.round(e.k);
+ // ďalšie živiny len ak ich jedlo má samo (vlastné jedlo) – inak sa minerály berú z MIKRO podľa názvu
+ NKX().forEach(k=>{if(f[k]>0)e[k]=Math.round(f[k]*(x?x:g/100)*100)/100});return e}
+const NKX=()=>[...new Set(["nas","chol",...(typeof MIKRO_K!="undefined"?MIKRO_K:[])])];
 // obrázok jedla: fotka produktu (Open Food Facts) alebo z Wikipédie, inak emoji kategórie
 // obrázok: vlastná fotka/produkt (img) > vybraná fotka podľa názvu (POBR[n]) > podľa článku Wikipédie (POBR[w]) > SVG ilustrácia > emoji
 const pimg=f=>f.img||POBR[f.n]||POBR[f.w];
@@ -99,7 +102,7 @@ const zivCiel=z=>typeof z[3]=="function"?z[3]():DB.g2[z[0]]??z[3];
 const zivMi=x=>x.g&&typeof MIKRO!="undefined"?MIKRO[x.n]:null;                    // minerály a vitamíny jedla (na 100 g) alebo nič
 function zivSuma(k){if(k=="sod")return sum("sa")*400;                           // sodík = soľ / 2,5 (v mg)
  const i=typeof MIKRO_K!="undefined"?MIKRO_K.indexOf(k):-1;if(i<0)return sum(k);
- return Object.values(DB.fm).flat().map(fe).reduce((a,x)=>{const m=zivMi(x);return a+(m?m[i]*x.g/100:0)},0)}
+ return Object.values(DB.fm).flat().map(fe).reduce((a,x)=>{const m=zivMi(x);return a+(x[k]>0?x[k]:m?m[i]*x.g/100:0)},0)}
 // limit (max) pri nule nie je „splnený“, len nič nezapísané → sivá, nie zelená
 const zivFarba=(q,t,v=1,z0)=>t=="max"&&!v?"var(--mu)":t=="c"?pc3(q,z0):t=="max"?(q>100?"#ef4444":q>=80?"#f59e0b":"#22c55e"):(q>=90?"#22c55e":q>=50?"#f59e0b":"#ef4444");
 function zivKarta(){const Z=ZIV.filter(z=>DB.g2.zob.includes(z[0]));if(!Z.length)return "";
@@ -323,10 +326,10 @@ function stKalHTML(full){const m0=stPrvy();stM=Math.max(m0,Math.min(0,stM));cons
  let c=["Po","Ut","St","Št","Pi","So","Ne"].map(d=>`<span class="h">${d}</span>`).join("")+"<span></span>".repeat(off);
  for(let d=1;d<=n;d++){const x=new Date(y,mo,d,12),now=x.toDateString()==TD.toDateString(),k=kcalDen(x),p=kcalPc(k),
   cls=(now?"kn":"")+(!p&&day0(x)>day0(TD)?" kx":""),st=p?` style="background:${pc3(p,PRESAH.kcal)};color:#fff"`:"";
-  c+=full?`<button class="${cls}"${st} data-a="stDen" data-i="${isoOf(x)}" aria-label="${d}. ${mo+1}.${p?` – ${k[0]} z ${k[1]} kcal`:""}">${d}</button>`:`<span class="${cls}"${st}>${d}</span>`}
+  c+=`<button class="${cls}"${st} data-a="stDen" data-i="${isoOf(x)}" aria-label="${d}. ${mo+1}.${p?` – ${k[0]} z ${k[1]} kcal`:""}">${d}</button>`} // ťuk = detail dňa
  return `<div class="calh"><button class="ar" data-a="stM" data-i="-1" ${stM<=m0?"disabled":""} aria-label="Predošlý mesiac">‹</button><b>${MES[mo]} ${y}</b><button class="ar" data-a="stM" data-i="1" ${stM>=0?"disabled":""} aria-label="Nasledujúci mesiac">›</button></div><div class="cal${full?" big":""}">${c}</div>`}
 const stLeg=()=>`<div class="row sm" style="margin-top:12px;justify-content:center;gap:12px;flex-wrap:wrap"><span><i class="dot" style="background:#22c55e"></i>V cieli</span><span><i class="dot" style="background:#f59e0b"></i>Trochu mimo</span><span><i class="dot" style="background:#ef4444"></i>Ďaleko od cieľa</span></div>`;
-const stKalKarta=()=>`<div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="stKal" data-i="">${stKalHTML()}${stLeg()}</div>${histBtn("me","s","História jedál")}`;
+const stKalKarta=()=>`<div class="lab">Kalendár</div><div class="card" style="cursor:pointer" data-a="go" data-v="stKal" data-i="">${stKalHTML()}${stLeg()}</div>`;
 // celá obrazovka: mesiac + koľko dní bolo v cieli, mimo a ďaleko, priemer kalórií
 VIEWS.stKal=()=>{kcalZapis();const h=stKalHTML(1),z=new Date(TD.getFullYear(),TD.getMonth()+stM,1,12),o={z:0,o:0,c:0,s:0,n:0};
  for(const d=new Date(z);d.getMonth()==z.getMonth()&&day0(d)<=day0(TD);d.setDate(d.getDate()+1)){const k=kcalDen(d),p=kcalPc(k);if(!p)continue;
@@ -334,6 +337,6 @@ VIEWS.stKal=()=>{kcalZapis();const h=stKalHTML(1),z=new Date(TD.getFullYear(),TD
  return{t:"Kalendár stravy",h:`<div class="card">${h}${stLeg()}</div>
  <div class="lab">${MES[z.getMonth()]} ${z.getFullYear()}</div><div class="card"><div class="ftot cals"><div><b style="color:#22c55e">${o.z}</b><span>v cieli</span></div><div><b style="color:#f59e0b">${o.o}</b><span>trochu mimo</span></div><div><b style="color:#ef4444">${o.c}</b><span>ďaleko</span></div></div>
  <div class="row sm" style="margin-top:10px"><span class="mu">Priemer za deň</span><b>${o.n?Math.round(o.s/o.n)+" kcal":"–"}</b></div></div>
- <p class="mu sm snote">Farba dňa podľa toho, koľko percent z cieľa kalórií (aj s aktivitou) si zjedol: zelená 75–110 %, oranžová 40–75 % alebo 110–120 %, červená menej ako 40 % alebo viac ako 120 %. Rovnako ako kruh Kalórie. Ťukni na deň a uvidíš presné čísla.</p>`}};
+ <p class="mu sm snote">Farba dňa podľa toho, koľko percent z cieľa kalórií (aj s aktivitou) si zjedol: zelená 75–110 %, oranžová 40–75 % alebo 110–120 %, červená menej ako 40 % alebo viac ako 120 %. Rovnako ako kruh Kalórie. Ťukni na deň a uvidíš, čo si v ten deň jedol.</p>`}};
 Object.assign(ACT,{stM:s=>{stM+=+s;render()},
- stDen:s=>{const k=kcalDen(new Date(s+"T12:00:00"));toast(k&&k[0]?`${new Date(s+"T12:00:00").toLocaleDateString("sk-SK")}: ${k[0]} z ${k[1]} kcal (${kcalPc(k)} %)`:"V tento deň nie je zapísané jedlo")}});
+ stDen:s=>{S[tab].push({v:"stDenV",p:s,bt:curT});render("push")}}); // detail dňa: jedlá, makrá, voda, aktivity (historia.js)

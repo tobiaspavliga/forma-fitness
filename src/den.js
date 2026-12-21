@@ -27,10 +27,14 @@ function dnesVaha(){const k=isoOf(TD),l=DB.wt.at(-1);if(l[4]==k)return l;const n
 /* ---------- nový deň ---------- */
 // denné počítadlá od nuly, história ostáva (volá aj load v native.js)
 /* archív jedál: pred vynulovaním dňa sa zjedené jedlá uložia do DB.fmH[deň] (história Stravy, ročné zhrnutie).
-   Krátko: {m: {jedlo dňa: [[názov, kcal, B, S, T, g]]}}, najviac 400 dní dozadu. */
+   Krátko: {m: {jedlo dňa: [položky fmPol]}, v: voda ml, a: aktivity, sp: suplementy}, najviac 400 dní dozadu. */
+// položka jedla: [názov, kcal, B, S, T, g, vláknina, cukor, soľ, kofeín mg]
+const fmPol=x=>[x.n,Math.round(x.k||0),f1(x.p||0),f1(x.s||0),f1(x.f||0),x.g||0,f1(x.fi||0),f1(x.su||0),f1(x.sa||0),Math.round(cafX(x)||0)];
 function fmArchiv(k){if(!k||!/^\d{4}-\d\d-\d\d$/.test(k))return;const m={};
- for(const j in DB.fm){const L=(DB.fm[j]||[]).map(fe).filter(x=>x?.n);if(L.length)m[j]=L.map(x=>[x.n,Math.round(x.k||0),f1(x.p||0),f1(x.s||0),f1(x.f||0),x.g||0])}
- if(!Object.keys(m).length)return;DB.fmH??={};DB.fmH[k]={m};
+ for(const j in DB.fm){const L=(DB.fm[j]||[]).map(fe).filter(x=>x?.n);if(L.length)m[j]=L.map(fmPol)}
+ // aj voda (ml), aktivity [názov, kcal] a užité suplementy – detail dňa v kalendári (historia.js)
+ const a=(DB.act||[]).map(x=>[x.n,Math.round(x.k||0)]),sp=(DB.supps||[]).filter(x=>x.done).map(x=>x.n),v=DB.water||0;
+ if(!Object.keys(m).length&&!a.length&&!sp.length&&!v)return;DB.fmH??={};DB.fmH[k]={m,v,a,sp};
  const K=Object.keys(DB.fmH).sort();K.slice(0,Math.max(0,K.length-400)).forEach(x=>delete DB.fmH[x])}
 function denNuluj(k){fmArchiv(k);
  DB.ton0=(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);

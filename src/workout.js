@@ -248,7 +248,7 @@ const restBar=()=>`<div class="wrest" id="wrest" style="--p:${RT.run?1-RT.left/(
 /* panel „Oddych medzi sériami“: − ubere a ＋ pridá 10 s, čas sa dá aj napísať (sekundy alebo m:ss, aj 0) */
 SHEETS.rest=()=>hdl("")+`<div class="shc rtc"><b>Oddych medzi sériami</b><div class="rtv"><button class="ib" data-a="rt" data-i="-" aria-label="O 10 sekúnd menej">−</button>
  <input id="rtIn" inputmode="numeric" value="${fmt(DB.rest)}" aria-label="Dĺžka oddychu"><button class="ib" data-a="rt" data-i="+" aria-label="O 10 sekúnd viac">＋</button></div>
- <div class="grp rth"><button class="rw" data-a="hlasOn"><b>Povedať nahlas koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div><p class="mu sm" style="margin:8px 4px 0">Keď hrá hudba, hlas sa nespustí – len zavibruje.</p></div>`;
+ <div class="grp rth"><button class="rw" data-a="hlasOn"><b>Oznámiť koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div><p class="mu sm" style="margin:8px 4px 0">Keď hrá hudba, hlas sa nespustí – len zavibruje.</p></div>`;
 // „90“ → 90 s, „1:30“ → 90 s
 const rtParse=v=>{const t=String(v).trim().split(":").map(x=>parseInt(x)||0);return Math.max(0,Math.min(3600,t.length>1?t[0]*60+t[1]:t[0]))};
 
@@ -267,7 +267,7 @@ Object.assign(VIEWS,{
     <div class="sdb"><button data-a="cvOpen" data-i="${esc(x)}">ⓘ Ako sa cvičí</button><button data-a="sdSwap" data-i="${i}">⇄ Vymeniť</button><button class="zle" data-a="sdDel" data-i="${i}">✕ Odstrániť</button></div></div>`:""}</div>`}).join("")||'<button class="rw sdpr" data-a="libOpen" data-v="split" data-i=""><b>Zatiaľ žiadne cviky</b><span class="mu sm">Ťukni a vyber ich z knižnice</span></button>'}</div>
   ${SD.ex.length?`<button class="btn sdadd" data-a="libOpen" data-v="split" data-i="">＋ Pridať cvik</button>`:""}
   ${SD.ex.length?`<div class="lab">Čo precvičíš</div>${sdNahlad()}`:""}
-  <div class="grp" style="margin-top:12px"><button class="rw" data-a="hlasOn"><b>Povedať nahlas koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div>
+  <div class="grp" style="margin-top:12px"><button class="rw" data-a="hlasOn"><b>Oznámiť koniec oddychu</b><span class="sw ${DB.hlas!==false?"on":""}"></span></button></div>
   <button class="btn big" style="width:100%" data-a="sdSave">Uložiť tréning</button>${SD.old?`<button class="btn g" style="width:100%;margin-top:8px;color:var(--bad)" data-a="sdRm">Zmazať tréning</button>`:""}`}),
  /* výber cviku z knižnice */
  lib:()=>({t:"Pridať cvik",r:`<button class="btn" data-a="back">Hotovo</button>`,h:`<input id="lq" value="${esc(PKq)}" placeholder="Hľadať cvik… (napr. bench, drep, zhyby)" style="margin-bottom:10px">
