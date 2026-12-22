@@ -869,9 +869,11 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .sdadd{width:100%;margin:12px 0 6px}
 
 /* ---------- tréning: mazanie série potiahnutím, rekord (PR), poznámky, otvorená klávesnica (21. 12. 2026) ---------- */
-.wsw{position:relative;margin-top:4px;border-radius:16px;overflow:hidden}.wsw>.wrow{margin-top:0;transition:transform .22s cubic-bezier(.32,.72,0,1),background .25s;touch-action:pan-y}
-.wsx{position:absolute;right:0;top:0;bottom:0;width:66px;border:0;border-radius:16px;background:var(--skip);color:#fff;font-size:20px;font-weight:800;opacity:0;transition:opacity .2s}
-.wsw.open .wsx{opacity:1}
+.wsw{position:relative;margin-top:4px;border-radius:16px;overflow:hidden}.wsw>.wrow{margin-top:0;transition:transform .22s cubic-bezier(.32,.72,0,1),background .25s;touch-action:pan-y;position:relative;z-index:1;-webkit-touch-callout:none}
+/* ✕ je pod riadkom a ťuknúť sa dá, až keď je riadok odsunutý – inak by zachytilo ťuk na fajku a sériu zmazalo */
+.wsx{pointer-events:none;position:absolute;right:0;top:0;bottom:0;width:66px;border:0;border-radius:16px;background:var(--skip);color:#fff;font-size:20px;font-weight:800;opacity:0;transition:opacity .2s}
+.wsw.open .wsx{opacity:1;pointer-events:auto}
+.wsx span{display:none;font-size:15px;margin-left:6px}.wsw.hold .wsx{width:124px}.wsw.hold .wsx span{display:inline}
 /* rekord: zlatá séria v tréningu aj v súhrne */
 .wrow.pr,.srow.pr{background:rgba(234,179,8,.26)}.wrow.pr .wi,.srow.pr .wi{background:rgba(234,179,8,.32)}.wrow.pr .wc{background:#eab308;color:#1c1400}.srow.pr .wn,.wrow.pr .wn{color:#eab308}
 .srow.pr{border-radius:14px;padding:3px 2px}

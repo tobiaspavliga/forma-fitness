@@ -2277,5 +2277,8 @@ const PREKLAD={
 "Hrudník":["Chest", "Hrudník"],
 "Ruky":["Arms", "Ruce"],
 "Nohy a zadok":["Legs & glutes", "Nohy a zadek"],
-"Brucho":["Abs", "Břicho"]
+"Brucho":["Abs", "Břicho"],
+"Vymazať":["Delete", "Smazat"],
+"Tréning bežal vyše 4 hodín – uložil sa do histórie":["Workout ran over 4 hours – saved to history", "Trénink běžel přes 4 hodiny – uložil se do historie"],
+"Tréning bežal vyše 4 hodín bez odfajknutej série – ukončil sa":["Workout ran over 4 hours with no completed set – ended", "Trénink běžel přes 4 hodiny bez odškrtnuté série – ukončil se"]
 };

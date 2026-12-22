@@ -225,7 +225,7 @@ function wCard(e,i){
  return `<div class="wcard">${wHead(e,i)}
  ${DB.pozn[e.n]?`<button class="wpz" data-a="sheet" data-v="pozn" data-i="${esc(e.n)}">${esc(DB.pozn[e.n])}</button>`:""}${e.tip?`<div class="wuni">↑ ${esc(e.tip)}</div>`:""}
  <div class="wsets"><div class="wplus"><button class="wwarm" data-a="wwarm" data-i="${i}">＋ Zahrievacia séria</button><button class="wwarm wdrop" data-a="wdrop" data-i="${i}">＋ Drop séria</button></div>
- ${e.sets.map((s,j)=>`<div class="wsw"><button class="wsx" data-a="wsetDel" data-i="${i}:${j}" aria-label="Zmazať sériu" tabindex="-1">✕</button><div class="wrow ${e.uni?"un":""} ${R?"rr":""} ${s.done?"ok":""} ${sPR(e,s,H)?"pr":""} ${s.w?"w":""} ${s.d?"d":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":s.d?"D":++k}</span>
+ ${e.sets.map((s,j)=>`<div class="wsw"><button class="wsx" data-a="wsetDel" data-i="${i}:${j}" aria-label="Zmazať sériu" tabindex="-1">✕<span>Vymazať</span></button><div class="wrow ${e.uni?"un":""} ${R?"rr":""} ${s.done?"ok":""} ${sPR(e,s,H)?"pr":""} ${s.w?"w":""} ${s.d?"d":""} ${j==cur?"cur":""}"><span class="wn">${s.w?"Z":s.d?"D":++k}</span>
   ${wPol(e,i,j,s)}
   ${R?s.w||s.d?"<span></span>":rirI(i,j,s):""}${e.uni?wPol(e,i,j,s,"2")+(R?s.w||s.d?"<span></span>":rirI(i,j,s,"2"):""):""}<button class="wc" data-a="wchk" data-i="${i}:${j}" aria-label="Séria hotová">✓</button></div></div>`).join("")}
  <div class="wpm"><button data-a="wdel" data-i="${i}" aria-label="Odobrať sériu">−</button><button data-a="wadd" data-i="${i}" aria-label="Pridať sériu">＋</button></div></div>
@@ -402,13 +402,27 @@ Object.assign(ACT,{
  wx:()=>{if(!confirm("Zrušiť tréning? Odfajknuté série sa neuložia."))return;DB.wo=null;RT.run=false;goTrain()},
  /* Ukončiť → najprv súhrn tréningu (src/trening-suhrn.js): tam sa dá opraviť a až potom uložiť,
     alebo sa vrátiť späť do tréningu. Čas sa zastaví v momente ťuknutia na Ukončiť (W.t1). */
- wend:()=>{const W=DB.wo,cnt=W.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done&&!s.w).length+(e.k&&e.done?1:0),0);
+ wend:()=>{const W=DB.wo,cnt=woHot(W);
   if(!cnt){if(confirm("Nie je odfajknutá žiadna séria. Ukončiť bez uloženia?")){DB.wo=null;RT.run=false;goTrain()}return}
   // zabudnutý tréning: od poslednej série prešlo vyše 45 min → čas sa ráta len po ňu (inak by pribudli hodiny a stovky kcal)
-  W.t1=Date.now();const tl=W.tl||(W.t1-W.t0>4*36e5?W.t0+90*6e4:W.t1);
-  if(W.t1-tl>45*6e4){W.t1=Math.max(W.t0+6e4,tl);setTimeout(()=>toast(`Čas rátam po poslednú sériu: ${Math.round((W.t1-W.t0)/6e4)} min`),500)}
+  if(woKon(W)){setTimeout(()=>toast(`Čas rátam po poslednú sériu: ${Math.round((W.t1-W.t0)/6e4)} min`),500)}
   RT.run=false;S[tab].push({v:"wsum",bt:"Tréning"});render("push")}
 });
+
+/* ---------- zabudnutý tréning: po 4 hodinách sa sám ukončí a uloží do histórie ----------
+   Čas sa ráta len po poslednú sériu (woKon). Bez odfajknutej série sa nič neuloží. Keď bola appka zatvorená,
+   uloží sa hneď po otvorení (volá sekundový tik nižšie). */
+const WO_MAX=4*36e5;
+const woHot=W=>W.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done&&!s.w).length+(e.k&&e.done?1:0),0); // koľko je odcvičené
+// koniec tréningu W.t1; true = od poslednej série prešlo vyše 45 min, čas je skrátený po ňu
+function woKon(W){W.t1=Date.now();const tl=W.tl||(W.t1-W.t0>WO_MAX?W.t0+90*6e4:W.t1);
+ if(W.t1-tl<=45*6e4)return false;W.t1=Math.max(W.t0+6e4,tl);return true}
+function woAuto(){const W=DB.wo;if(!W||Date.now()-W.t0<WO_MAX||mode!="app"||window.ONB)return;
+ let tu=false;for(const k in S){const j=S[k].findIndex(e=>e.v=="wo");if(j>=0){S[k].length=Math.max(1,j);if(k==tab)tu=true}} // zavrieť obrazovku tréningu, ostatné nechať
+ const u=woHot(W)>0;RT.run=false;if(tu)SH=null;
+ if(u){if(!W.t1)woKon(W);ACT.wsave("auto")}else DB.wo=null;
+ save();if(tu||S[tab].length==1&&!SH&&!document.activeElement?.matches?.("input,textarea,select"))render();
+ toast(u?"Tréning bežal vyše 4 hodín – uložil sa do histórie":"Tréning bežal vyše 4 hodín bez odfajknutej série – ukončil sa")}
 
 /* ---------- vstupy bez prekreslenia (aby neskákal kurzor) ---------- */
 root.addEventListener("input",e=>{if(mode!="app")return;const t=e.target;
@@ -429,20 +443,25 @@ root.addEventListener("scroll",e=>{const c=e.target;if(!c.classList?.contains("w
  const k=Math.round(c.scrollLeft/(c.children[1].offsetLeft-c.children[0].offsetLeft));if(k==DB.wo.i)return;DB.wo.i=k;
  document.querySelectorAll(".wdots i").forEach((d,j)=>d.classList.toggle("on",j==k))},true);
 
-/* ---------- séria v tréningu: potiahnutie doľava ukáže červené ✕ (ťuk = zmazať) ----------
+/* ---------- séria v tréningu: potiahnutie doľava ukáže červené ✕, podržanie červené „✕ Vymazať“ (ťuk = zmazať) ----------
    Riadok má touch-action: pan-y – zvislé posúvanie sérií ostáva prehliadaču, vodorovný pohyb je náš
    (preto sa z riadku séria neprepne na ďalší cvik; karty sa posúvajú za nadpis a okolie). */
-const WSW=74; // o koľko px sa riadok odsunie, aby bolo vidno ✕
-const wswZavri=ok=>document.querySelectorAll(".wsw.open").forEach(w=>{if(w!=ok){w.classList.remove("open");w.querySelector(".wrow").style.transform=""}});
+const WSW=74,WSH=132,WST=500; // o koľko px sa riadok odsunie, aby bolo vidno ✕ (WSH = „✕ Vymazať“); WST = ms podržania
+const wswZavri=ok=>document.querySelectorAll(".wsw.open").forEach(w=>{if(w!=ok){w.classList.remove("open","hold");w.querySelector(".wrow").style.transform=""}});
 root.addEventListener("pointerdown",e=>{const row=e.target.closest?.(".wsw>.wrow");if(e.target.closest?.(".wsx"))return;wswZavri(row?.parentNode);if(!row||e.button>0)return;
- const w=row.parentNode,x0=e.clientX,y0=e.clientY,sc=row.getBoundingClientRect().width/row.offsetWidth||1,z=w.classList.contains("open")?-WSW:0;let ide=null,dx=0;
+ const w=row.parentNode,x0=e.clientX,y0=e.clientY,sc=row.getBoundingClientRect().width/row.offsetWidth||1,z=w.classList.contains("hold")?-WSH:w.classList.contains("open")?-WSW:0;let ide=null,dx=0,drz=false;
+ const tm=setTimeout(()=>{if(ide!=null||!row.isConnected)return;drz=true;ide=false;wswZavri();document.activeElement?.blur?.();w.classList.add("open","hold");row.style.transform=`translateX(-${WSH}px)`;
+  window.Capacitor?.Plugins?.Haptics?.impact({style:"MEDIUM"}).catch(()=>{})},WST);
  const mv=ev=>{const mx=(ev.clientX-x0)/sc,my=(ev.clientY-y0)/sc;
-  if(ide==null){if(Math.abs(mx)<8&&Math.abs(my)<8)return;ide=Math.abs(mx)>Math.abs(my);if(ide){row.setPointerCapture?.(ev.pointerId);row.style.transition="none"}}
+  if(ide==null){if(Math.abs(mx)<8&&Math.abs(my)<8)return;clearTimeout(tm);ide=Math.abs(mx)>Math.abs(my);if(ide){w.classList.remove("hold");row.setPointerCapture?.(ev.pointerId);row.style.transition="none"}}
   if(!ide)return;ev.preventDefault();dx=Math.max(-WSW-30,Math.min(0,z+mx));row.style.transform=`translateX(${dx}px)`;w.querySelector(".wsx").style.opacity=Math.min(1,-dx/WSW)};
- const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(!ide)return;
-  row.style.transition="";const o=dx<-WSW/2;w.classList.toggle("open",o);row.style.transform=o?`translateX(-${WSW}px)`:"";w.querySelector(".wsx").style.opacity="";
-  const stop=k=>{k.stopPropagation();k.preventDefault()};addEventListener("click",stop,true);setTimeout(()=>removeEventListener("click",stop,true),60)}; // klik hneď po potiahnutí (myš) neodfajkne sériu
+ const stop=k=>{k.stopPropagation();k.preventDefault()},ticho=()=>{for(const t of["mousedown","click"]){addEventListener(t,stop,true);setTimeout(()=>removeEventListener(t,stop,true),60)}}; // klik hneď po potiahnutí či podržaní neodfajkne sériu ani neotvorí klávesnicu
+ const up=ev=>{clearTimeout(tm);removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(drz)return ticho();if(ide==null&&z&&ev.type=="pointerup"){wswZavri();return ticho()}if(!ide)return;   // ťuk na odsunutý riadok ho len zavrie
+  row.style.transition="";const o=dx<-WSW/2;w.classList.toggle("open",o);row.style.transform=o?`translateX(-${WSW}px)`:"";w.querySelector(".wsx").style.opacity="";ticho()};
  addEventListener("pointermove",mv,{passive:false});addEventListener("pointerup",up);addEventListener("pointercancel",up)});
+
+// podržanie série: bez ponuky prehliadača (kopírovať, vložiť…) cez červené „Vymazať“
+root.addEventListener("contextmenu",e=>{if(e.target.closest?.(".wsw"))e.preventDefault()});
 
 /* ---------- editor splitu: zmena poradia potiahnutím za ≡ ----------
    Riadok ide za prstom, ostatné sa odsúvajú; po pustení sa cvik presunie v SD.ex.
@@ -460,7 +479,7 @@ root.addEventListener("pointerdown",e=>{const h=e.target.closest?.(".sdh");if(!h
  h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up)});
 
 /* ---------- sekundový tik: čas tréningu a odpočet oddychu ---------- */
-setInterval(()=>{if(!DB.wo)return;setT("wclock",fmt((Date.now()-DB.wo.t0)/1000));
+setInterval(()=>{woAuto();if(!DB.wo)return;setT("wclock",fmt((Date.now()-DB.wo.t0)/1000));
  if(!RT.run){RT.t=0;return}
  const uply=RT.t?Math.max(0,Math.round((Date.now()-RT.t)/1000)):1;RT.t=RT.t?RT.t+uply*1000:Date.now();RT.left-=uply;   // podľa hodín – telefón na pozadí časovače spomaľuje
  const b=$("#wrest");b?.style.setProperty("--p",1-RT.left/(RT.max||DB.rest||1));setT("rtT",fmt(Math.max(0,RT.left)));

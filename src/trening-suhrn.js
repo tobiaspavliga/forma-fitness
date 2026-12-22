@@ -3,7 +3,7 @@
    • hore čas, celkový objem (kg × opakovania), počet sérií, spálené kalórie a nové rekordy (PR),
    • postava s partiami, ktoré dnes dostali zabrať,
    • cviky v poradí, ako si ich cvičil – váhy a opakovania sa dajú opraviť,
-   • tipy: vynechané cviky z plánu a partie pod týždenným cieľom (＋ do splitu),
+   • tipy: partie pod týždenným cieľom (＋ do splitu),
    • „Uložiť a ukončiť“ zapíše históriu, „‹ Tréning“ vráti späť do tréningu (nič sa nestratí).
    Kalórie: s hodinkami z priemerného tepu (kcalHR), inak MET × váha × čas opravené podľa
    výšky, veku a pohlavia (kcalMET) – oboje v src/kardio.js. Načíta sa po svaly-analytika.js.
@@ -48,8 +48,6 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
  // týždeň vrátane dnešného tréningu → partie pod cieľom; najprv tie, ktoré patria do dnešného splitu
  const tyz=W.ex.reduce((G,e)=>addSets(G,e.n,e.sets.filter(s=>s.done&&!s.w&&!s.d).length),weekSets()),dnes=m=>DB.ex[W.n]&&pocet(W.n,m)?0:1;
  const slabe=PARTIE.map(m=>({m,s:tyz[m]||0,p:wpct(tyz,m),k:kam(m)})).filter(r=>r.p<100).sort((a,b)=>dnes(a.m)-dnes(b.m)||a.p-b.p).slice(0,3);
- // cviky z plánu dňa, ktoré dnes neboli odcvičené
- const vyn=W.ex.filter(e=>e.k?!e.done:!e.sets.some(s=>s.done&&!s.w)).map(e=>e.n);
  const tile=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
  // stručne: čísla, rekordy, postava, cviky na opravu, tipy – bez dlhých vysvetlení
  const tP=PARTIE.filter(m=>X.g[m]>=1); // hlavné partie dneška → na ne sa postava priblíži
@@ -59,7 +57,6 @@ VIEWS.wsum=()=>{const W=DB.wo;if(!W)return{t:"Súhrn tréningu",h:`<p class="mu"
   ${X.nove.map(([n,t])=>`<div class="rw"><b>${esc(n)}</b><span class="mu sm">prvýkrát · ${wt(t)}</span></div>`).join("")}</div>`:""}
  ${Object.keys(X.g).some(m=>PARTIE.includes(m))?`<div class="card zcard">${bodyZ(m=>X.g[m]?pcol(Math.min(100,Math.round(X.g[m]/6*100))):"",tP.length?tP:PARTIE.filter(m=>X.g[m]),1.35)}</div>`:""}
  <div class="lab">Cviky</div>${W.ex.map(sCvik).join("")}
- ${vyn.length?`<div class="lab">Vynechal si</div><div class="card sm">${vyn.map(esc).join(", ")}</div>`:""}
  ${slabe.length?`<div class="lab">Odporúčané pridať</div>`:""}
  ${slabe.map(r=>`<div class="card"><div class="row"><b>${r.m}</b><span class="mu sm">${r.p} % týždňa</span></div>
   ${tipCviky(r.m,2).map(l=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><button class="lnk2" style="text-align:left;flex:1" data-a="cvOpen" data-i="${esc(l[0])}"><b>${esc(l[0])}</b></button>${r.k?`<button class="btn g sm2" data-a="wsAdd" data-i="${esc(r.k+"|"+l[0])}" aria-label="Pridať do tréningu ${esc(r.k)}">＋ ${esc(r.k)}</button>`:""}</div>`).join("")}</div>`).join("")}
@@ -74,7 +71,7 @@ Object.assign(ACT,{
  /* uloženie: pracovné série → história (DB.log, DB.sess, DB.prev aj s RIR; pri Ľ/P silnejšia strana),
     zahrievacie, drop série a druhá strana → celková tonáž DB.ton0,
     kardio → DB.prevK, kalórie → DB.act (Strava „spálené“), deň sa označí ako odcvičený */
- wsave:()=>{const W=DB.wo,X=woStats(W),k=isoOf(W.t0),dnes=k==isoOf(TD),H={};let drop=0;   // k = deň, keď sa tréning začal (aj keď skončil po polnoci)
+ wsave:a=>{const W=DB.wo,X=woStats(W),k=isoOf(W.t0),dnes=k==isoOf(TD),H={};let drop=0;   // k = deň, keď sa tréning začal (aj keď skončil po polnoci)
   W.ex.forEach(e=>{if(e.k){if(e.done)H[e.n]=[[kMin(e),+e.km||0,"k"]],DB.prevK[e.n]=[kMin(e),+e.km||0,e.int??1,Object.fromEntries(["kmh","skl","m","W","po","sk","kg"].filter(p=>+e[p]).map(p=>[p,e[p]]))];return}
    e.sets.filter(s=>s.done).forEach(s=>{drop+=objS(s,e.uni);(H[e.n]??=[]).push([+s.kg||0,+s.r||0,s.w?"w":s.d?"d":s.rir??null,...(e.uni?[+s.kg2||0,+s.r2||0]:[])])});
    const P=e.sets.filter(s=>s.done&&!s.w&&!s.d),L=P.map(s=>{const a=[+s.kg||0,+s.r||0],b=[+s.kg2||0,+s.r2||0];return e.uni&&(b[0]-a[0]||b[1]-a[1])>0?b:a});if(!L.length)return;
@@ -91,4 +88,4 @@ Object.assign(ACT,{
   else{ // t = začiatok tréningu: keď hodinky pošlú tep neskôr, kalórie sa spresnia (zdDopln)
    if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks,t:W.t0});
    W.ex.filter(e=>e.k&&e.done).forEach(e=>DB.act.push({n:e.n+" · "+kTxt(e),k:kcalK(e),t:W.t0}))}
-  DB.wo=null;RT.run=false;goTrain();toast(`Tréning uložený 💪 ${X.min} min · ${kgS(X.ton)} kg · ${X.kcal} kcal${X.pr.length?` · ${X.pr.length} PR 🏆`:""}`)}});
+  DB.wo=null;RT.run=false;if(a==="auto")return;goTrain();toast(`Tréning uložený 💪 ${X.min} min · ${kgS(X.ton)} kg · ${X.kcal} kcal${X.pr.length?` · ${X.pr.length} PR 🏆`:""}`)}});
