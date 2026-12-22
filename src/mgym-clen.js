@@ -15,7 +15,10 @@ let mgHotovo=false,mgServer=false; // mgHotovo = údaje appky sú načítané, m
 const mgOn=()=>MGC_ZAP&&!UK_ZAP&&UK_ID=="mgym"&&(mgHotovo?DB.me.fitId:UK_ULOZ.DB?.me?.fitId)=="mgym";
 const mgJe=id=>/^mg-/.test(String(id||""));
 const mgF=(f,a,w=330)=>UK_FOTO(f,a,UK_CB,w);
-const MG_VIAN="src/img/mgym-vianoce.webp"; // vlastná grafika (hodiny podľa mgym.sk)
+const MG_VIAN="src/img/mgym-vianoce.webp",MG_RAST="src/img/mgym-rast.webp"; // skutočné príspevky fitka: instagram.com/p/Dg9hlcMRN6d a /p/Dgwv6CSRetT
+// vianočné hodiny z príspevku fitka zo 14. 12. 2026: [deň, názov, od, do]
+const MG_HOD=[["12-24","Štedrý deň","8:00","12:00"],["12-25","1. sviatok vianočný","8:00","12:00"],["12-26","2. sviatok vianočný","8:00","20:00"],["12-31","Silvester","8:00","12:00"],["01-01","Nový rok","12:00","20:00"]];
+const MG_RIAD=MG_HOD.map(([d,n,a,b])=>`${+d.slice(3)}. ${+d.slice(0,2)}. ${n}: ${a} – ${b}`).join("\n");
 /* členovia: id → meno, prezývka, poznámka, profilovka, sleduje ma, vo fitku, týždeň, násobok váh, štatistiky [hodiny, tréningy, kg] */
 const MGL={
  "mg-u1":{n:"Lucia Kováčová",u:"lucia.kovacova",note:"Nohy dnes 🦵",f:mgF("f/fa/Young_attractive_woman_relax_at_gym_standing_by_fitness_machine.jpg",UK_NS),fme:1,gym:1,t:"Nohy,Voľno,Vrch,Voľno,Nohy,Kardio,Voľno",v:.5,st:[214,171,486200]},
@@ -52,11 +55,11 @@ function mgHist(m,z){const W=m.t.split(","),hi=[],hf=[],jv=m.v>.7?1.25:.8;
 /* ---------- údaje ukážkového sociálu v telefóne ---------- */
 let MGD=null;
 const mgUloz=()=>{try{localStorage.setItem(MGK,JSON.stringify({...MGD,users:Object.fromEntries(Object.entries(MGD.users).map(([k,u])=>[k,mgJe(k)?{id:k,fol:u.fol,cit:u.cit}:u]))}))}catch(e){}};
-const mgVianoce=()=>{const k=mgDatum(0).slice(5);return k>="12-15"||k<="01-06"};
-const MG_OZN="Otváracie hodiny cez Vianoce 🎄\n\nSviatky: 7:00 – 20:00\nPondelok – piatok: 6:00 – 22:00\n\nPrajeme vám pokojné sviatky a veľa síl v novom roku! 💪";
+const mgVianoce=()=>{const k=mgDatum(0).slice(5);return k>="12-14"||k<="01-01"};
+const MG_OZN="OTVARACIE HODINY počas vianočných sviatkov v MGYME 🎄🎁",MG_RTX="Takto rastie M GYM. Tri fázy máme za sebou a štvrtá je už na ceste. Ďakujeme, že ste pri tom s nami 💪";
 function mgData(me){const H=36e5,now=Date.now();
  if(!MGD){try{MGD=JSON.parse(localStorage.getItem(MGK)||"null")}catch(e){}
-  if(MGD?.v!==1)MGD={v:1,t:now,users:{},posts:null,dm:{}};
+  if(MGD?.v!==2)MGD={v:2,t:now,users:{},posts:null,dm:{}};
   const st=MGD.users; // profily sa skladajú nanovo (dátumy histórie sú vždy čerstvé), uložené je len kto koho sleduje
   Object.entries(MGL).forEach(([id,m],z)=>{const W=m.t.split(","),h=mgHist(m,z);
    st[id]={fol:null,cit:{},...st[id],id,n:m.n,u:m.u,note:m.note,img:m.f.u,priv:true,gymTs:m.gym?now-4e6:0,st:{h:m.st[0],n:m.st[1],kg:m.st[2]},
@@ -73,7 +76,8 @@ function mgData(me){const H=36e5,now=Date.now();
  const D=MGD;
  // oznam fitka je vždy navrchu; po sviatkoch bežný text
  const V=mgVianoce(),oz=D.posts.find(p=>p.id=="mg-p0"),o={img:V?MG_VIAN:UK.foto[7].u,txt:V?MG_OZN:UK.texty.fitko};
- if(oz)Object.assign(oz,o);else D.posts.push({id:"mg-p0",uid:"mg-fitko",w:"",ts:now-5*H,sh:0,likes:["mg-u1","mg-u2","mg-u4","mg-u5","mg-u7","mg-u8"],cm:[{uid:"mg-u2",t:"Super, 25. som tam 💪",ts:now-4*H,likes:[]}],...o});
+ if(oz)Object.assign(oz,o);else D.posts.push({id:"mg-p0",uid:"mg-fitko",w:"",ts:now-5*H,sh:0,likes:["mg-u1","mg-u2","mg-u4","mg-u5","mg-u7","mg-u8"],cm:[{uid:"mg-u2",t:"Super, 26. som tam 💪",ts:now-4*H,likes:[]}],...o});
+ if(!D.posts.some(p=>p.id=="mg-p6"))D.posts.push({id:"mg-p6",uid:"mg-fitko",img:MG_RAST,txt:MG_RTX,w:"",ts:now-9*H,sh:0,likes:["mg-u2","mg-u4","mg-u5","mg-u7"],cm:[{uid:"mg-u4",t:"Teším sa na nové stroje 🔥",ts:now-8*H,likes:[]}]});
  // príspevky ostanú čerstvé aj po dňoch (posunie sa čas ukážkových, moje nie)
  if(now-D.t>12*H){const p=now-D.t;for(const x of D.posts)if(mgJe(x.uid)){x.ts+=p;for(const c of x.cm)if(mgJe(c.uid))c.ts=Math.min(now-6e4,c.ts+p)}D.t=now}
  // tento účet: sleduje fitko a päť ľudí, má s nimi chaty
@@ -98,7 +102,7 @@ function mgSpoj(x,me,kto){const D=mgData(me),L=SOCJ.stav(D,me,mgJe(kto)?kto:""),
  o.me.fol=x?[...mgZlozka(x.me.fol,false),...mf]:k.fol;o.me.blok=x?[...mgZlozka(x.me.blok,false),...mb]:k.blok;
  o.me.fl=[...(o.me.fl||[]),...L.me.fl];o.me.nfl=(o.me.nfl||0)+L.me.nfl;o.me.nfo=o.me.fol.length;
  o.me.cit={...o.me.cit,...L.me.cit};o.users=[...L.users,...o.users];
- const p0=L.feed.find(f=>f.id=="mg-p0");o.feed=[...(p0?[p0]:[]),...[...L.feed.filter(f=>f!=p0),...o.feed].sort((a,b)=>b.ts-a.ts)]; // oznam fitka navrchu
+ const pf=["mg-p0","mg-p6"].map(i=>L.feed.find(f=>f.id==i)).filter(Boolean);o.feed=[...pf,...[...L.feed.filter(f=>!pf.includes(f)),...o.feed].sort((a,b)=>b.ts-a.ts)]; // príspevky fitka navrchu, hodiny prvé
  Object.assign(o.dm,L.dm);Object.assign(o.cit??={},L.cit);return o}
 // po mojej správe ukážkovému človeku príde o chvíľu odpoveď
 const MGO=["Super, dohodnuté 💪","Jasné, uvidíme sa vo fitku 😊","Znie to dobre 🔥","Haha presne 😄","Ok, napíšem ti večer 👍"];
@@ -132,7 +136,8 @@ async function mgFitko(u,o,p){
  // bez platnej permanentky → ukážková ročná; pôvodná sa po zrušení fitka vráti
  if(!DB.me.mgPred)DB.me.mgPred={plan:DB.me.plan,until:DB.me.until,qk:DB.me.qk||""};
  if(left()<=0||DB.me.plan=="Bez permanentky")d.clen={plan:"Ročná",do:mgDatum(-240)};
- if(mgVianoce())d.oznamy=[{id:"mg-vianoce",ikona:"🎄",nadpis:"Otváracie hodiny cez Vianoce",dolezite:true,kratko:"Sviatky 7:00 – 20:00 · Po – Pi 6:00 – 22:00",text:MG_OZN+"\n\nPrípadné zmeny sleduj na Instagrame @"+MG_IG+"."}];
+ const hd=MG_HOD.find(h=>h[0]==mgDatum(0).slice(5));if(hd)d.otv=[hd[2],hd[3]]; // karta fitka má vo sviatok správne hodiny
+ if(mgVianoce())d.oznamy=[{id:"mg-vianoce",ikona:"🎄",nadpis:"Otváracie hodiny cez Vianoce",dolezite:true,kratko:"24. a 25. 12.: 8:00 – 12:00 · 26. 12.: 8:00 – 20:00",text:MG_RIAD+"\n\nPrípadné zmeny sleduj na Instagrame @"+MG_IG+"."}];
  return ukOdp(d)}
 // po zrušení fitka: ukážkoví ľudia preč zo zálohy kamarátov, pôvodná permanentka späť
 function mgUprac(){let z=false;
@@ -156,4 +161,4 @@ if(MGC_ZAP&&!UK_ZAP&&UK_ID=="mgym"){
   const vp=VIEWS.prof;VIEWS.prof=(...a)=>{const v=vp(...a);if(mgOn())v.h+=`<div class="grp" style="margin-top:14px"><button class="rw" data-a="go" data-v="mgClen" data-i=""><span>Ukážka M GYM · zdroje fotiek</span><span class="mu">›</span></button></div>`;return v};
   VIEWS.mgClen=()=>({t:"Ukážka M GYM",h:`<div class="card"><b>${esc(UK.fitko.n)}</b><p class="mu sm" style="margin:6px 0 0;line-height:1.5">Prepojenie s fitkom je ukážka v tomto telefóne: permanentka, obsadenosť, členovia, príspevky a správy sú vymyslené a nákup permanentky nič nezaplatí. Tvoje tréningy, jedlá a skutoční kamaráti sú tvoje. Ukážku vypneš zrušením fitka v Dostupných fitkách.</p></div>
    <div class="lab">Fotky (Wikimedia Commons)</div><div class="grp">${[...new Map([...Object.values(MGL).map(m=>m.f),...Object.values(MGP),UK.foto[7]].map(f=>[f.s,f])).values()].map(f=>`<button class="rw" data-a="ext" data-i="${esc(f.s)}"><span class="row" style="justify-content:flex-start;gap:10px"><img src="${f.u}" alt="" loading="lazy" style="width:44px;height:44px;border-radius:8px;object-fit:cover"><span class="sm">${esc(f.a)}<div class="mu">${esc(f.l)}</div></span></span><span class="mu">›</span></button>`).join("")}</div>
-   <p class="mu sm">Ľudia na fotkách sú modelky a modeli z voľnej fotobanky, nie členovia fitka.</p>`})})}
+   <p class="mu sm">Ľudia na fotkách sú modelky a modeli z voľnej fotobanky, nie členovia fitka. Dva príspevky fitka sú z jeho Instagramu @${MG_IG}.</p>`})})}
