@@ -50,6 +50,7 @@ function mpMapa() {
     el.innerHTML = `<div class="mapaN"><b>🗺️ Mapa fitiek</b><p class="mu sm">Mapa sa načíta z OpenStreetMap – poskytovateľ uvidí vašu IP adresu. Zoznam fitiek funguje aj bez mapy.</p><button class="btn" data-a="povolit" data-v="mapy">Zobraziť mapu</button></div>`; return;
   }
   if (MP.mapa) { MP.mapa.remove(); MP.mapa = null } MP.body = {};
+  el.innerHTML = "";                                                     // výzva na súhlas nesmie ostať pod mapou
   const m = L.map(el, { scrollWheelZoom: false }); MP.mapa = m;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">prispievatelia OpenStreetMap</a>' }).addTo(m);
   const V = vybrane(), pouz = {};

@@ -12,10 +12,10 @@ const MESTO_TYP = { SNV: "okresne", Poprad: "okresne" };     // pre cenového po
 const STRED = { SNV: [48.9446, 20.5615], Poprad: [49.0590, 20.2977] };
 let C = null, MT = 0;
 
-// FITKA z appky (classic skript) – spustíme ho s prázdnymi VIEWS/ACT, vrátime len údaje; znova pri zmene súboru
+// FITKA z appky (classic skript) – spustíme ho s prázdnymi VIEWS/ACT a addEventListener/root (v Node nie sú), vrátime len údaje; znova pri zmene súboru
 function data() {
   const mt = fs.statSync(SUB).mtimeMs; if (C && mt === MT) return C;
-  const x = new Function("VIEWS", "ACT", "ST", "esc", fs.readFileSync(SUB, "utf8") + ";return { FITKA, MESTA: typeof MESTA !== 'undefined' ? MESTA : {}, OVERENE: typeof FIT_OVERENE !== 'undefined' ? FIT_OVERENE : '' }")({}, {}, {}, s => s);
+  const x = new Function("VIEWS", "ACT", "ST", "esc", "addEventListener", "root", fs.readFileSync(SUB, "utf8") + ";return { FITKA, MESTA: typeof MESTA !== 'undefined' ? MESTA : {}, OVERENE: typeof FIT_OVERENE !== 'undefined' ? FIT_OVERENE : '' }")({}, {}, {}, s => s, () => {}, { addEventListener() {} });
   let S = {}; try { S = JSON.parse(fs.readFileSync(SUR, "utf8")).body } catch (e) {}
   x.FITKA = x.FITKA.map(f => { const p = S[f.id] || [...(STRED[f.m] || [48.7, 19.7]), "mesto"]; return { ...f, lat: p[0], lon: p[1], presnost: p[2] } });
   C = x; MT = mt; return C;
