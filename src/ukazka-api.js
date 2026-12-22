@@ -289,7 +289,7 @@ const ukSlUloz = () => { try { localStorage.setItem(UKSL, JSON.stringify(UKG)) }
 /* ---------- „sieť“ ukážky: odpovede na požiadavky appky (len keď je fitko zapnuté – UK_ZAP) ---------- */
 const ukFetch = window.fetch.bind(window);
 const ukOdp = (d, s = 200) => Promise.resolve(new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } }));
-if (UK_ZAP) window.fetch = (u, o = {}) => {
+const ukSiet = (u, o = {}) => {
   const p = String(typeof u == "string" ? u : u.url).replace(/^https?:\/\/[^/]+/, "").split("?")[0], b = (() => { try { return JSON.parse(o.body || "{}") } catch (e) { return {} } })();
   if (p == "/api/social") {
     try {
@@ -316,3 +316,4 @@ if (UK_ZAP) window.fetch = (u, o = {}) => {
   }
   return ukFetch(u, o); // AI fotka, recepty, výrobky → skutočný server NEXUS
 };
+if (UK_ZAP) window.fetch = ukSiet; // bežný účet s M GYM ako „moje fitko“ → src/mgym-clen.js

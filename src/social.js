@@ -76,7 +76,7 @@ let socB=0,socSig=""; // socB = práve beží obnova na pozadí, socSig = podoba
 async function soc(op,data={}){if(window.ONB)return false;
  // ukážka (?demo) má vymyslený profil Mareka – na skutočný server ho neposielame, inak by každé otvorenie ukážky
  // pridalo ďalšieho „marek.fitNN“ medzi skutočných ľudí (ukazka.html a M GYM majú vlastný sociál v prehliadači – UK_ZAP)
- if(DB.demo&&!UK_ZAP){SO.ld=false;if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
+ if(DB.demo&&!UK_ZAP&&!mgOn()){SO.ld=false;if(op!="stav"&&op!="profil")toast("V ukážke sa Gym sociál neposiela na server – prihlás sa vlastným účtom");return false}
  if(op=="stav"){if(socB&&Date.now()-socB<45000)return false;socB=Date.now()} // pomalý server: obnovy sa nehromadia
  const id=myId();
  try{await Promise.race([omNacitaj,new Promise(r=>setTimeout(r,1500))]);
@@ -151,10 +151,10 @@ function stories(){const L=[usr("me"),...DB.me.fol.map(usr).filter(u=>u&&!u.fitk
 
 /* --- jeden príspevok: profilovka + meno · fotka · like/komentár/zdieľanie · popis --- */
 function postHTML(f){if(!f)return '<p class="mu">Príspevok už neexistuje.</p>';const u=usr(f.uid)||{id:"?",n:"?",u:"neznámy",c:COL[0]},me=f.uid=="me",lb=f.lb&&usr(f.lb);
- return `<article class="po ${u.fitko?"oz":""}"><div class="poh"><button class="stb" data-a="go" data-v="user" data-i="${u.id}">${av(u,38,true)}</button><button class="pon" data-a="go" data-v="user" data-i="${u.id}"><b>${esc(u.fitko?u.n:u.u)}</b>${u.fitko?' <span class="pill ok">Oznam</span>':""}${f.w?`<div class="sm mu">🏋️ ${esc(f.w)}</div>`:""}</button>${me?`<button class="pmn" data-a="pdel" data-i="${f.id}" aria-label="Zmazať príspevok">⋯</button>`:""}</div>
+ return `<article class="po ${u.fitko?"oz":""}">${u.fitko?`<div class="gymb">🏋️ ÚČET FITKA</div>`:""}<div class="poh"><button class="stb" data-a="go" data-v="user" data-i="${u.id}">${av(u,38,true)}</button><button class="pon" data-a="go" data-v="user" data-i="${u.id}"><b>${esc(u.fitko?u.n:u.u)}</b>${u.fitko?' <span class="pill ok">Oznam</span>':""}${f.w?`<div class="sm mu">🏋️ ${esc(f.w)}</div>`:""}</button>${me?`<button class="pmn" data-a="pdel" data-i="${f.id}" aria-label="Zmazať príspevok">⋯</button>`:""}</div>
  ${f.img?`<div class="pom" style="background-image:url(${f.img})"></div>`:f.txt?`<div class="potx">${esc(f.txt)}</div>`:""}
  <div class="poa"><button data-a="like" data-i="${f.id}" aria-label="Páči sa mi">${I.heart(f.liked)}<span>${f.likes}</span></button><button data-a="sheet" data-v="comments" data-i="${f.id}" aria-label="Komentáre">${I.cm}<span>${f.cm.length}</span></button><button data-a="sheet" data-v="share" data-i="${f.id}" aria-label="Zdieľať">${I.send()}<span>${f.sh||0}</span></button></div>
- <div class="poc">${f.likes&&lb?`<div>Páči sa to <b>${esc(lb.u)}</b>${f.likes>1?" a ďalším":""}</div>`:""}${f.likes&&!lb?`<div>Páči sa to <b>${f.likes}</b> ľuďom</div>`:""}${f.img&&f.txt?`<div><b>${esc(u.u)}</b> ${esc(f.txt)}</div>`:""}${f.cm.length?`<button class="lnk" data-a="sheet" data-v="comments" data-i="${f.id}">Zobraziť komentáre (${f.cm.length})</button>`:""}<div class="mu sm">${ago(f.ts)}</div></div></article>`}
+ <div class="poc">${f.likes&&lb?`<div>Páči sa to <b>${esc(lb.u)}</b>${f.likes>1?" a ďalším":""}</div>`:""}${f.likes&&!lb?`<div>Páči sa to <b>${f.likes}</b> ľuďom</div>`:""}${f.img&&f.txt?`<div${u.fitko?' style="white-space:pre-wrap"':""}><b>${esc(u.u)}</b> ${esc(f.txt)}</div>`:""}${f.cm.length?`<button class="lnk" data-a="sheet" data-v="comments" data-i="${f.id}">Zobraziť komentáre (${f.cm.length})</button>`:""}<div class="mu sm">${ago(f.ts)}</div></div></article>`}
 /* feed na Domove: fotky moje a tých, ktorých sledujem, plus oznamy fitka (zoradí server).
    Krátky text bez fotky patrí do poznámky nad profilovkou, nie medzi príspevky. */
 const feedHTML=()=>SO.feed.filter(f=>f.img||f.uid=="fitko").map(postHTML).join("")||`<div class="card mu">${SO.err&&!SO.me?"Gym sociál sa nepodarilo načítať. Skontroluj internet.":"Zatiaľ nič. Nájdi kamarátov cez lupu v rade hore a uvidíš ich príspevky."}</div>`;
@@ -165,7 +165,7 @@ const SPLIT_D=["Po","Ut","St","Št","Pi","So","Ne"];
 // aj s preklepmi („matiiinex“ → martinex, hFilter v mobile.js); bez hľadania najprv tí, ktorých sledujem
 const findL=q=>{q=q.trim().replace(/^@/,"");
  const L=(q?hFilter(SO.users.filter(u=>!u.fitko),q,u=>u.u+" "+(u.n||"")):SO.users.filter(u=>!u.fitko).sort((a,b)=>iFol(b.id)-iFol(a.id))).slice(0,60);
- if(DB.demo&&!UK_ZAP&&!L.length)return `<div class="card mu sm">V ukážke sa ľudia nehľadajú – prihlás sa vlastným účtom a nájdeš všetkých v appke.</div>`;
+ if(DB.demo&&!UK_ZAP&&!mgOn()&&!L.length)return `<div class="card mu sm">V ukážke sa ľudia nehľadajú – prihlás sa vlastným účtom a nájdeš všetkých v appke.</div>`;
  if(L.length)return `<div class="grp">${L.map(u=>urow(u,1)).join("")}</div>`;
  if(SO.ld)return `<div class="card mu sm">Hľadám medzi všetkými používateľmi…</div>`;
  if(SO.err)return `<div class="card mu sm">Server teraz neodpovedá – bezplatný server sa po chvíli nečinnosti prebúdza asi minútu.<button class="btn g" style="width:100%;margin-top:10px" data-a="findZnova">Skúsiť znova</button></div>`;

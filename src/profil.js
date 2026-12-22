@@ -19,7 +19,7 @@ VIEWS.user=id=>{const u=usr(id),me=id=="me";if(!u)return{t:"Profil",h:'<div clas
  const cis=(n,t,a="")=>`<${a?"button":"div"} ${a}><b>${n}</b><span>${t}</span></${a?"button":"div"}>`;
  const hlav=`<div class="pfh"><div class="pfa ${u.gym&&!u.fitko?"gy":""}">${av(u,88)}${me?`<button class="plus" data-a="sheet" data-v="me" data-i="" aria-label="Pridať">${PLUS}</button>`:u.gym&&!u.fitko?'<i class="gd"></i>':""}</div>
   <div class="pfs">${cis(me?Ps.length:u.nz?"–":Math.max(Ps.length,u.np||0),"príspevky")}${cis(u.nfl??"–","sledovatelia",u.nz?"":`data-a="${lk}" data-v="fl" data-i="${id}:in"`)}${cis(u.nfo??"–","sleduje",u.nz?"":`data-a="${lk}" data-v="fl" data-i="${id}:out"`)}</div></div>
-  <div class="pfn"><b>${esc(u.n||u.u)}</b>${u.fitko?"":`<span class="mu">@${esc(u.u)}</span>`}${u.note?`<p>💭 ${esc(u.note)}</p>`:""}
+  <div class="pfn">${u.fitko?`<div class="gymb">🏋️ ÚČET FITKA</div>`:""}<b>${esc(u.n||u.u)}</b>${u.fitko?"":`<span class="mu">@${esc(u.u)}</span>`}${u.note?`<p>💭 ${esc(u.note)}</p>`:""}
    ${u.gym&&!u.fitko||!me&&fMe(id)?`<div class="pfp">${u.gym&&!u.fitko?'<span class="pill ok">Vo fitku</span>':""}${!me&&fMe(id)?`<span class="pill wa">Sleduje ťa</span>`:""}</div>`:""}</div>`;
  const btns=u.fitko?"":me?`<div class="pfb"><button class="btn g" data-a="go" data-v="menoset" data-i="">Upraviť profil</button><button class="btn g" data-a="go" data-v="newpost" data-i="">＋ Príspevok</button></div>`
   :bl?`<div class="pfb"><button class="btn g" data-a="blok" data-i="${id}">Odblokovať</button></div>`
