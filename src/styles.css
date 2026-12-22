@@ -881,11 +881,10 @@ html.onb .grp,html.onb .card,.regw .rgo button{background:linear-gradient(180deg
 .pzb{color:var(--mu)}.pzb.on{color:var(--ac)}
 .wpz{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:auto;margin:-6px 4px 10px;padding:0;background:none;border:0;color:var(--mu);font:inherit;font-size:13px;text-align:left;flex:none}
 #poznT{resize:none;min-height:110px;border-radius:16px;padding:12px}
-/* otvorená klávesnica v tréningu: polia sérií ostanú na mieste a využijú celú výšku – týždenné série, bodky,
-   tlačidlá zahrievacej / drop série a poznámka sa skryjú, nadpis sa zmenší; posúva sa len zoznam sérií */
-html.kb .wo .wweek,html.kb .wo .wdots,html.kb .wo .wplus,html.kb .wo .wpz,html.kb .wo .wuni,html.kb .wo .wpm{display:none}
-html.kb .wo .wtop{margin-bottom:6px}html.kb .wo .wtop h1{font-size:20px}html.kb .wo .wcard{padding-top:10px}html.kb .wo .wh{margin-bottom:6px}
-html.kb .wo .wrest{display:none}
+/* otvorená klávesnica v tréningu (html.kbw, fit() v native.js): len prekryje spodok, nič sa neposunie ani neskryje;
+   --kbo = koľko zo zoznamu sérií zakrýva → miesto dole, aby sa dal doscrollovať */
+html.kbw.full.m-app:not(.kb) .phone{top:0;bottom:auto;height:var(--app-h);transform:translateY(var(--app-y,0px))}
+html.kbw .wo .wsets{padding-bottom:calc(var(--kbo,0px) + 12px)}
 /* vlastné jedlo (src/vlastne-jedlo.js) */
 .vjfoto{width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
 .vjg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.vjp{display:grid;gap:4px}.vjp .wi input{max-width:none;text-align:left;font-size:17px}.vjk{grid-column:1/-1}

@@ -23,7 +23,12 @@ const PHONE=matchMedia("(max-width:600px)");
 const REAL=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform())||PLOCHA; // aj appka z plochy ide na celú obrazovku
 // dotyková obrazovka (telefón, tablet); na počítači s myšou ostane aj v úzkom okne rám iPhonu celý viditeľný
 const TOUCH=matchMedia("(pointer:coarse)");
-let maxH=0,lastW=0,wasKb=false;
+let maxH=0,lastW=0,wasKb=false,kbW=false,plnaH=0;
+/* Tréning: klávesnica obrazovku len prekryje, nič sa neposunie ani neskryje (html.kbw). Telefón ostane vysoký ako predtým
+   (plnaH, zmerané pri ťuknutí do poľa) a zoznam sérií dostane dole miesto (--kbo), aby sa dal doscrollovať nad klávesnicu. */
+document.addEventListener("focusin",e=>{if(!wasKb&&e.target.closest?.(".wo .wsets"))plnaH=$(".phone")?.offsetHeight||0});
+// píše sa do série; kým sa klávesnica zatvára (pole už nie je aktívne), ostáva to tak, aby obrazovka neskočila
+const vTren=()=>{const a=document.activeElement;return !!$(".wo .wsets")&&plnaH>0&&(a?.matches?.("input,textarea,select")?!!a.closest(".wo .wsets"):kbW)};
 // skutočný horný okraj (status bar) v px – env() sa dá prečítať len cez CSS
 function satPx(){const d=document.createElement("div");d.style.cssText="position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
  document.body.appendChild(d);const v=parseFloat(getComputedStyle(d).paddingTop)||0;d.remove();return v}
@@ -34,13 +39,13 @@ function fit(){
  if(innerWidth!=lastW){lastW=innerWidth;maxH=0} // otočenie / iný displej → nová referenčná výška
  maxH=Math.max(maxH,H);
  const kb=H<maxH*.75; // výška klesla o štvrtinu → otvorila sa klávesnica
- h.classList.toggle("kb",kb);
+ kbW=kb&&h.classList.contains("full")&&vTren();h.classList.toggle("kbw",kbW);h.classList.toggle("kb",kb&&!kbW);
  // Appka z plochy iPhonu: niektoré verzie iOS (chyba WebKit 301994) dajú stránke o ~62 px menšiu výšku než displej
  // a spodný pás dokreslí systém – doň sa nedá nič nakresliť. Appka preto ostane vysoká ako stránka (inak by pás
  // zakryl spodnú lištu); trieda gapb: lišta bez odsadenia pre čiaru iPhonu (tá je v páse) a pozadie vo farbe lišty.
  if(PLOCHA&&!kb){const S=innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
   h.classList.toggle("gapb",S-innerHeight>20&&satPx()>0)}
- h.style.setProperty("--app-h",H+"px");
+ h.style.setProperty("--app-h",(kbW?plnaH:H)+"px");
  // rám iPhonu 17 Pro (402×874) na počítači: zmenšenie, aby sa celý zmestil do okna (16 px okraj)
  h.classList.toggle("ram",NATIVE&&!h.classList.contains("full")&&mode=="app"); // ?app na počítači: vzhľad iPhonu 17 Pro (CSS)
  h.style.setProperty("--ph-s",Math.min(1,(innerHeight-32)/1074,(innerWidth-32)/530).toFixed(3)); // celé okno simulátora (530×1074) aj s telefónom
@@ -48,14 +53,17 @@ function fit(){
  // to isté na webe s prepínačom hore (rám pod ním, preto 80 px z výšky)
  h.style.setProperty("--ph-z",Math.min(1,(innerHeight-80)/874,(innerWidth-32)/402).toFixed(3));
  h.style.setProperty("--app-y",(vv?Math.max(0,vv.offsetTop):0)+"px"); // iOS pri klávesnici posúva stránku
+ if(kbW){const dno=(vv?vv.offsetTop:0)+H;   // o koľko klávesnica zakrýva zoznam sérií
+  h.style.setProperty("--kbo",Math.max(0,...[...document.querySelectorAll(".wo .wsets")].map(w=>Math.round(w.getBoundingClientRect().bottom-dno)))+"px")}
  if(kb&&!wasKb)setTimeout(kbUkaz,50);
  wasKb=kb}
-/* po otvorení klávesnice ukáž políčko, do ktorého sa píše. V tréningu sa obrazovka nehýbe: zoznam sérií (.wsets)
-   sa posunie len o toľko, aby bolo políčko vidno (a ak už vidno je, nič sa nehne); inde políčko do stredu. */
+/* po otvorení klávesnice ukáž políčko, do ktorého sa píše. V tréningu sa nič nehýbe; len keď je políčko
+   celkom pod klávesnicou, zoznam sérií (.wsets) sa posunie o toľko, aby bolo vidno, čo sa píše. Inde políčko do stredu. */
 function kbUkaz(){const a=document.activeElement,w=a?.closest?.(".wsets");if(!a?.scrollIntoView)return;
  if(!w)return a.scrollIntoView({block:"center"});
- const r=a.getBoundingClientRect(),q=w.getBoundingClientRect(),m=q.height/w.offsetHeight||1;
- if(r.top<q.top)w.scrollTop-=(q.top-r.top)/m+8;else if(r.bottom>q.bottom)w.scrollTop+=(r.bottom-q.bottom)/m+8;
+ const r=a.getBoundingClientRect(),q=w.getBoundingClientRect(),m=q.height/w.offsetHeight||1,vv=window.visualViewport,dno=Math.min(q.bottom,vv?vv.offsetTop+vv.height:innerHeight);
+ for(let p=w.parentElement;p;p=p.parentElement)if(p.scrollTop)p.scrollTop=0; // prehliadač pri písaní sám posúva aj okolie
+ if(r.top<q.top)w.scrollTop-=(q.top-r.top)/m+8;else if(r.bottom>dno)w.scrollTop+=(r.bottom-dno)/m+8;
  const s=document.querySelector(".scr");if(s&&document.querySelector(".wo"))s.scrollTop=0} // obrazovka tréningu ostane hore
 // Okno ako iOS Simulátor v Xcode (len ?app na počítači): lišta s názvom zariadenia hore, ovládacie tlačidlá dole.
 // Je to len vzhľad – telefón (appka) je v strede okna, okno sa zmenšuje spolu s ním (--ph-s).
