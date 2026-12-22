@@ -44,6 +44,9 @@ function json(res, code, data) {
   res.end(JSON.stringify(data));
 }
 
+// vypnutie (Render pri novej verzii pošle SIGTERM) → sociál aj portál ešte uložia posledné zmeny, najviac 8 s
+process.once("SIGTERM", () => { const von = () => process.exit(0); setTimeout(von, 8000).unref(); Promise.allSettled([social.dopis(), portal.dopis()]).then(von) });
+
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
 
@@ -133,7 +136,7 @@ http.createServer((req, res) => {
     });
     return;
   }
-  if (url.pathname === "/api/health")return json(res, 200, { ok: true, ...social.stavServera() }); // trvale = údaje prežijú reštart (Supabase)
+  if (url.pathname === "/api/health")return json(res, 200, { ok: true, ...social.stavServera(), portalTrvale: portal.trvale() }); // trvale = údaje prežijú reštart (Supabase)
   if (url.pathname === "/api/occupancy") return json(res, 200, { occupancy: state.occupancy, capacity: state.capacity });
   if (url.pathname === "/api/checkin" && req.method === "POST") {
     let body = "";

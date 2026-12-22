@@ -13,8 +13,8 @@
 
    PREPOJENIE S APPKOU (bez prihlásenia majiteľa – volá ju mobilná appka):
    GET  /api/app/fitko   → názov, cenník (ceny z portálu!), obsadenosť, oznam
-   POST /api/app/nakup   → kúpa permanentky v appke → hneď sa zobrazí v portáli
-   POST /api/app/kluc    → kľúč člena na podpisovanie QR (vydá sa raz)
+   POST /api/app/nakup   → objednávka permanentky v appke → platí, keď recepcia potvrdí platbu (v ukážkovom fitku hneď)
+   POST /api/app/kluc    → kľúč člena na podpisovanie QR (len prihlásený a spárovaný telefón)
    POST /api/app/vstup   → vstup cez QR fitka alebo NFC nálepku (server/vstup.js)
    /api/turniket/*       → ovládač turniketu: čakanie na „otvor“ a QR člena z čítačky
    Cenu berie server z cenníka – appka posiela len id permanentky, takže sa nedá podvrhnúť.
@@ -22,7 +22,7 @@
 
    Dáta: server/data/portal.json (nie je na GitHube).
    ============================================================ */
-const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const path = require("path"), crypto = require("crypto");
 const FILE = path.join(__dirname, "data", "portal.json");
 const DEN = 864e5;
 
@@ -40,24 +40,22 @@ const email = v => { const e = txt(v, 120).toLowerCase(); if (!/^[^\s@]+@[^\s@]+
 const cas = v => { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw chyba("Čas zadaj ako HH:MM"); return v };
 const datum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) throw chyba("Neplatný dátum"); return v };
 
-/* ---------- úložisko (JSON súbor, zápis s malým oneskorením) ---------- */
-let D = null;
+/* ---------- úložisko (JSON súbor + trvalo Supabase, zápis s malým oneskorením) ---------- */
+const ULOZ = require("./portal-ulozisko")({ FILE, TRV: require("./trvale"), prazdne: () => ({ users: [], sessions: {}, gyms: [] }) });
+let D = null; // null = ešte nenačítané (vtedy db() vyhodí 503)
 function db() {
   if (D) return D;
-  try { D = JSON.parse(fs.readFileSync(FILE, "utf8")) } catch (e) { D = { users: [], sessions: {}, gyms: [] } }
+  D = ULOZ.data();
   for (const k in D.sessions) if (D.sessions[k].exp < Date.now()) delete D.sessions[k]; // staré prihlásenia preč
+  if (!D.vstup2) { // kľúče z čias, keď ich server vydal každému, kto poznal kód člena → neplatia, telefóny treba spárovať
+    for (const g of D.gyms) for (const c of g.clenovia) { delete c.qk; delete c.qt }
+    D.vstup2 = 1; uloz();
+  }
   FIRMA.migruj(D); // staršie účty: predplatné (skúšobné), návštevnosť fitka, oznamy
   for (const g of D.gyms) if (g.demo && !g.sluzby) require("./portal-demo").sluzbyDemo(g, H); // staršie ukážkové fitko → služby a rezervácie
   return D;
 }
-let tUloz = null;
-function uloz() {
-  clearTimeout(tUloz);
-  tUloz = setTimeout(() => { // zápis cez dočasný súbor – pri páde servera sa dáta nepoškodia
-    fs.mkdirSync(path.dirname(FILE), { recursive: true });
-    fs.writeFileSync(FILE + ".tmp", JSON.stringify(D)); fs.renameSync(FILE + ".tmp", FILE);
-  }, 300);
-}
+const uloz = () => ULOZ.uloz(); // súbor + Supabase (server/portal-ulozisko.js)
 
 /* ---------- heslá a prihlásenie ---------- */
 const hashHesla = (h, salt = crypto.randomBytes(16).toString("hex")) => salt + ":" + crypto.scryptSync(h, salt, 64).toString("hex");
@@ -182,13 +180,14 @@ function vnutri(g, now = Date.now()) {
   return L;
 }
 // príchod cez turniket (appka aj recepcia): overí permanentku a zapíše vstup
-function prichod(g, c, k) {
-  const s = stav(c);
-  if (s === "zmrazeny") throw chyba(`${c.meno}: permanentka je zmrazená do ${c.zmraz.do}`, 403);
-  if (s === "bez" || s === "expirovany") throw chyba(`${c.meno}: neplatná permanentka – treba kúpiť alebo predĺžiť`, 403);
-  if (vnutri(g).some(v => v.c === c.id)) throw chyba(`${c.meno} už je vo fitku`, 409);
+// navyse = { t: id turniketu, a: spôsob vstupu } do záznamu; d = dôvod odmietnutia pre stroj (server/vstup.js)
+function prichod(g, c, k, navyse) {
+  const s = stav(c), nie = (m, code, d) => { throw Object.assign(chyba(m, code), { d }) };
+  if (s === "zmrazeny") nie(`${c.meno}: permanentka je zmrazená do ${c.zmraz.do}`, 403, "ZMRAZENA");
+  if (s === "bez" || s === "expirovany") nie(`${c.meno}: neplatná permanentka – treba kúpiť alebo predĺžiť`, 403, "BEZ_PERMANENTKY");
+  if (vnutri(g).some(v => v.c === c.id)) nie(`${c.meno} už je vo fitku`, 409, "UZ_VNUTRI");
   if (c.vstupyZost > 0) c.vstupyZost--; // vstupová permanentka – ubudne vstup
-  const v = { id: novyId(), c: c.id, i: Date.now(), o: null, k: k || 120 };
+  const v = { id: novyId(), c: c.id, i: Date.now(), o: null, k: k || 120, ...navyse };
   g.vstupy.push(v); return v;
 }
 
@@ -250,7 +249,8 @@ function dataPre(u, g) {
   if (smie(u, "analytika") || smie(u, "financie")) out.tx = g.tx;
   out.agg = agregaty(g);
   Object.assign(out, FIRMA.dataFirma(u, g, smie)); // predplatné, pobočky, oznamy, návštevnosť (server/portal-firma.js)
-  if (out.clenovia) out.clenovia = out.clenovia.map(({ qk, qt, ...c }) => ({ ...c, qr: !!qk })); // tajný kľúč člena neopustí server
+  if (out.clenovia) out.clenovia = out.clenovia.map(VSTUP.verejny); // tajný kľúč člena neopustí server
+  if (smie(u, "recepcia")) out.objednavky = g.objednavky || []; // nákupy z appky, ktoré čakajú na zaplatenie
   if (smie(u, "turnikety")) Object.assign(out, VSTUP.dataVstup(g, smie(u, "nastavenia"))); // turnikety a NFC nálepky
   return out;
 }
@@ -266,22 +266,33 @@ function zapis(g, u, a) { g.log.push({ t: Date.now(), u: u ? u.meno : "Appka NEX
    ============================================================ */
 const H = { iso, plusDni, novyId, predaj, vypocitajMzdu, hodinyMesiac, r2, PLANY0 }; // pomocníci pre generátor ukážkových dát
 // predplatné, pobočky, oznamy, import a AI asistent – samostatný modul, dostane pomocné funkcie odtiaľto
-const FIRMA = require("./portal-firma")({ db, chyba, txt, cislo, email, datum, cas, overHeslo, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln: g => require("./portal-demo").napln(g, H) });
+const FIRMA = require("./portal-firma")({ db, chyba, txt, cislo, email, datum, cas, overHeslo, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, kartaClena, napln: g => require("./portal-demo").napln(g, H) });
 // vstup cez QR a NFC: podpisy, turnikety, NFC nálepky – samostatný modul
-const VSTUP = require("./vstup")({ db, chyba, txt, novyId, prichod, vnutri, zapis, vysielaj, uloz, citaj, json, appFitko });
+const OVER = require("./overenie"); // kto je prihlásený v appke (Supabase)
+const VSTUP = require("./vstup")({ db, chyba, txt, novyId, prichod, vnutri, stav, zapis, vysielaj, uloz, citaj, json, appFitko, ktoJe: OVER.zPoziadavky });
 const najdi = (L, id, co = "Záznam") => { const x = L.find(x => x.id === id); if (!x) throw chyba(co + " neexistuje", 404); return x };
 const ulozDo = (L, d, novy) => { const x = d.id ? najdi(L, d.id) : (L.push({ id: novyId() }), L.at(-1)); Object.assign(x, novy); return x };
 // služby fitka (tréner, masáž…) a rezervácie z appky – samostatný modul, logika v src/sluzby-jadro.js
 const SLUZBY = require("./sluzby")({ chyba, txt, cislo, cas, novyId, r2, eur, iso, stav, najdi, zapis, vysielaj, uloz, citaj, json, appFitko, VSTUP });
+// číslo karty člena v systéme fitka (vstup cez vlastný systém) – musí byť jedinečné, inak by sa vpúšťal niekto iný
+function kartaClena(g, v, id) {
+  const k = txt(v, 20).replace(/\s+/g, ""); if (!k) return "";
+  if (!VSTUP.wiegand(k, 34)) throw chyba("Číslo karty zadaj ako číslo (1234567) alebo v tvare 123,45678");
+  const h = VSTUP.wiegand(k, 34).hodnota, iny = g.clenovia.find(c => c.id !== id && c.karta && VSTUP.wiegand(c.karta, 34)?.hodnota === h);
+  if (iny) throw chyba(`Číslo karty už má ${iny.meno}`, 409); return k;
+}
 const AKCIE = {
   /* --- členovia --- */
   "clen.ulozit": { s: "clenovia", f(g, d) {
     const meno = txt(d.meno, 60); if (meno.length < 3) throw chyba("Zadaj meno a priezvisko");
+    const karta = d.karta === undefined ? undefined : kartaClena(g, d.karta, d.id);
     const novy = !d.id, c = ulozDo(g.clenovia, d, { meno, email: d.email ? email(d.email) : "", tel: txt(d.tel, 20), nar: d.nar ? Math.round(cislo(d.nar, 1920, 2020, "Rok narodenia")) : null, poh: ["M", "Z"].includes(d.poh) ? d.poh : "", tagy: (Array.isArray(d.tagy) ? d.tagy : []).map(t => txt(t, 20)).filter(Boolean).slice(0, 8), pozn: txt(d.pozn, 500) });
+    if (karta !== undefined) c.karta = karta;
     if (novy) Object.assign(c, { kod: "NXS-" + String(10000 + Math.floor(Math.random() * 89999)) + "-" + meno.split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "recepcia", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null });
     return (novy ? "Nový člen: " : "Upravený člen: ") + meno;
   } },
   "clen.zmazat": { s: "clenovia", f(g, d) { const c = najdi(g.clenovia, d.id, "Člen"); g.clenovia.splice(g.clenovia.indexOf(c), 1);
+    g.prechody = (g.prechody || []).filter(z => z.c !== c.id); g.objednavky = (g.objednavky || []).filter(o => o.c !== c.id);
     for (const l of g.log) for (const x of [c.meno, c.email, c.tel].filter(x => x && String(x).length > 2)) if (l.a.includes(x)) l.a = l.a.split(x).join("zmazaný člen"); // výmaz aj z histórie (GDPR čl. 17)
     return "Zmazaný člen (aj z histórie zmien)" } },
   "clen.predaj": { s: "clenovia", f(g, d) {
@@ -306,11 +317,19 @@ const AKCIE = {
     const zvysok = Math.max(0, Math.round((new Date(c.zmraz.do) - new Date(iso())) / DEN)); c.do = plusDni(c.do, -zvysok); c.zmraz = null;
     return "Rozmrazená permanentka: " + c.meno;
   } },
+  /* --- nákup z appky: permanentka začne platiť, až keď recepcia potvrdí platbu --- */
+  "objednavka.potvrdit": { s: "recepcia", f(g, d) {
+    const L = g.objednavky ??= [], o = najdi(L, d.id, "Objednávka"), c = najdi(g.clenovia, o.c, "Člen"), p = najdi(g.plany, o.plan, "Permanentka");
+    if (!["karta", "hotovost", "prevod"].includes(d.platba)) throw chyba("Vyber spôsob platby");
+    const t = predaj(g, c, { ...p, cena: o.suma }, { kanal: "app", platba: d.platba }); L.splice(L.indexOf(o), 1); // cena, ktorú člen videl pri objednaní
+    return `Zaplatená objednávka z appky: ${c.meno} – ${p.n} (${eur(t.suma)})`;
+  } },
+  "objednavka.zrusit": { s: "recepcia", f(g, d) { const L = g.objednavky ??= [], o = najdi(L, d.id, "Objednávka"), c = g.clenovia.find(c => c.id === o.c); L.splice(L.indexOf(o), 1); return "Zrušená objednávka z appky: " + (c?.meno || "?") } },
   /* --- recepcia / turniket --- */
   "vstup.prichod": { s: "recepcia", f(g, d) {
     const kod = txt(d.kod, 30).toUpperCase(), c = d.id ? najdi(g.clenovia, d.id, "Člen") : VSTUP.clenZQR(g, d.kod) || g.clenovia.find(c => c.kod === kod); // aj QR z appky (čítačka na recepcii)
     if (!c) throw chyba("Neznámy kód – člen neexistuje", 404);
-    prichod(g, c, 90); return "Vstup (recepcia): " + c.meno;
+    prichod(g, c, 90, { a: "recepcia" }); VSTUP.prechod(g, { c: c.id, tid: "", ako: "recepcia", ok: true, d: "OK" }); return "Vstup (recepcia): " + c.meno;
   } },
   "vstup.odchod": { s: "recepcia", f(g, d) { const v = najdi(g.vstupy, d.id, "Vstup"); v.o = Date.now(); const c = g.clenovia.find(c => c.id === v.c); return "Odchod: " + (c ? c.meno : "?") } },
   /* --- cenník --- */
@@ -500,7 +519,7 @@ async function handle(req, res, url) {
       json(res, 200, { cas: Date.now(), nazov: g.nazov, kod: g.kod, fitId: g.fitId || "", kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g), otv: g.nast?.otv?.[(new Date().getDay() + 6) % 7] || null, // dnešné otváracie hodiny [od, do]
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
         oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
-        oznamy: FIRMA.oznamyApp(g), // oznamy z portálu → banner na Domove v appke
+        platba: g.demo ? "ukazka" : "recepcia", oznamy: FIRMA.oznamyApp(g), // oznamy z portálu → banner na Domove v appke
         clen: url.searchParams.get("sig") ? VSTUP.clenApp(g, url.searchParams) : null }); // moja permanentka (podpísaná požiadavka)
       return true;
     }
@@ -508,17 +527,29 @@ async function handle(req, res, url) {
       const b = await citaj(req, 1e4), g = appFitko(b.gym, b.fit), pl = g.plany.find(x => x.id === b.planId && x.aktivny && x.app);
       if (!pl) throw chyba("Táto permanentka sa už nepredáva – obnov cenník", 409);
       const kod = txt(b.clen?.kod, 24).toUpperCase(); if (!/^[A-Z0-9-]{4,24}$/.test(kod)) throw chyba("Neplatný kód člena");
-      let c = g.clenovia.find(c => c.kod === kod);
+      // kto kupuje: prihlásený účet. Bez overenej platby sa permanentka len objedná (zaplatí sa na recepcii);
+      // hneď platí iba v ukážkovom fitku (prezentácia) – tam peniaze ani dvere nie sú skutočné
+      const ukazka = g.demo, uid = req.headers.authorization || !ukazka ? await OVER.zPoziadavky(req) : "";
+      let c = (uid && g.clenovia.find(c => c.uid === uid)) || g.clenovia.find(c => c.kod === kod);
+      if (c && (c.uid || "") !== uid) throw chyba("Tento člen už vo fitku je – najprv si na recepcii spáruj telefón", 403);
       if (!c) { // nový člen, ktorý sa zaregistroval v appke
         c = { id: novyId(), meno: txt(b.clen.meno, 60) || "Člen appky", email: "", tel: "", nar: null, poh: "", tagy: ["appka"], pozn: "", kod, od: iso(), zdroj: "app", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null };
         try { c.email = b.clen.email ? email(b.clen.email) : "" } catch (e) {}
+        if (uid) c.uid = uid;
         g.clenovia.push(c);
       }
+      const kluc = uid && !c.vydany ? VSTUP.vydaj(g, c).kluc : undefined; // kľúč na vstup dostane telefón, z ktorého účet člena vznikol
+      if (!ukazka) {
+        const L = g.objednavky = (g.objednavky || []).filter(o => o.c !== c.id); // nová objednávka nahradí starú
+        L.push({ id: novyId(), c: c.id, plan: pl.id, planN: pl.n, suma: pl.cena, t: Date.now() });
+        zapis(g, null, `Objednávka v appke: ${c.meno} – ${pl.n} (${eur(pl.cena)}), čaká na zaplatenie`); uloz();
+        vysielaj(g, { typ: "nakup", text: `${c.meno} si v appke objednal(a) ${pl.n} – čaká na zaplatenie na recepcii`, clen: c.id });
+        return json(res, 200, { ok: true, caka: true, plan: pl.n, suma: pl.cena, fitko: g.nazov, kluc, clen: c.kod, kod: g.kod }), true;
+      }
       const t = predaj(g, c, pl, { kanal: "app", platba: ["karta", "applepay", "googlepay"].includes(b.platba) ? b.platba : "karta" });
-      const kluc = c.qk ? undefined : (c.qk = crypto.randomBytes(32).toString("hex")); // kľúč na vstup dostane telefón, ktorý kúpil
       zapis(g, null, `Nákup v appke: ${c.meno} – ${pl.n} (${eur(t.suma)})`); uloz();
       vysielaj(g, { typ: "nakup", text: `${c.meno} si v appke kúpil(a) ${pl.n} za ${eur(t.suma)}`, clen: c.id });
-      json(res, 200, { ok: true, plan: pl.n, do: c.do, suma: t.suma, fitko: g.nazov, kluc, kod: g.kod });
+      json(res, 200, { ok: true, plan: pl.n, do: c.do, suma: t.suma, fitko: g.nazov, kluc, clen: c.kod, kod: g.kod });
       return true;
     }
 
@@ -565,7 +596,7 @@ async function handle(req, res, url) {
     if (p === "/api/portal/clen") { // návštevy jedného člena (kalendár v detaile)
       if (!smie(u, "clenovia")) throw chyba("Na toto nemáš oprávnenie", 403);
       const id = url.searchParams.get("id");
-      return json(res, 200, { vstupy: g.vstupy.filter(v => v.c === id).slice(-200).map(v => [v.i, v.o]) }), true;
+      return json(res, 200, { vstupy: g.vstupy.filter(v => v.c === id).slice(-200).map(v => [v.i, v.o]), prechody: (g.prechody || []).filter(z => z.c === id).length }), true;
     }
     if (p === "/api/portal/stream") { // živé udalosti: nákupy v appke, vstupy, zmeny od kolegov
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive" });
@@ -610,7 +641,7 @@ async function handle(req, res, url) {
     throw chyba("Nenájdené", 404);
   } catch (e) {
     if (!e.code) console.error("Portál:", e);
-    json(res, typeof e.code === "number" ? e.code : 500, { error: typeof e.code === "number" ? e.message : "Chyba servera" });
+    json(res, typeof e.code === "number" ? e.code : 500, { error: typeof e.code === "number" ? e.message : "Chyba servera", ...(e.d ? { d: e.d } : {}) });
     return true;
   }
 }
@@ -633,4 +664,4 @@ setInterval(() => {
   }
 }, 20000).unref();
 
-module.exports = { handle, stav, iso, plusDni };
+module.exports = { handle, stav, iso, plusDni, dopis: ULOZ.dopis, pripravene: ULOZ.pripravene, trvale: ULOZ.stav };

@@ -6,7 +6,7 @@
    Čo fitko ponúka (služby, ceny, kto, kedy) nastavuje majiteľ v portáli – sekcia Rezervácie a služby;
    rezervácia z appky sa tam ukáže hneď (živá udalosť). Server: server/sluzby.js, pravidlá: src/sluzby-jadro.js.
    Požiadavka je podpísaná kľúčom člena ako QR vstup (src/vstup.js) – za iného sa rezervovať nedá.
-   Načíta sa po vstup.js (vOkno, vPodpis, vKluc) a portal-link.js (papi, GYM).
+   Načíta sa po vstup.js (vKlucik, vHlas, vKluc) a portal-link.js (papi, GYM).
    ============================================================ */
 DB.sluz??=null;           // posledná ponuka zo servera (aby sa ukázala hneď, aj bez internetu)
 ST.sz??={tab:"",d:""};    // vybraný druh služby a deň
@@ -28,14 +28,13 @@ const szTabs=D=>D?[...(D.lekcie.length?["lekcia"]:[]),...["trener","masaz","ine"
 let szT=0;
 async function szNacitaj(hned){if(!DB.fit.on||!hned&&Date.now()-szT<5000)return;szT=Date.now(); // bez „hned“ najviac raz za 5 s
  const q=gymQ(new URLSearchParams());
- if(DB.me.qk){const t=vOkno();q.set("kod",DB.me.code);q.set("t",t);q.set("sig",vPodpis(t))} // podpísaná → aj moje rezervácie
+ if(vKlucik()){const s=vHlas();for(const k in s)q.set(k,s[k])} // podpísaná → aj moje rezervácie
  try{const d=await papi("/api/app/sluzby"+(q.size?"?"+q:""));if(!d.dni)return;DB.sluz=d;
   if(mode=="app"&&(tab=="home"&&S.home.length==1||S[tab].at(-1)?.v=="sluzby"))render()}catch(e){}}
 // podpísaná požiadavka (rezervácia / zrušenie); kľúč si appka vypýta, ak ho ešte nemá (len člen fitka)
 async function szPost(b){
- if(!await vKluc()){toast("Rezervácie sú pre členov fitka – najprv si na Domove kúp permanentku.");return null}
- const t=vOkno();
- try{const d=await papi("/api/app/rezervacia",{kod:DB.me.code,t,sig:vPodpis(t),...b});if(d.error){toast(d.error);PL.Haptics?.notification({type:"ERROR"}).catch(()=>{});return null}return d}
+ if(!await vKluc()){toast("Rezervácie sú pre členov fitka – najprv na Domove spáruj telefón (kód ti dá recepcia).");return null}
+ try{const d=await papi("/api/app/rezervacia",{...b,...vHlas()});if(d.error){toast(d.error);PL.Haptics?.notification({type:"ERROR"}).catch(()=>{});return null}return d}
  catch(e){toast("Bez internetu – rezervácia sa teraz nedá odoslať");return null}}
 
 // Služby fitka už nie sú na Domove (nie sú až také dôležité) – otvárajú sa z Nastavení (riadok pod Permanentkou)

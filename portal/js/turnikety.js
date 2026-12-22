@@ -22,6 +22,16 @@ function info(nadpis, html) {
   $$("[data-zavri]", d).forEach(b => b.onclick = () => d.close()); d.showModal();
 }
 
+// história prechodov (server posiela posledných 200, najnovšie prvé)
+function historia() {
+  const H = P.g.prechody || [], f = P.f.prech || "", zle = H.filter(z => !z.ok);
+  return karta("História vstupov", chips("prech", [["", "Všetky", H.length], ["zle", "Odmietnuté", zle.length]], f)
+    + tabulka(["Čas", "Člen", "Turniket", "Spôsob", "Výsledok"], (f ? zle : H).map(z => `<tr><td class="nw">${kedy(z.t)}</td>
+      <td>${!z.c ? "–" : smie("clenovia") ? `<a class="cl" data-go="clenovia/${esc(z.c)}">${esc(z.meno || "Člen")}</a>` : esc(z.meno || "Člen")}</td>
+      <td>${esc(z.turniket || "–")}</td><td>${esc(z.ako)}${z.von ? ' <small class="mu">· odchod</small>' : ""}</td>
+      <td>${!z.ok ? `<span class="pill no">Odmietnutý</span> <small class="mu">${esc(z.dovod)}</small>` : z.caka ? '<span class="pill wa">Čaká na systém fitka</span>' : '<span class="pill ok">OK</span>'}${z.n > 1 ? ` <small class="mu">${esc(z.n)}×</small>` : ""}</td></tr>`), { prazdne: "Zatiaľ žiadne prechody." }));
+}
+
 VIEWS.turnikety = {
   t: "Turnikety a vstup",
   h(prm) {
@@ -31,16 +41,19 @@ VIEWS.turnikety = {
       return `<div class="tabqr"><h1>${esc(g.nazov)}</h1><p>Naskenuj appkou NEXUS – <b>📷 QR pri vstupe</b></p><div id="tqr">${t ? "Načítavam…" : "Turniket neexistuje"}</div><p class="mu" id="tqrt">${t ? esc(t.n) + " · kód sa mení každých 30 sekúnd" : ""}</p><button class="btn g" data-go="turnikety">Zavrieť</button></div>`;
     }
     const tn = id => T.find(t => t.id === id)?.n || "–";
-    return hlava("Turnikety a vstup", "Vstup cez QR kód a NFC – telefón člena sa preukáže podpísaným kódom, server overí permanentku a pošle turniketu príkaz „otvor“.",
+    return hlava("Turnikety a vstup", "Vstup cez QR kód a NFC – telefón člena sa preukáže podpísaným kódom, server overí člena a permanentku a pošle turniketu príkaz „otvor“.",
       nast ? tlac("Pridať turniket", "turUpr", { cls: "g" }) + tlac("Pridať NFC nálepku", "nfcUpr") : "")
-      + `<div class="g3">${karta("A) QR z appky → čítačka", `<p class="mu sm">Člen ukáže QR kód z appky čítačke na turnikete. Kód sa mení každých 30 s a je podpísaný – screenshot u kamaráta nefunguje. Ide aj bez internetu v telefóne.</p>`)}
+      + `<div class="g3">${karta("A) QR z appky → čítačka", `<p class="mu sm">Člen ukáže QR kód z appky čítačke na turnikete. Kód sa mení každých 10 s, platí najviac 20 s a len na jeden vstup – screenshot u kamaráta nefunguje. Telefón nepotrebuje internet, fitko (turniket) áno.</p>`)}
          ${karta("B) QR pri pulte → appka", `<p class="mu sm">Na tablete pri pulte (alebo pri turnikete) svieti QR fitka, člen ho naskenuje v appke tlačidlom „QR pri vstupe“. Netreba čítačku – stačí tablet.</p>`)}
          ${karta("C) NFC nálepka", `<p class="mu sm">Člen priloží telefón k nálepke pri turnikete. Android otvorí appku sama, iPhone otvorí odkaz v Safari. Odporúčame nálepky NTAG 424 DNA – každé priloženie má iný podpis.</p>`)}</div>`
-      + karta(`Turnikety <em class="cnt">${T.length}</em>`, tabulka(["Názov", "Ovládač", "QR pri pulte", ""], T.map(t => `<tr><td><b>${esc(t.n)}</b></td>
+      + karta(`Turnikety <em class="cnt">${T.length}</em>`, tabulka(["Názov", "Ovládač", "Rozhoduje", "Smer", "QR pri pulte", ""], T.map(t => `<tr><td><b>${esc(t.n)}</b></td>
           <td>${t.online ? '<span class="pill ok">Online</span>' : `<span class="pill no">Offline</span> <small class="mu">naposledy ${kedy(t.posl)}</small>`}</td>
+          <td>${t.rezim === "system" ? `<span class="pill in">Systém fitka</span> <small class="mu">Wiegand ${t.bity === 34 ? 34 : 26}</small>` : "NEXUS"}</td>
+          <td>${t.smer === "von" ? "Odchod" : "Vstup"}</td>
           <td>${t.tlac ? "tablet aj vytlačený" : "tablet (mení sa)"}</td>
-          <td class="r nw">${tlac("QR na tablet", "#turnikety/qr." + t.id, { cls: "g sm2" })}${t.tlac && t.qrTlac ? tlac("Vytlačiť QR", "turTlac", { id: t.id, cls: "g sm2" }) : ""}${tlac("Otvoriť", "turOtvor", { id: t.id, cls: "sm2", title: "Otvorí turniket na diaľku (napr. pre návštevu)" })}${nast ? tlac("Ovládač", "turKluc", { id: t.id, cls: "g sm2" }) + tlac("Upraviť", "turUpr", { id: t.id, cls: "g sm2" }) : ""}</td></tr>`),
-        { prazdne: nast ? "Zatiaľ žiadny turniket – pridaj prvý tlačidlom „Pridať turniket“." : "Majiteľ zatiaľ nepridal žiadny turniket." }), { sub: "Ovládač (ESP32 + relé) sa každých pár sekúnd pýta servera, či má otvoriť. Online = pripojený v poslednej minúte." })
+          <td class="r nw">${tlac("QR na tablet", "#turnikety/qr." + t.id, { cls: "g sm2" })}${t.tlac && t.qrTlac ? tlac("Vytlačiť QR", "turTlac", { id: t.id, cls: "g sm2" }) : ""}${t.online ? tlac("Otvoriť", "turOtvor", { id: t.id, cls: "sm2", title: "Otvorí turniket na diaľku (napr. pre návštevu)" }) : tlac("Otvoriť", "turOtvor", { id: t.id, cls: "sm2", title: "Turniket nie je pripojený – otvor ho ručne na mieste" }).replace("<button", "<button disabled")}${nast ? tlac("Ovládač", "turKluc", { id: t.id, cls: "g sm2" }) + tlac("Upraviť", "turUpr", { id: t.id, cls: "g sm2" }) : ""}</td></tr>`),
+        { prazdne: nast ? "Zatiaľ žiadny turniket – pridaj prvý tlačidlom „Pridať turniket“." : "Majiteľ zatiaľ nepridal žiadny turniket." }), { sub: "Ovládač (ESP32 + relé) drží so serverom trvalé spojenie, takže otvorí hneď. Online = pripojený v poslednej minúte; offline turniket sa na diaľku otvoriť nedá." })
+      + historia()
       + karta(`NFC nálepky <em class="cnt">${N.length}</em>`, tabulka(["Názov", "Typ", "Turniket", "Posledné priloženie", ""], N.map(n => `<tr><td><b>${esc(n.n)}</b></td>
           <td>${n.typ === "424" ? '<span class="pill ok">NTAG 424 DNA</span>' : '<span class="pill wa">obyčajná</span>'}</td><td>${esc(tn(n.turniket))}</td>
           <td>${kedy(n.posl)}${n.ctr != null ? ` <small class="mu">· ${n.ctr}. priloženie</small>` : ""}</td>
@@ -64,9 +77,12 @@ Object.assign(AKC, {
   turUpr: el => { const t = (P.g.turnikety || []).find(t => t.id === el.dataset.id) || {};
     formular(t.id ? "Upraviť turniket" : "Nový turniket", [
       { k: "n", l: "Názov", v: t.n || "", req: true, ph: "Hlavný vchod" },
+      { k: "rezim", l: "Kto rozhoduje o vstupe", t: "select", v: t.rezim || "nexus", o: [["nexus", "NEXUS – permanentky sú tu"], ["system", "Systém fitka – pošleme mu číslo karty (Wiegand)"]] },
+      { k: "bity", l: "Wiegand (bity)", t: "select", v: t.bity || 26, o: [["26", "26 bitov"], ["34", "34 bitov"]], pol: 1, pomoc: "Podľa nastavenia ich riadiacej jednotky (len pri „Systém fitka“)." },
+      { k: "smer", l: "Smer", t: "select", v: t.smer || "dnu", o: [["dnu", "Vstup"], ["von", "Odchod"]], pol: 1 },
       { k: "tlac", t: "check", l: "Povoliť aj vytlačený QR kód (nemení sa – dá sa odfotiť, odporúčame radšej tablet)", v: t.tlac }],
       formAkcia("turniket.ulozit", { id: t.id }), t.id ? { zmaz: () => akcia("turniket.zmazat", { id: t.id }).then(render), zmazOtazka: "Zmazať turniket? Ovládač prestane fungovať." } : {}) },
-  turOtvor: async el => { if (await akcia("turniket.otvorit", { id: el.dataset.id })) render() },
+  turOtvor: async el => { if (!(await akcia("turniket.otvorit", { id: el.dataset.id }))) await nacitaj().then(render).catch(() => {}) }, // napr. medzitým offline
   turTlac: el => { const t = P.g.turnikety.find(t => t.id === el.dataset.id), w = open("", "_blank");
     if (!w) return toast("Prehliadač zablokoval nové okno", "bad");
     w.document.write(`<!doctype html><meta charset="utf-8"><title>QR vstup</title><body style="font-family:system-ui;text-align:center;padding:40px"><h1>${esc(P.g.nazov)}</h1><p style="font-size:22px">Vstup: naskenuj appkou <b>NEXUS</b> → 📷 QR pri vstupe</p>${qrSvg(t.qrTlac, 420)}<p>${esc(t.n)}</p><script>print()<\/script>`); w.document.close() },
@@ -74,8 +90,11 @@ Object.assign(AKC, {
     info("Ovládač turniketu – " + t.n, `<p>Tieto údaje nahraj do ovládača (súbor <code>hardware/turniket-esp32/turniket-esp32.ino</code>):</p>
       <pre class="kod" style="white-space:pre-wrap;user-select:all">SERVER = "${esc(srv)}"\nKLUC   = "${esc(t.kluc)}"</pre>
       <p class="mu sm">Kľúč nikomu neposielaj – kto ho má, vie otvárať turniket. Ak unikne, vygeneruj nový (starý prestane platiť).</p>
-      <p><b>Zapojenie:</b> ESP32 → relé → vstup „otvoriť“ (suchý kontakt) na riadiacej doske turniketu. Čítačka QR (napr. GM861S) na UART2 (RX 16, TX 17).</p>
+      <p><b>Zapojenie</b> je popísané na začiatku súboru <code>hardware/turniket-esp32/turniket-esp32.ino</code>.</p>
       <p><b>Bez hardvéru:</b> simulátor v počítači <code>node scripts/turniket-sim.js ${esc(srv)} ${esc(t.kluc)}</code> – vypisuje „OTVOR“ a dá sa doň vložiť QR člena.</p>
+      <p><b>Vlastný systém fitka:</b> ak kód číta váš systém, pošle ho sem:</p>
+      <pre class="kod" style="white-space:pre-wrap;user-select:all">POST ${esc(srv)}/api/turniket/kod\nAuthorization: Bearer &lt;kľúč&gt;\n{"kod":"…"}</pre>
+      <p class="mu sm">Celý popis: <code>docs/napojenie-na-system-gymu.md</code></p>
       <p>${tlac("Vygenerovať nový kľúč", "turNovy", { id: t.id, cls: "g dng" })}</p>`) },
   turNovy: async el => { if (await potvrd("Vygenerovať nový kľúč? Ovládač treba potom nahrať znova.")) { $("#dlg").close(); await akcia("turniket.kluc", { id: el.dataset.id }); render() } },
   nfcUpr: el => { const n = (P.g.nfc || []).find(n => n.id === el.dataset.id) || {}, T = P.g.turnikety || [];

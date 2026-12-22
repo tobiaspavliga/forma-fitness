@@ -12,7 +12,7 @@
 const { NEXUS_CENNIK: C } = require("../portal/js/cennik-nexus.js");
 
 module.exports = function firma(X) {
-  const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln, overHeslo } = X;
+  const { db, chyba, txt, cislo, email, datum, iso, plusDni, novyId, r2, eur, noveFitko, stav, KAT_V, KAT_P, vysielaj, agregaty, vnutri, napln, overHeslo, kartaClena } = X;
   const MAPA = require("./fitka-mapa"); // fitká na mape pri registrácii (src/fitka.js + súradnice)
   // verzia právnych dokumentov (portal/js/pravne.js) – pri registrácii sa uloží, s ktorou zákazník súhlasil
   const VERZIA_DOK = "2026-12-07";
@@ -144,7 +144,7 @@ module.exports = function firma(X) {
   function anonymizuj(c, g) {
     const stare = [c.meno, c.email, c.tel].filter(x => x && String(x).length > 2), nove = "Anonymizovaný člen " + c.id.slice(0, 4).toUpperCase();
     Object.assign(c, { meno: nove, email: "", tel: "", nar: null, poh: "", pozn: "", tagy: ["anonymizovaný"], kod: "ANON-" + c.id.toUpperCase(), anon: iso() });
-    delete c.qk; delete c.qt; // tajný kľúč na vstup (server/vstup.js)
+    for (const k of ["qk", "qt", "at", "uid", "par", "vydany", "karta"]) delete c[k]; // tajný kľúč na vstup (server/vstup.js)
     // meno, e-mail ani telefón nesmú ostať ani v histórii zmien
     for (const l of g?.log || []) for (const x of stare) if (l.a.includes(x)) l.a = l.a.split(x).join(nove);
   }
@@ -156,7 +156,7 @@ module.exports = function firma(X) {
     if (n) g.log.push({ t: Date.now(), u: "Systém", a: `Ochrana údajov: anonymizovaných ${n} bývalých členov (permanentka skončila pred viac ako ${N} mesiacmi)` });
     return n;
   }
-  const BEZ = new Set(["hash", "qk", "qt", "tajny", "secret", "kluc"]); // tajné kľúče a heslá do exportu nepatria
+  const BEZ = new Set(["hash", "qk", "qt", "at", "uid", "par", "tajny", "secret", "kluc"]); // tajné kľúče a heslá do exportu nepatria
   const bezTajnych = x => JSON.parse(JSON.stringify(x, (k, v) => BEZ.has(k) ? undefined : v));
   // export všetkých údajov účtu (prenosnosť, čl. 20 GDPR) – majiteľ dostane JSON so všetkými fitkami
   function exportUcet(u) {
@@ -167,7 +167,8 @@ module.exports = function firma(X) {
     const c = g.clenovia.find(c => c.id === id); if (!c) throw chyba("Člen neexistuje", 404);
     return bezTajnych({ exportovane: new Date().toISOString(), fitko: { nazov: g.nazov, adresa: [g.adresa, g.mesto].filter(Boolean).join(", "), email: g.email },
       clen: c, platby: g.tx.filter(t => t.clen === id).map(({ d, popis, suma, kanal, platba }) => ({ d, popis, suma, kanal, platba })),
-      vstupy: g.vstupy.filter(v => v.c === id).map(v => ({ prichod: new Date(v.i).toISOString(), odchod: v.o ? new Date(v.o).toISOString() : null })) });
+      vstupy: g.vstupy.filter(v => v.c === id).map(v => ({ prichod: new Date(v.i).toISOString(), odchod: v.o ? new Date(v.o).toISOString() : null })),
+      prechody: (g.prechody || []).filter(z => z.c === id).map(z => ({ cas: new Date(z.t).toISOString(), sposob: z.ako, pusteny: z.ok, dovod: z.d })) });
   }
 
   /* ---------- hudba vo fitku: playlisty Spotify, plán počas dňa, licencie SOZA / SLOVGRAM ---------- */
@@ -226,9 +227,10 @@ module.exports = function firma(X) {
       let mail = ""; try { mail = x.email ? email(x.email) : "" } catch (e) {} // zlý e-mail nezastaví import
       const kod = txt(x.kod, 24).toUpperCase().replace(/[^A-Z0-9-]/g, "");
       let c = (kod && g.clenovia.find(c => c.kod === kod)) || (mail && g.clenovia.find(c => c.email === mail)) || (x.tel && g.clenovia.find(c => norm(c.meno) === norm(meno) && c.tel === txt(x.tel, 20)));
-      const novy = !c;
+      const novy = !c, karta = x.karta ? kartaClena(g, x.karta, c?.id) : ""; // číslo karty zo systému fitka (pred vytvorením člena – zlé číslo = chyba riadku)
       if (novy) { c = { id: novyId(), meno, email: "", tel: "", nar: null, poh: "", tagy: ["import"], pozn: "", kod: kod || "NXS-" + (10000 + Math.floor(Math.random() * 89999)) + "-" + norm(meno).split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase(), od: iso(), zdroj: "import", do: null, planId: null, planN: "", vstupyZost: null, zmraz: null }; g.clenovia.push(c) }
       if (mail) c.email = mail; if (x.tel) c.tel = txt(x.tel, 20); if (x.pozn) c.pozn = txt(x.pozn, 500);
+      if (karta) c.karta = karta;
       if (x.nar) { const n = +String(x.nar).slice(-4); if (n > 1920 && n < 2020) c.nar = n }
       if (x.poh) c.poh = pohlavie(x.poh) || c.poh;
       if (x.od) c.od = datumI(x.od);

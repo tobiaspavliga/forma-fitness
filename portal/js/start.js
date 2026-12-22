@@ -82,20 +82,22 @@ function zivo() {
   ES.onmessage = async e => {
     const ev = JSON.parse(e.data); if (ev.typ === "zmena" && ev.tab === TAB) return; // vlastnú zmenu už máme
     P.feed.unshift({ ...ev, t: Date.now() }); P.feed.length = Math.min(P.feed.length, 30);
-    if (!ev.tichy) toast(ev.typ === "nakup" ? "💳 " + ev.text : ev.text, ev.typ === "nakup" || ev.typ === "rezervacia" ? "live" : "");
-    try { await nacitaj(ev.typ === "vstup" ? "zivo" : "") } catch (err) { return }
-    if (ev.typ === "vstup" && !ZIVE.includes(trasa()[0] || "prehlad")) return kostraHorna();
+    const v = trasa()[0] || "prehlad";
+    if (!ev.tichy && !$(".tabqr")) toast(ev.typ === "nakup" ? "💳 " + ev.text : ev.typ === "odmietnute" ? "⛔ " + ev.text : ev.text, ev.typ === "odmietnute" ? "bad" : ev.typ === "nakup" || ev.typ === "rezervacia" ? "live" : ""); // na tablete pri pulte mená neukazujeme
+    try { await nacitaj(ev.typ === "vstup" && v !== "turnikety" ? "zivo" : "") } catch (err) { return } // história vstupov potrebuje všetky dáta
+    if (ev.typ === "vstup" && v !== "turnikety" && !ZIVE.includes(v)) return kostraHorna();
     jemne();
   };
 }
 // prekreslí, len ak používateľ práve nepíše do poľa a nemá otvorený dialóg
 function jemne() {
   const a = document.activeElement;
+  if ($(".tabqr")) return; // tablet pri pulte sa neprekresľuje (vidia ho členovia)
   if ($("#dlg").open || $("#dlg2").open || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value)) { kostraHorna(); P.cakat = true; return }
   render();
 }
-// každú minútu obnoví živé čísla (automatické odhlásenie po 2 h, hodinové grafy)
-setInterval(() => { if (P.g && !document.hidden) nacitaj("zivo").then(() => ZIVE.includes(trasa()[0] || "prehlad") ? jemne() : kostraHorna()).catch(() => {}) }, 60000);
+// každú minútu obnoví živé čísla (automatické odhlásenie, hodinové grafy, stav turniketov)
+setInterval(() => { if (!P.g || document.hidden) return; const v = trasa()[0] || "prehlad"; nacitaj(v === "turnikety" ? "" : "zivo").then(() => v === "turnikety" || ZIVE.includes(v) ? jemne() : kostraHorna()).catch(() => {}) }, 60000);
 
 /* ---------- štart ---------- */
 async function start() {

@@ -300,9 +300,10 @@ if (UK_ZAP) window.fetch = (u, o = {}) => {
   }
   if (p == "/api/app/fitko") return ukOdp({ cas: Date.now(), nazov: UK.fitko.n, kod: UK.fitko.kod, kapacita: UK.fitko.kap, obsadenost: UK.teraz(),
     hodiny: new Date().getDay() % 6 ? UK.profil : UK.vikend, otv: (new Date().getDay() % 6 ? UK.hodiny.pp : UK.hodiny.vk).split(" – "), cennik: UK.cennik.map(([n, cena, dni], i) => ({ id: "c" + i, n, cena, dni })), oznam: null,
-    oznamy: [], clen: null }); // otváracie hodiny sú v rohu karty fitka (otv), nie ako oznam
-  if (p == "/api/app/nakup") return ukOdp({ ok: true, do: DB.me.until, kod: UK.fitko.kod }); // permanentku už zapísala appka (ACT.plan)
-  if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod });
+    oznamy: [], platba: "ukazka", clen: null }); // otváracie hodiny sú v rohu karty fitka (otv), nie ako oznam
+  if (p == "/api/app/nakup") { const d = new Date(Math.max(new Date(DB.me.until), Date.now())); d.setDate(d.getDate() + UK.cennik[+b.planId.slice(1)][2]); return ukOdp({ ok: true, do: isoOf(d), kod: UK.fitko.kod }) }
+  if (p == "/api/app/kluc") return ukOdp({ kluc: Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, "0")).join(""), kod: UK.fitko.kod, clen: DB.me.code });
+  if (p == "/api/app/vstup-stav") return ukOdp({ cas: Date.now(), posl: null });
   if (p == "/api/app/vstup") return ukOdp({ ok: true, meno: "", turniket: "Hlavný vchod", obsadenost: UK.teraz() + 1 });
   // služby a rezervácie (v ukážke som vždy člen „ja“; permanentka podľa appky)
   if (p == "/api/app/sluzby") { const g = ukSluzby(); return ukOdp({ ...SLJ.ponuka(g, "ja", ukMenoZ), clen: true, perm: left() > 0 }) }

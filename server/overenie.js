@@ -39,4 +39,10 @@ async function over(me, hlavicka, kl, maKl) {
   if (m && m !== h) throw chyba("Tento profil patrí inému telefónu", 401);
   return h;
 }
-module.exports = { over };
+// prihlásený účet z hlavičky požiadavky (kľúč na vstup a nákup vo fitku) → id účtu, inak chyba 401
+async function zPoziadavky(req) {
+  const t = /^Bearer (\S{20,4000})$/.exec(req.headers.authorization || "")?.[1], id = t && await ktoJe(t);
+  if (!id) throw chyba("Najprv sa v appke prihlás do svojho účtu", 401);
+  return id;
+}
+module.exports = { over, zPoziadavky };

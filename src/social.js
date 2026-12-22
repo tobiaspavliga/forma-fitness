@@ -210,8 +210,8 @@ const SHEETS={
   return `<div class="ntbig">${av(u,96)}<div class="ntb"><span>${esc(u.note)}</span></div><b>${esc(m?"Tvoja poznámka":u.u)}</b>
    <button class="btn g" data-a="go" data-v="${m?"note":"user"}" data-i="${m?"":u.id}">${m?"Upraviť poznámku":"Zobraziť profil"}</button>
    <div class="sm" style="opacity:.7">Ťukni kamkoľvek pre zatvorenie</div></div>`},
- /* zväčšený QR kód na turnikete */
- qr:()=>`<div class="qrbig">${qrV(280)}<b style="font-size:18px;margin-top:14px">${esc(DB.me.name)} · ${esc(DB.me.plan)}</b><div class="sm" style="opacity:.7">${DB.me.code}</div><div class="sm" style="opacity:.7;margin-top:6px">${DB.me.qk?"Kód sa mení každých 30 s – screenshot u kamaráta nefunguje.":"Kód pre recepciu. Po kúpe permanentky v appke ťa pustí aj turniket."}</div><div class="sm" style="opacity:.7;margin-top:18px">Ťukni kamkoľvek pre zatvorenie</div></div>`};
+ /* zväčšený QR kód na turnikete; pásik ukazuje, kedy sa kód zmení */
+ qr:()=>`<div class="qrbig">${qrV(280)}<div class="qrzost" data-z=""><i></i></div><b style="font-size:18px;margin-top:14px">${esc(DB.me.name)}${left()>0?" · "+esc(DB.me.plan):""}</b><div class="sm" style="opacity:.7;margin-top:6px">Prilož ku čítačke. Kód sa mení každých 10 sekúnd a platí na jeden vstup.</div><div class="sm" style="opacity:.7;margin-top:18px">Ťukni kamkoľvek pre zatvorenie</div></div>`};
 function sheetHTML(){if(!SH||!SHEETS[SH.v])return "";const f=SH.fresh;SH.fresh=false;
  // QR a poznámka sa zväčšia do stredu obrazovky (modal), ostatné vyjdú zdola
  return SH.v=="qr"||SH.v=="note"?`<div class="shb dk ${f?"fin":""}" data-a="shx"></div><div class="modal ${f?"up":""}" data-a="shx">${SHEETS[SH.v](SH.p)}</div>`

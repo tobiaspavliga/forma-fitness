@@ -9,7 +9,8 @@ function formClen(c = {}) {
   formular(c.id ? "Upraviť člena" : "Nový člen", [
     { k: "meno", l: "Meno a priezvisko", v: c.meno, req: true }, { k: "email", l: "E-mail", t: "email", v: c.email, pol: 1 }, { k: "tel", l: "Telefón", t: "tel", v: c.tel, pol: 1 },
     { k: "nar", l: "Rok narodenia (nepovinné – štatistika)", t: "number", v: c.nar || "", min: 1920, max: 2020, pol: 1 }, { k: "poh", l: "Pohlavie (nepovinné)", t: "select", v: c.poh, o: [["", "–"], ["M", "Muž"], ["Z", "Žena"]], pol: 1 },
-    { k: "tagy", l: "Štítky (oddelené čiarkou)", v: (c.tagy || []).join(", "), ph: "študent, PT klient" }, { k: "pozn", l: "Poznámka", t: "textarea", v: c.pozn }
+    { k: "tagy", l: "Štítky (oddelené čiarkou)", v: (c.tagy || []).join(", "), ph: "študent, PT klient" },
+    { k: "karta", l: "Číslo karty (systém fitka)", v: c.karta, ph: "1234567", pomoc: "1234567 alebo 123,45678 – len ak vstup riadi váš starý systém" }, { k: "pozn", l: "Poznámka", t: "textarea", v: c.pozn }
   ], async v => { v.tagy = v.tagy.split(",").map(x => x.trim()).filter(Boolean); await formAkcia("clen.ulozit", { id: c.id })(v); if (!c.id) { const n = P.g.clenovia.at(-1); if (n) location.hash = "#/clenovia/" + n.id } },
   c.id ? { zmaz: async () => { if (await akcia("clen.zmazat", { id: c.id })) location.hash = "#/clenovia" }, zmazOtazka: `Zmazať člena ${c.meno} aj s históriou? Platby vo financiách zostanú.` } : { uvod: "Kód na vstup (QR v appke) sa vytvorí automaticky." });
 }
@@ -24,7 +25,19 @@ AKC.clenNovy = () => formClen();
 AKC.clenUpr = el => formClen(P.cl.get(el.dataset.id));
 AKC.clenPredaj = el => formPredaj(P.cl.get(el.dataset.id));
 AKC.clenVstup = el => pipni({ id: el.dataset.id }).then(() => { location.hash = "#/recepcia" });
-AKC.clenQr = async el => { if (await potvrd("Vydať nový QR kľúč? Starý telefón člena prestane otvárať turniket, nový si kľúč vypýta pri prvom vstupe.")) { await akcia("clen.qrReset", { id: el.dataset.id }); render() } };
+// jednorazový párovací kód – žije len v otvorenom okne, po zatvorení sa zmaže
+AKC.clenPar = async el => {
+  const id = el.dataset.id, c = P.cl.get(id); let r;
+  try { r = await api("/api/portal/akcia", { a: "clen.parovat", d: { id } }) } catch (e) { return toast(e.message, "bad") }
+  info("Spárovať telefón – " + c.meno, `<div class="par"><div id="parQ">${qrSvg(r.qr, 260)}<b class="parkod">${esc(r.par)}</b></div><p id="parT" class="mu" role="timer"></p><p>V appke NEXUS → Domov → Vstup → Spárovať telefón. Najprv over totožnosť člena.</p></div>`);
+  const d = $("#dlg"), tik = () => {
+    const s = Math.max(0, Math.round((r.do - Date.now()) / 1000));
+    if (!s) $("#parQ").innerHTML = "";
+    $("#parT").textContent = s ? `Platí ešte ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (do ${hm(r.do)})` : "Kód vypršal – zatvor okno a vytvor nový.";
+  }, i = setInterval(tik, 1000);
+  tik(); d.addEventListener("close", () => { clearInterval(i); d.innerHTML = ""; nacitaj().then(render).catch(() => {}) }, { once: true });
+};
+AKC.clenBlok = async el => { const c = P.cl.get(el.dataset.id); if (await potvrd(`Zablokovať telefón člena ${c.meno}? Prestane otvárať turniket hneď (stratený alebo ukradnutý). Potom treba nový párovací kód.`, "Zablokovať")) akcia("clen.qrReset", { id: c.id }) };
 AKC.clenZmraz = el => { const c = P.cl.get(el.dataset.id); formular("Zmraziť permanentku – " + c.meno, [{ k: "dni", l: "Na koľko dní", t: "number", v: 14, min: 1, max: 90, pomoc: "Napr. choroba alebo dovolenka. Dni sa pripočítajú ku koncu permanentky a člen počas nich nemôže vstúpiť." }], formAkcia("clen.zmrazit", { id: c.id }), { ok: "Zmraziť" }) };
 AKC.clenRozmraz = el => akcia("clen.rozmrazit", { id: el.dataset.id });
 AKC.clenGdprExport = el => { location.href = "/api/portal/export/clen.json?id=" + encodeURIComponent(el.dataset.id) }; // stiahne JSON s údajmi člena
@@ -35,7 +48,7 @@ AKC.clenMore = () => { P.f.climit = (P.f.climit || 50) + 100; $("#clT").innerHTM
 function clenFilter() {
   const f = P.f.cstav || "", q = bezD(P.f.cq || ""), s = P.f.csort || "meno";
   let L = P.g.clenovia.filter(c => !f || (f === "riziko" ? c._r.s >= 60 : f === "app" ? c.zdroj === "app" : f === "aktivny" ? aktivny(c) : c._s === f));
-  if (q) L = L.filter(c => bezD(c.meno + " " + c.email + " " + c.kod + " " + c.tel + " " + c.tagy.join(" ")).includes(q));
+  if (q) L = L.filter(c => bezD(c.meno + " " + c.email + " " + c.kod + " " + c.tel + " " + (c.karta || "") + " " + c.tagy.join(" ")).includes(q));
   const S = { meno: (a, b) => a.meno.localeCompare(b.meno, "sk"), do: (a, b) => (a.do || "").localeCompare(b.do || ""), riziko: (a, b) => b._r.s - a._r.s, navstevy: (a, b) => b._n30 - a._n30, od: (a, b) => b.od.localeCompare(a.od) };
   return L.sort(S[s]);
 }
@@ -73,8 +86,8 @@ function clenDetail(id) {
   const mesOd = Math.max(1, Math.round(rozdiel(c.od, P.dnes) / 30.4)), r = c._r;
   return `<button class="bk" data-go="clenovia">‹ Členovia</button>`
     + `<section class="card prof"><div class="pr1">${av(c.meno, 64)}<div><h1>${esc(c.meno)} ${pill(c._s)}</h1><p class="mu">${[c.email, c.tel, vek ? vek + " r." : "", `člen od ${dmy(c.od)}`].filter(Boolean).map(esc).join(" · ")}</p>
-       <div class="tags"><span class="pill ${ZDROJ[c.zdroj]?.[1] || "mu"}">${ZDROJ[c.zdroj]?.[0] || esc(c.zdroj)}</span><span class="kod">${esc(c.kod)}</span>${c.tagy.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div></div>
-     <div class="pa">${tlac("Predať permanentku", "clenPredaj", { id })}${smie("recepcia") && aktivny(c) ? tlac("Pípnuť vstup", "clenVstup", { id, cls: "g" }) : ""}${c.zmraz ? tlac("Rozmraziť", "clenRozmraz", { id, cls: "g" }) : aktivny(c) ? tlac("Zmraziť", "clenZmraz", { id, cls: "g" }) : ""}${c.qr && smie("recepcia") ? tlac("Nový QR kľúč", "clenQr", { id, cls: "g", title: "Člen má nový telefón – appka si vypýta nový kľúč na vstup" }) : ""}${tlac("Upraviť", "clenUpr", { id, cls: "g" })}</div></section>`
+       <div class="tags"><span class="pill ${ZDROJ[c.zdroj]?.[1] || "mu"}">${ZDROJ[c.zdroj]?.[0] || esc(c.zdroj)}</span><span class="kod">${esc(c.kod)}</span><span class="pill ${c.qr ? "ok" : "mu"}">${c.qr ? "Telefón spárovaný" : "Telefón nespárovaný"}</span>${c.karta ? `<span class="kod">Karta ${esc(c.karta)}</span>` : ""}${c.tagy.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div></div>
+     <div class="pa">${tlac("Predať permanentku", "clenPredaj", { id })}${smie("recepcia") && aktivny(c) ? tlac("Pípnuť vstup", "clenVstup", { id, cls: "g" }) : ""}${c.zmraz ? tlac("Rozmraziť", "clenRozmraz", { id, cls: "g" }) : aktivny(c) ? tlac("Zmraziť", "clenZmraz", { id, cls: "g" }) : ""}${smie("recepcia") ? tlac("Spárovať telefón", "clenPar", { id, cls: "g" }) + (c.qr ? tlac("Zablokovať telefón", "clenBlok", { id, cls: "g dng", title: "Stratený alebo ukradnutý telefón" }) : "") : ""}${tlac("Upraviť", "clenUpr", { id, cls: "g" })}</div></section>`
     + `<div class="kpis">${kpi("Permanentka", esc(c.planN || "žiadna"), c.do ? `platí do ${dmy(c.do)}${zd >= 0 ? ` · ešte ${zd} ${tvar(zd, "deň", "dni", "dní")}` : ` · vypršala pred ${-zd} dňami`}${c.vstupyZost != null ? ` · ${c.vstupyZost} vstupov` : ""}${c.zmraz ? ` · zmrazená do ${dmy(c.zmraz.do)}` : ""}` : "")}
       ${kpi("Návštevy za 30 dní", cis(c._n30), c._posl ? `posledná ${casPred(c._posl)}` : "zatiaľ žiadna")}
       ${kpi("Riziko odchodu", aktivny(c) ? `${r.s}<small> / 100</small>` : "–", r.d.length ? esc(r.d.join(", ")) : aktivny(c) ? "chodí pravidelne 👍" : "", { extra: aktivny(c) ? bar(r.s, r.s >= 60 ? "no" : r.s >= 30 ? "wa" : "ok") : "" })}
@@ -123,7 +136,7 @@ VIEWS.cennik = {
     }).join("");
     const H = g.cenyHist.slice().sort((a, b) => b.t - a.t);
     return hlava("Permanentky a cenník", "Ceny, ktoré tu nastavíte, uvidia cvičenci hneď v appke NEXUS.", tlac("AI cenový poradca", "aiCena", { cls: "g", ic: "ai" }) + tlac("Nová permanentka", "plan", { ic: "plus" }))
-      + `<div class="appnote card">${IKO.app}<div><b>Prepojené s appkou NEXUS</b><p class="mu sm">Cenník v appke sa načítava z portálu. Keď si niekto v appke kúpi permanentku, objaví sa okamžite v Prehľade, u člena aj vo Financiách.</p></div></div>`
+      + `<div class="appnote card">${IKO.app}<div><b>Prepojené s appkou NEXUS</b><p class="mu sm">Cenník v appke sa načítava z portálu. Nákup z appky je objednávka – po potvrdení platby na recepcii začne permanentka platiť a zapíše sa do Financií.</p></div></div>`
       + `<div class="plany">${karty}</div>`
       + `<div class="g21">${karta("Simulátor ceny „čo ak“", simHTML(), { sub: "Odhad, ako zmena ceny ovplyvní počet členov a mesačný príjem (podľa cenovej citlivosti zákazníkov)." })}
          ${karta("Zľavové kódy", tabulka(["Kód", "Zľava", "Použité", "Platí do", ""], g.kody.map(k => { const ok = (!k.do || k.do >= P.dnes) && (!k.max || k.pouz < k.max); return `<tr><td><span class="kod">${esc(k.kod)}</span></td><td>−${k.zlava} %</td><td>${k.pouz}${k.max ? " / " + k.max : ""}</td><td>${k.do ? dmy(k.do) : "bez obmedzenia"} ${ok ? "" : '<span class="pill no">Neplatný</span>'}</td><td class="r"><button class="btn g sm2" data-a="kod" data-id="${k.id}">Upraviť</button></td></tr>` }), { prazdne: "Zatiaľ žiadne kódy." }), { r: tlac("Nový kód", "kod", { cls: "g sm2", ic: "plus" }), sub: "Uplatnia sa pri predaji na recepcii." })}</div>`

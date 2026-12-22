@@ -37,7 +37,7 @@ function mgymNaplnit(id){
  const U=UK.ucet,ROC=UK.plany.r;
  // profil, permanentka (ročná) a fitko
  Object.assign(DB.me,{name:U.n,fn:U.n,user:U.u,age:24,h:182,sex:"m",ciel:2,akt:1,plan:ROC,until:isoOf(mgDen(240)),
-  code:U.kod,qk:"",streak:0,note:"Upper / Lower / Rest 💪",img:mgymFoto(),gym:false});
+  code:U.kod,streak:0,note:"Upper / Lower / Rest 💪",img:mgymFoto(),gym:false});
  Object.assign(DB.members[0],{0:U.n,1:ROC,2:DB.me.until,3:true,4:DB.me.code});
  Object.assign(DB.fit,{on:true,n:UK.fitko.n,prof:true,kod:UK.fitko.kod});
  // split Upper / Lower / Rest: rutina 3 dni dookola, začala pred 57 dňami → dnes Upper

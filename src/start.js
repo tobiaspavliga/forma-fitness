@@ -250,7 +250,7 @@ Object.assign(ACT,{
   const vcera=new Date(TD);vcera.setDate(vcera.getDate()-1),cele=n+" "+pr;
   const ini=(n[0]+pr[0]).toUpperCase(),kod="NXS-"+String(Math.floor(1e4+Math.random()*9e4))+"-"+ini;
   Object.assign(DB.me,{name:cele,fn:n,user:u,age:a,h,sex:z?"z":"m",...ciel,
-   plan:"Bez permanentky",until:isoOf(vcera),code:kod,qk:"",streak:0,note:"",img:"",gym:false});
+   plan:"Bez permanentky",until:isoOf(vcera),code:kod,streak:0,note:"",img:"",gym:false});
   Object.assign(DB.members[0],{0:cele,1:"Bez permanentky",2:isoOf(vcera),3:false,4:kod});
   prazdnaHistoria();prazdneTreningy();
   for(const m in DB.fm)DB.fm[m]=[];

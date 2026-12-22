@@ -88,7 +88,7 @@ async function sync() {
   } catch (e) { console.error("Gym sociál: zápis do Supabase zlyhal –", e.message); planuj(20000); } // skúsi sa znova
 }
 // Render pri novej verzii server vypne (SIGTERM) → posledné zmeny ešte stihneme uložiť
-process.once("SIGTERM", () => { clearTimeout(tm); const von = () => process.exit(0); setTimeout(von, 8000).unref(); (TRV.zap && nacitane && D ? bezi.then(sync) : Promise.resolve()).then(von, von); });
+const dopis = async () => { clearTimeout(tm); if (TRV.zap && nacitane && D) await bezi.then(sync) }; // volá server.js pri vypnutí
 
 /* --- fotky v správach: nie sú v hlavných dátach (boli by veľké), každá má vlastný súbor a riadok socfoto:<id> --- */
 const fotky = new Map();                       // posledných 60 v pamäti
@@ -153,4 +153,4 @@ async function zvonka(b, hlavicka) {
 }
 const stavServera = () => ({ trvale: TRV.zap && nacitane, ludi: D ? Object.keys(D.users).length - 1 : 0 }); // pre /api/health
 
-module.exports = { zvonka, akcia, pripravene, stavServera, _sync: () => bezi };
+module.exports = { dopis, zvonka, akcia, pripravene, stavServera, _sync: () => bezi };

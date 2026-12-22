@@ -1,12 +1,12 @@
 # Vstup do fitka cez QR a NFC – ako to reálne funguje
 
-Stav k 8. 12. 2026. Návrh pre M GYM, ktorý už má QR čítačku pri turnikete a QR kód na pulte.
+Stav k 22. 12. 2026. Porovnanie možností; samotné zapojenie je v [napojenie-na-system-gymu.md](napojenie-na-system-gymu.md).
 
 ## TL;DR
 
 | Spôsob | Funguje na iPhone | Funguje na Androide | Dá sa skopírovať / oklamať? | Odporúčanie |
 |---|---|---|---|---|
-| **A) Rotujúci QR v appke → čítačka na turnikete** | áno | áno | screenshot nefunguje (kód sa mení každých 30 s, každý kód sa dá použiť len raz) | **hlavný spôsob – nasadiť hneď** |
+| **A) Rotujúci QR v appke → čítačka na turnikete** | áno | áno | screenshot nefunguje (kód sa mení každých 10 s, každý kód sa dá použiť len raz) | **hlavný spôsob – nasadiť hneď** |
 | **B) Appka naskenuje QR fitka na pulte** | áno | áno | vytlačený kód sa dá odfotiť → treba **tablet s meniacim sa kódom** | doplnok (recepcia, druhý vchod) |
 | **C) Telefón priložený k NFC nálepke (NTAG 424 DNA)** | áno (Core NFC) | áno | nálepku nejde naklonovať (kryptografia + počítadlo) | doplnok – „ťuk a vojdi“ |
 | D) Telefón sa správa ako karta (HCE) – priložíš k čítačke ako bankovú kartu | len v EHP a len so **súhlasom Apple** | áno, zadarmo | – | dnes nereálne pre iPhone |
@@ -24,15 +24,15 @@ Stav k 8. 12. 2026. Návrh pre M GYM, ktorý už má QR čítačku pri turnikete
 
 Čo je už v kóde (`src/vstup.js`, `server/vstup.js`, `hardware/turniket-esp32/`):
 
-1. Člen dostane od servera raz **tajný kľúč** (pri prvom prihlásení alebo kúpe permanentky). Nikde inde nie je – ani v portáli.
-2. Appka ukazuje QR `F1:<fitko>:<kód člena>:<okno>:<podpis>`. Podpis = HMAC-SHA256(kľúč, kód + 30-sekundové okno), takže **kód sa mení každých 30 s**.
+1. Člen dostane od servera raz **tajný kľúč** – až keď je prihlásený a recepcia mu spáruje telefón jednorazovým kódom. Kľúč je len v jeho telefóne a na serveri, portál ho neukazuje.
+2. Appka ukazuje QR `F2:<fitko>:<kód člena>:<okno>:<podpis>`. Podpis = HMAC-SHA256(kľúč, fitko + kód + 10-sekundové okno), takže **kód sa mení každých 10 s** a platí najviac asi 20 s.
 3. Čítačka na turnikete pošle text kódu ovládaču (ESP32), ten na server. Server overí podpis, čas, platnosť permanentky a že **toto okno ešte nebolo použité** (jedno okno = jeden vstup). Ak je všetko v poriadku → otvor.
 
-Čo to rieši: screenshot ani preposlaný kód nefunguje (o pár desiatok sekúnd je neplatný a použitý kód sa nedá zopakovať), nikto si nevyrobí cudzí kód bez kľúča.
+Čo to rieši: screenshot ani preposlaný kód nefunguje (asi po 20 sekundách je neplatný a použitý kód sa nedá zopakovať), nikto si nevyrobí cudzí kód bez kľúča.
 
 **Čo treba overiť s M GYM:** akú čítačku pri turnikete majú a čo s prečítaným kódom robí dnes. Typicky je to čítačka, ktorá kód pošle ako text (USB „klávesnica“ alebo UART/Wiegand) do riadiacej jednotky turniketu. Sú dve možnosti:
-- **jednoduchšia:** medzi čítačku a turniket dať náš ovládač ESP32 (cca 10 – 20 €), ktorý kód pošle na server a pri „OK“ zopne relé turniketu,
-- **ak majú dodávateľa dochádzkového/turniketového systému:** dohodnúť s ním, aby prečítaný kód posielal na náš server (webhook/API).
+- **rozhoduje NEXUS:** medzi čítačku a turniket sa dá ovládač ESP32, ktorý kód pošle na server a pri „OK“ zopne relé,
+- **rozhoduje ich systém:** NEXUS overí telefón a odovzdá číslo karty člena – cez Wiegand alebo API.
 
 ## B) Appka naskenuje QR na pulte
 
@@ -73,18 +73,18 @@ Je to riešenie pre veľké siete (Basic-Fit, hotely, štadióny). Pre M GYM ter
 Čo to rieši v praxi (od najúčinnejšieho):
 
 1. **Jednoosobový turniket** (otočný, nie krídlový) – proti prechádzaniu dvoch ľudí naraz (najčastejší podvod).
-2. **Anti-passback** – po vstupe sa tým istým členstvom nedá vojsť znova, kým neodíde (alebo napr. 30 minút). Server to vie, lebo pozná každý vstup.
-3. **Jeden telefón na účet** – **už funguje:** server vydá kľúč len raz, druhý telefón ho nedostane. Nový telefón = recepcia klikne „Nový QR kľúč“ a starý prestane platiť (Basic-Fit to robí podobne).
+2. **Anti-passback** – **už funguje** (90 minút alebo do odchodu): po vstupe sa tým istým členstvom nedá vojsť znova, kým neodíde.
+3. **Jeden telefón na účet** – **už funguje:** server vydá kľúč len raz, druhý telefón ho nedostane. Nový telefón = recepcia klikne „Spárovať telefón“ a starý prestane platiť (Basic-Fit to robí podobne).
 4. **Odomknutie appky Face ID / odtlačkom** pred zobrazením kódu – požičaný odomknutý telefón stále funguje, ale „pošli mi to cez správu“ už nie.
 5. **Fotka člena na recepcii** – pri vstupe sa na tablete recepcie ukáže fotka toho, komu kód patrí. Recepčná vidí, či sedí.
-6. **Upozornenia v portáli** – podozrivé vzorce (veľa vstupov za deň, vstup v dvoch fitkách naraz, pokusy s neplatným kódom).
+6. **História odmietnutých pokusov v portáli** – **už funguje:** vypršané, použité aj sfalšované kódy s časom a dôvodom.
 
 S kombináciou **A + C + body 1 – 5** je podvádzanie ťažšie ako pri dnešných kartičkách a takmer nemožné bez fyzického požičania telefónu.
 
 ## Ďalšie kroky
 
 1. Zistiť typ QR čítačky a turniketu v M GYM (značka, kam posiela prečítaný kód).
-2. Zapojiť ESP32 ovládač alebo napojiť ich systém na `POST /api/app/vstup` – vyskúšať najprv cez `scripts/turniket-sim.js`.
+2. Zapojiť ovládač alebo napojiť ich systém podľa [napojenie-na-system-gymu.md](napojenie-na-system-gymu.md) – najprv cez `scripts/turniket-sim.js`.
 3. Tablet na pulte s rotujúcim kódom namiesto vytlačeného QR.
 4. Voliteľne: 1 – 2 nálepky NTAG 424 DNA pri vchode (návod na nahratie je v portáli → Turnikety a vstup).
-5. Doplniť: anti-passback, Face ID pred zobrazením QR, fotku člena na tablete recepcie (zatiaľ nie je hotové).
+5. Doplniť: Face ID pred zobrazením QR, fotku člena na tablete recepcie (zatiaľ nie je hotové).

@@ -203,6 +203,8 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 .shell:has(.tabqr) .side,.shell:has(.tabqr) .top,body:has(.tabqr) .aibtn{display:none}.shell:has(.tabqr){grid-template-columns:1fr}
 .tabqr{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.tabqr h1{font-size:40px;margin:0}.tabqr p{font-size:20px;margin:0}
 pre.kod{display:block;padding:10px 12px;margin:8px 0;overflow:auto}
+/* párovací kód telefónu (detail člena) */
+.par{text-align:center}.par svg{max-width:100%;height:auto}.parkod{display:block;font:700 30px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.1em;margin:10px 0;user-select:all}
 /* Rezervácie a služby (portal/js/rezervacie.js): lekcie s rozbaliteľným zoznamom prihlásených */
 .lekz{display:grid;gap:8px}.lekd{background:var(--card2);border:1px solid var(--line);border-radius:12px}.lekd[open]{border-color:var(--ac)}
 .lekd summary{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) minmax(0,1fr) 170px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;list-style:none}.lekd summary::-webkit-details-marker{display:none}

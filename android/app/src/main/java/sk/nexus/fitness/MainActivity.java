@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         cakajuci = odkaz(getIntent());
         registerPlugin(HlasPlugin.class); // hlas na konci oddychu
         registerPlugin(NexusWidgetPlugin.class); // widgety na ploche (src/widget.js)
+        registerPlugin(NexusObrazovkaPlugin.class); // QR na vstup: jas a zákaz screenshotu (src/vstup.js)
         super.onCreate(savedInstanceState);
         bridge.addWebViewListener(new WebViewListener() {
             @Override

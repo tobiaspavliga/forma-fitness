@@ -37,7 +37,7 @@ function asistent() {
     const m = P.dnes.slice(0, 7), over = Object.entries(g.rozpocet).filter(([k, v]) => v && (mes(m).kat[k] || 0) > v && k !== "Mzdy");
     if (over.length) L.push({ w: 7, ic: "rozpocet", t: "Prekročený rozpočet", d: over.map(([k, v]) => `${k}: ${eur(mes(m).kat[k])} z ${eur(v)}`).join(", "), go: "rozpocet", btn: "Rozpočet" });
     const [m0, m1] = mesiace(2), app = x => { const k = mes(x).kanal; return sum(Object.values(k)) ? (k.app || 0) / sum(Object.values(k)) * 100 : 0 };
-    if (app(m1) || app(m0)) L.push({ w: 4, ic: "app", t: `Appka NEXUS: ${pct(app(m1))} predajov permanentiek`, d: `Minulý mesiac ${pct(app(m0))}. Každý nákup v appke sa sem zapíše okamžite – bez recepcie a hotovosti.`, go: "financie", btn: "Financie" });
+    if (app(m1) || app(m0)) L.push({ w: 4, ic: "app", t: `Appka NEXUS: ${pct(app(m1))} predajov permanentiek`, d: `Minulý mesiac ${pct(app(m0))}. Objednávky z appky sa započítajú po potvrdení platby na recepcii.`, go: "financie", btn: "Financie" });
     const { nakl, bz } = bodZvratu();
     if (nakl && bz) { L.push({ w: bz > P.aktivni ? 9 : 3, ic: "financie", t: `Bod zvratu: ${cis(bz)} členov`, d: bz > P.aktivni ? `Máte ${cis(P.aktivni)} aktívnych – chýba ${cis(bz - P.aktivni)} na pokrytie nákladov z permanentiek.` : `Máte ${cis(P.aktivni)} aktívnych – rezerva ${cis(P.aktivni - bz)} členov nad nákladmi.`, go: "rozpocet", btn: "Rozpočet" }) }
   }
@@ -48,7 +48,7 @@ const asistentHTML = (n = 6) => { const L = asistent().slice(0, n); return L.len
 
 /* ---------- živé dianie (udalosti zo servera + posledné nákupy a príchody) ---------- */
 function dianie(n = 9) {
-  const L = P.feed.map(e => ({ t: e.t, ic: e.typ === "nakup" ? "💳" : e.typ === "vstup" ? "🚪" : "✏️", text: e.text, nove: true }));
+  const L = P.feed.map(e => ({ t: e.t, ic: e.typ === "odmietnute" ? "⛔" : e.typ === "nakup" ? "💳" : e.typ === "vstup" ? "🚪" : "✏️", text: e.text, nove: true }));
   const ev = new Set(P.feed.filter(e => e.clen).map(e => e.clen + e.typ)); // už ukázané zo živých udalostí
   if (P.g.tx) for (const t of P.g.tx.slice(-60)) if (t.kat === "Permanentky" && t.clen && t.t > Date.now() - 3 * 864e5 && !ev.has(t.clen + "nakup")) L.push({ t: t.t, ic: t.kanal === "app" ? "📱" : "💳", text: `${P.cl?.get(t.clen)?.meno || "Člen"} – ${t.popis} (${eur2(t.suma)})${t.kanal === "app" ? " · appka" : ""}` });
   for (const v of P.g.agg.vnutri.slice(-8)) if (!ev.has(v.c + "vstup")) L.push({ t: v.i, ic: "🚪", text: `${P.cl?.get(v.c)?.meno || "Člen"} prišiel(a) do fitka` });
@@ -94,6 +94,15 @@ VIEWS.prehlad = {
   }
 };
 
+/* nákupy z appky: permanentka platí až po potvrdení platby */
+function objednavky() {
+  const L = P.g.objednavky || []; if (!L.length) return "";
+  return karta(`Čaká na zaplatenie <em class="cnt">${L.length}</em>`, tabulka(["Člen", "Permanentka", "Cena €", "Objednané", ""], L.map(o => { const c = P.cl.get(o.c); return `<tr><td>${c ? `<a class="cl" data-go="clenovia/${esc(c.id)}">${av(c.meno, 28)}${esc(c.meno)}</a>` : "?"}</td><td>${esc(o.planN)}</td><td class="r"><b>${eur2(o.suma)}</b></td><td>${casPred(o.t)}</td><td class="r nw">${tlac("Zaplatené", "objOk", { id: o.id, cls: "sm2" })} ${tlac("Zrušiť", "objZrus", { id: o.id, cls: "g sm2" })}</td></tr>` })), { sub: "Objednávky z appky – permanentka začne platiť, až keď tu potvrdíš platbu." });
+}
+AKC.objOk = el => { const o = P.g.objednavky.find(o => o.id === el.dataset.id); if (!o) return;
+  formular("Zaplatené – " + (P.cl.get(o.c)?.meno || "člen"), [{ k: "platba", l: "Spôsob platby", t: "select", v: "karta", o: [["karta", "Karta (terminál)"], ["hotovost", "Hotovosť"], ["prevod", "Bankový prevod"]] }], formAkcia("objednavka.potvrdit", { id: o.id }), { ok: "Potvrdiť platbu", uvod: `${esc(o.planN)} za <b>${eur2(o.suma)}</b>` }) };
+AKC.objZrus = async el => { const o = P.g.objednavky.find(o => o.id === el.dataset.id); if (o && await potvrd(`Zrušiť objednávku ${o.planN} – ${P.cl.get(o.c)?.meno || "člen"}?`, "Zrušiť objednávku")) akcia("objednavka.zrusit", { id: o.id }) };
+
 /* ============================================================
    RECEPCIA – turniket naživo: pípnutie kódu z appky, kto je vo fitku, predpoveď
    ============================================================ */
@@ -117,11 +126,12 @@ VIEWS.recepcia = {
       series: [{ n: "Skutočnosť", c: "var(--ac)", v: hod.map(x => x <= h ? a.hodDnes[x] : 0) }, { n: "Predpoveď", c: "color-mix(in srgb,var(--ac) 35%,transparent)", v: hod.map(x => x > h ? a.hodTyp[x] : 0) }], fmt: { tt: v => `${cis1(v)} ľudí` } });
     const vn = a.vnutri.slice().sort((x, y) => y.i - x.i).map(v => ({ v, c: P.cl.get(v.c) })).filter(x => x.c);
     return hlava("Recepcia · turniket", "Pípnutie kódu z appky NEXUS alebo vyhľadanie člena. Neplatná permanentka turniket neotvorí.")
+      + objednavky()
       + `<div class="g21"><section class="card"><div class="ch"><h3>Vstup do fitka</h3></div>
           <div class="scanin"><input id="rk" placeholder="Kód z appky (NXS-…) alebo meno člena" autocomplete="off" value="${esc(P.recQ || "")}" aria-label="Kód alebo meno člena"><button class="btn" data-a="pipni">Pípnuť vstup</button></div>
           <div id="rkL" class="sug"></div>${vys}</section>
         <div class="kpis k2">${kpi("Vo fitku", `${o}<small> / ${g.kapacita}</small>`, `<span class="pill ${stc}">${stt}</span>`, { extra: bar(op, stc) })}${kpi("Voľné miesta", cis(Math.max(0, g.kapacita - o)))}${kpi("Príchody dnes", cis(a.dnesVstupy))}${kpi("Na smene", smena.length ? smena.map(z => esc(z.meno.split(" ")[0])).join(", ") : "–", smena.map(z => esc(z.poz)).join(", "))}</div></div>`
-      + karta(`Kto je vo fitku <em class="cnt">${vn.length}</em>`, tabulka(["Člen", "Permanentka", "Prišiel", "Vnútri", ""], vn.map(({ v, c }) => `<tr><td><a class="cl" data-go="clenovia/${c.id}">${av(c.meno, 28)}${esc(c.meno)}</a></td><td>${esc(c.planN)}</td><td>${hm(v.i)}</td><td>${Math.round((Date.now() - v.i) / 6e4)} min</td><td class="r"><button class="btn g sm2" data-a="odchod" data-id="${v.id}">Odchod</button></td></tr>`), { prazdne: "Vo fitku momentálne nikto nie je." }), { sub: "Kto zabudne pípnuť pri odchode, odhlási sa automaticky po 2 hodinách." })
+      + karta(`Kto je vo fitku <em class="cnt">${vn.length}</em>`, tabulka(["Člen", "Permanentka", "Prišiel", "Vnútri", ""], vn.map(({ v, c }) => `<tr><td><a class="cl" data-go="clenovia/${c.id}">${av(c.meno, 28)}${esc(c.meno)}</a></td><td>${esc(c.planN)}</td><td>${hm(v.i)}</td><td>${Math.round((Date.now() - v.i) / 6e4)} min</td><td class="r"><button class="btn g sm2" data-a="odchod" data-id="${v.id}">Odchod</button></td></tr>`), { prazdne: "Vo fitku momentálne nikto nie je." }), { sub: "Kto zabudne pípnuť pri odchode, odhlási sa automaticky po 90 minútach (vstup cez turniket alebo recepciu)." })
       + karta("Obsadenosť dnes a predpoveď", gPred, { sub: "Plné stĺpce = skutočnosť, svetlé = predpoveď podľa rovnakého dňa za posledné 2 mesiace." });
   },
   po() {
