@@ -21,7 +21,7 @@ async function portalSync(){
   if(DB.me.qk&&typeof vPodpis=="function"){const t=vOkno();q.set("kod",DB.me.code);q.set("t",t);q.set("sig",vPodpis(t))} // podpísaná požiadavka → stav mojej permanentky
   const d=await papi("/api/app/fitko"+(q.size?"?"+q:""));
   if(!d.cennik){if(DB.fit.on){DB.fit.on=false;if(mode=="app")render()}return} // fitko nie je v portáli (404)
-  const z0=!DB.fit.on;Object.assign(DB.fit,{on:true,n:d.nazov||"Fitko",prof:Array.isArray(d.hodiny),otv:Array.isArray(d.otv)?d.otv:null,kod:d.kod||"",dt:d.cas?d.cas-Date.now():0}); // dt = o koľko idú hodiny servera inak (QR podpis)
+  const z0=!DB.fit.on;Object.assign(DB.fit,{on:true,n:d.nazov||"Fitko",prof:Array.isArray(d.hodiny),otv:Array.isArray(d.otv)?d.otv:null,kod:d.kod||"",pin:d.gymPin||"",dt:d.cas?d.cas-Date.now():0}); // dt = o koľko idú hodiny servera inak (QR podpis)
   if(d.hodiny){DB.hours.length=0;DB.hourly.length=0;for(let h=6;h<22;h++){DB.hours.push(String(h));DB.hourly.push(d.hodiny[h])}} // obvyklá obsadenosť 6:00 – 21:00
   const novy=d.cennik.map(p=>[p.n,p.cena,p.dni]),zmena=JSON.stringify(novy)!=JSON.stringify(PRICES);
   PRICES.length=0;PRICES.push(...novy);PLAN_ID.length=0;PLAN_ID.push(...d.cennik.map(p=>p.id)); // PRICES je const – meníme obsah

@@ -7,7 +7,7 @@ const JZ_I={EN:0,CS:1};
 if(typeof POTR_EN!="undefined")for(const[k,v]of Object.entries(POTR_EN))PREKLAD[k]??=[v,k];
 const JZ_PRED=["○ ","✓ ","✕ ","＋ ","+ ","⇄ ","‹ ","✨ "];       // značky pred textom – ostanú
 /* predpony pred názvom (cvik, jedlo…), ktorý sa sám prekladať nemusí */
-const JZ_PP={"Neporovnané (vlastné cviky a cviky bez kíl): ":["Not compared (custom and weightless exercises): ","Neporovnané (vlastní cviky a cviky bez kil): "],"Vlastné kardio „":["Custom cardio „","Vlastní kardio „"],"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
+const JZ_PP={"Rozcvička: ":["Warm-up: ","Zahřátí: "],"Neporovnané (vlastné cviky a cviky bez kíl): ":["Not compared (custom and weightless exercises): ","Neporovnané (vlastní cviky a cviky bez kil): "],"Vlastné kardio „":["Custom cardio „","Vlastní kardio „"],"Popis cviku ":["Exercise details ","Popis cviku "],"Ako sa cvičí: ":["How to do it: ","Jak se cvičí: "],
   "Cvik vymenený: ":["Exercise swapped: ","Cvik vyměněn: "],"Poslať @":["Send to @","Poslat @"],"Napíš @":["Write to @","Napiš @"],"Dnes užité: ":["Taken today: ","Dnes užito: "],"Pridať do: ":["Add to: ","Přidat do: "],"Pridať: ":["Add: ","Přidat: "],
   "Pridať ":["Add ","Přidat "],"Odstrániť ":["Remove ","Odstranit "],"Zablokovať @":["Block @","Zablokovat @"],"Zapísané do: ":["Logged to: ","Zapsáno do: "],"Zapísať do: ":["Log to: ","Zapsat do: "],"Pridané do: ":["Added to: ","Přidáno do: "],"Zapísané: ":["Logged: ","Zapsáno: "],"Sleduješ @":["Following @","Sleduješ @"],"jedlo: ":["meal: ","jídlo: "]};
 /* názvy cvikov (src/nazvy.js) sa vymieňajú vo všetkých jazykoch, aj v slovenčine: "Bench Press (Dumbbell)" → „Bench press (jednoručky)“ */

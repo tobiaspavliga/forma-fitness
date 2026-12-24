@@ -243,7 +243,7 @@ function agregaty(g) {
 const KLUCE = { recepcia: ["clenovia", "plany"], clenovia: ["clenovia", "plany", "kody"], cennik: ["plany", "cenyHist", "kody"], rozvrh: ["lekcie", "rezervacie"], rezervacie: ["sluzby", "rezervacie", "lekcie"], stroje: ["stroje", "servis"], shop: ["produkty"], zamestnanci: ["zam", "smeny"], vyplaty: ["vyplaty"], financie: ["tx"], rozpocet: ["rozpocet"], marketing: ["leady", "kampane", "kody"], nastavenia: ["log"] };
 function dataPre(u, g) {
   SLUZBY.zoznamy(g); // staršie fitká ešte nemajú služby a rezervácie
-  const out = { id: g.id, nazov: g.nazov, mesto: g.mesto, adresa: g.adresa, ico: g.ico, tel: g.tel, email: g.email, kapacita: g.kapacita, kod: g.kod, app: g.app, demo: g.demo, vytvorene: g.vytvorene, nast: g.nast };
+  const out = { id: g.id, nazov: g.nazov, mesto: g.mesto, adresa: g.adresa, ico: g.ico, tel: g.tel, email: g.email, kapacita: g.kapacita, gymPin: g.gymPin || "", kod: g.kod, app: g.app, demo: g.demo, vytvorene: g.vytvorene, nast: g.nast };
   for (const s of PRAVA[u.rola]) for (const k of KLUCE[s] || []) out[k] = g[k];
   if (!out.zam) out.zam = g.zam.map(z => ({ id: z.id, meno: z.meno, poz: z.poz, aktivny: z.aktivny })); // mená trénerov bez platov
   if (u.rola === "majitel") out.tim = db().users.filter(x => x.gym === g.id || x.gyms?.includes(g.id)).map(x => ({ id: x.id, meno: x.meno, email: x.email, rola: x.rola, at: x.at }));
@@ -439,6 +439,7 @@ const AKCIE = {
     const nazov = txt(d.nazov, 60); if (nazov.length < 2) throw chyba("Zadaj názov fitka");
     Object.assign(g, { nazov, mesto: txt(d.mesto, 60), adresa: txt(d.adresa, 100), ico: txt(d.ico, 12), tel: txt(d.tel, 20), email: d.email ? email(d.email) : "", kapacita: Math.round(cislo(d.kapacita, 5, 2000, "Kapacita")) });
     if (Array.isArray(d.otv) && d.otv.length === 7) g.nast.otv = d.otv.map(([a, b]) => [cas(a), cas(b)]);
+    if (d.gymPin !== undefined) g.gymPin = ["ano", "nie"].includes(d.gymPin) ? d.gymPin : ""; // vlastný gym pin na strojoch – popis fitka v appke
     if (d.m2) g.m2 = Math.round(cislo(d.m2, 30, 50000, "Plocha (m²)")); // plocha – len pre cenového poradcu
     if (d.nav) { g.nav = FIRMA.navCislo(d.nav); const own = db().users.find(x => x.rola === "majitel" && x.gyms?.includes(g.id)); if (own) FIRMA.prepocitaj(own) } // cena predplatného podľa návštevnosti
     return "Upravený profil fitka";
@@ -497,7 +498,7 @@ async function handle(req, res, url) {
     /* ----- appka cvičenca ----- */
     if (p === "/api/app/fitko") {
       const g = appFitko(url.searchParams.get("gym"), url.searchParams.get("fit")), o = g.kampane.filter(k => k.ciel === "vsetci" || k.ciel === "aktivni").at(-1);
-      json(res, 200, { cas: Date.now(), nazov: g.nazov, kod: g.kod, fitId: g.fitId || "", kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g), otv: g.nast?.otv?.[(new Date().getDay() + 6) % 7] || null, // dnešné otváracie hodiny [od, do]
+      json(res, 200, { cas: Date.now(), nazov: g.nazov, kod: g.kod, gymPin: g.gymPin || "", fitId: g.fitId || "", kapacita: g.kapacita, obsadenost: vnutri(g).length, hodiny: profilDna(g), otv: g.nast?.otv?.[(new Date().getDay() + 6) % 7] || null, // dnešné otváracie hodiny [od, do]
         cennik: g.plany.filter(p => p.aktivny && p.app).map(({ id, n, cena, dni, vstupy, popis, hot }) => ({ id, n, cena, dni, vstupy, popis, hot })),
         oznam: o && o.t > Date.now() - 7 * DEN ? { id: o.id, n: o.n, text: o.text } : null,
         oznamy: FIRMA.oznamyApp(g), // oznamy z portálu → banner na Domove v appke

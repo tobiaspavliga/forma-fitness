@@ -2280,5 +2280,15 @@ const PREKLAD={
 "Brucho":["Abs", "Břicho"],
 "Vymazať":["Delete", "Smazat"],
 "Tréning bežal vyše 4 hodín – uložil sa do histórie":["Workout ran over 4 hours – saved to history", "Trénink běžel přes 4 hodiny – uložil se do historie"],
-"Tréning bežal vyše 4 hodín bez odfajknutej série – ukončil sa":["Workout ran over 4 hours with no completed set – ended", "Trénink běžel přes 4 hodiny bez odškrtnuté série – ukončil se"]
+"Tréning bežal vyše 4 hodín bez odfajknutej série – ukončil sa":["Workout ran over 4 hours with no completed set – ended", "Trénink běžel přes 4 hodiny bez odškrtnuté série – ukončil se"],
+"Pripočítať kalórie z tréningu":["Add workout calories","Přičítat kalorie z tréninku"],
+"Kalórie z tréningu sa pripočítajú k limitu":["Workout calories are added to your limit","Kalorie z tréninku se přičtou k limitu"],
+"Kalórie z tréningu sa už nepripočítajú":["Workout calories are no longer added","Kalorie z tréninku se už nepřičtou"],
+"RIR zapnuté pri všetkých cvikoch":["RIR on for all exercises","RIR zapnuté u všech cviků"],
+"RIR vypnuté pri všetkých cvikoch":["RIR off for all exercises","RIR vypnuté u všech cviků"],
+"Progresívne preťaženie zapnuté pri všetkých cvikoch":["Progressive overload on for all exercises","Progresivní přetížení zapnuté u všech cviků"],
+"Progresívne preťaženie vypnuté pri všetkých cvikoch":["Progressive overload off for all exercises","Progresivní přetížení vypnuté u všech cviků"],
+"Vlastný gym pin na strojoch":["Own gym pin on machines","Vlastní gym pin na strojích"],
+"✓ povolený":["✓ allowed","✓ povolený"],
+"nie je povolený":["not allowed","není povolený"]
 };

@@ -16,11 +16,15 @@ function aktZoz(){const q=AQ.q.trim(),nap=Object.keys(DB.aktP).reverse().map(akt
  return (nap.length?`<div class="lab">Naposledy</div><div class="grp">${nap.map(aktRiad).join("")}</div>`:"")+`<div class="lab">Obľúbené</div><div class="grp">${AKT_TOP.map(aktF).filter(a=>a&&!nap.includes(a)).map(aktRiad).join("")}</div>`}
 // číselné políčko s − a ＋ (rovnaký vzhľad ako množstvo jedla); data-af = kľúč hodnoty
 const aktCis=(k,v,u,ph="",l="")=>`<div class="mnp"><button class="ib" data-a="aktK" data-v="${k}" data-i="-1" aria-label="Menej">−</button><label class="wi"><input data-af="${k}" inputmode="decimal" value="${esc(String(v??"").replace(".",","))}" placeholder="${ph}" aria-label="${l}"><span>${u}</span></label><button class="ib" data-a="aktK" data-v="${k}" data-i="1" aria-label="Viac">＋</button></div>`;
+// prepínač: kalórie z tréningu sa (ne)pripočítajú k dennému limitu – je tu aj v Cieľoch pri makrách
+const trKcR=()=>`<button class="rw" data-a="trKc"><span>Pripočítať kalórie z tréningu</span><span class="sw ${DB.trKc===false?"":"on"}"></span></button>`;
+ACT.trKc=()=>{DB.trKc=DB.trKc===false;save();render();toast(DB.trKc?"Kalórie z tréningu sa pripočítajú k limitu":"Kalórie z tréningu sa už nepripočítajú")};
 Object.assign(VIEWS,{
  activity:()=>({t:"Aktivita",h:`<input class="srch" id="aq" value="${esc(AQ.q)}" placeholder="Hľadať aktivitu… (napr. beh, pás, kosenie)" style="margin-bottom:10px" aria-label="Hľadať aktivitu">
   <div class="chips">${[["","","Všetko"],...AKT_ZDROJ.map(z=>[z[0],z[1]+" ",z[0]])].map(([c,e,l])=>`<button class="btn ${AQ.c==c?"":"g"}" data-a="aktC" data-i="${c}">${e}${l}</button>`).join("")}</div>
   <div class="card"><h2 id="burnT">+${burn()} kcal</h2><div class="mu sm">spálené dnes · limit kalórií sa o toto navyšuje</div></div>
-  ${DB.act.length?`<div class="grp">${DB.act.map((a,i)=>`<div class="rw"><div style="flex:1;min-width:0"><b>${esc(a.n)}</b><div class="mu sm">${a.zid?"z hodiniek":"ručne"}${a.hr?` · priemerný tep ${a.hr}`:""}</div></div><b>${a.k} kcal</b><button class="ib sm2" data-a="dela" data-i="${i}" aria-label="Odstrániť">✕</button></div>`).join("")}</div>`:""}
+  <div class="grp">${trKcR()}</div>
+  ${DB.act.length?`<div class="grp">${DB.act.map((a,i)=>`<div class="rw"><div style="flex:1;min-width:0"><b>${esc(a.n)}</b><div class="mu sm">${a.zid?"z hodiniek":"ručne"}${a.hr?` · priemerný tep ${a.hr}`:""}</div></div><b class="${DB.trKc===false&&jeTr(a)?"nera":""}">${a.k} kcal</b><button class="ib sm2" data-a="dela" data-i="${i}" aria-label="Odstrániť">✕</button></div>`).join("")}</div>`:""}
   <div id="alst">${aktZoz()}</div>
   <div class="lab">Vlastná aktivita</div><div class="card"><input data-af="vn" value="${esc(AQ.n)}" placeholder="Názov aktivity" maxlength="60" aria-label="Názov aktivity">
    <div class="mu sm up" style="margin-top:12px">Koľko si spálil</div>${aktCis("vk",AQ.k,"kcal","","Spálené kalórie")}

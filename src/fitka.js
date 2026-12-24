@@ -264,6 +264,8 @@ VIEWS.fitko = id => {
   const f = FITKA.find(x => x.id == id); if (!f) return { t: "Fitko", h: '<div class="card mu">Fitko sa nenašlo.</div>' };
   const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(f.ll || f.a);
   const hod = DNI7.map((d, i) => { const h = f.hod[i]; return `<div class="rw"><span>${i == dnesI() ? `<b>${d} (dnes)</b>` : d}</span><span class="${h === "" ? "bad" : "mu"}">${h === null ? "neuvedené" : h === "" ? "zatvorené" : h}</span></div>` }).join("");
+  // gym pin (kolík na pridanie kotúčov k závažiu stroja): údaj od fitka z portálu (DB.fit.pin), inak f.pin = "ano" | "nie" v zozname FITKA
+  const pin = (DB.me.fitId == f.id && DB.fit.on && DB.fit.pin) || f.pin || "";
   return { t: f.n, h: `<div class="card"><b style="font-size:19px">${esc(f.n)}</b><div class="mu sm" style="margin-top:4px">${esc(f.typ)}</div>
      <div class="sm" style="margin-top:8px;line-height:1.5">📍 ${esc(f.a)}<br>🕒 ${hodDnes(f)}${f.ms ? " · 💳 MultiSport" : ""}</div>
      ${DB.me.fitId == f.id ? `<button class="btn g fitmj" data-a="fitMoje" data-i="">✓ Moje fitko · zrušiť</button>` : `<button class="btn fitmj" data-a="fitMoje" data-i="${f.id}">Toto je moje fitko</button>`}
@@ -272,6 +274,7 @@ VIEWS.fitko = id => {
     <p class="mu sm snote">${esc(f.cp)}</p>
     <div class="lab">MultiSport</div><div class="grp"><div class="rw"><span>Karta MultiSport</span><b class="${f.ms ? "" : "mu"}">${f.osm ? "neuvedené" : f.ms ? "✓ áno" : "nie"}</b></div></div>
     ${f.osm ? "" : `<p class="mu sm snote">${f.msp ? esc(f.msp) + " " : ""}${f.ms ? "Fitko je" : "Fitko nie je"} na mape partnerov multi-sport.sk (${FIT_OVERENE}).</p>`}
+    <div class="lab">Gym pin</div><div class="grp"><div class="rw"><span>Vlastný gym pin na strojoch</span><b class="${pin == "ano" ? "" : "mu"}">${{ ano: "✓ povolený", nie: "nie je povolený" }[pin] || "neuvedené"}</b></div></div>
     <div class="lab">Otváracie hodiny</div><div class="grp">${hod}</div>${f.hp ? `<p class="mu sm snote">${esc(f.hp)}</p>` : ""}
     <div class="lab">Vybavenie a služby</div><div class="grp">${f.v.map(x => `<div class="rw"><span style="flex:1;min-width:0">${esc(x)}</span></div>`).join("")}</div>
     <div class="lab">Kontakt</div><div class="grp">${f.tel ? `<a class="rw" style="text-decoration:none;color:inherit" href="tel:${f.tel}"><span>Telefón</span><span class="mu">${f.tel.replace(/^\+421(\d{3})(\d{3})(\d{3})$/, "0$1 $2 $3")}</span></a>` : ""}${f.mail ? `<a class="rw" style="text-decoration:none;color:inherit" href="mailto:${f.mail}"><span>E-mail</span><span class="mu">${esc(f.mail)}</span></a>` : ""}${f.web ? `<button class="rw" data-a="ext" data-i="${esc(f.web)}"><span>Web</span><span class="mu sm">${esc(f.web.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span></button>` : ""}<button class="rw" data-a="ext" data-i="${esc(mapa)}"><span>Mapa</span><span class="mu">›</span></button></div>

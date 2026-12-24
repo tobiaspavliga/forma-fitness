@@ -1076,3 +1076,10 @@ button.ryorb{border:0;background:none;color:#fff;font:inherit;padding:0;cursor:p
 .nvo:active{transform:scale(.98)}
 /* účet fitka v Gym sociáli – pás nad príspevkom a na profile */
 .gymb{display:inline-block;margin:0 14px 6px;padding:5px 12px;border-radius:99px;background:var(--ac);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em}.pfn .gymb{margin:0 0 8px}
+/* cvik: podržať a potiahnuť doľava → Upraviť / Vymazať (cvOtvor vo workout.js) */
+.sdt,.wcard>.wh{transition:transform .22s cubic-bezier(.32,.72,0,1);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cvo{position:relative;overflow:hidden}.cva{position:absolute;right:8px;display:flex;gap:6px;align-items:center;animation:cvaIn .2s}
+.cva button{flex:1;height:min(100%,44px);border:0;border-radius:14px;padding:0 6px;background:var(--ac);color:#fff;font-size:14px;font-weight:700}.cva .zle{background:var(--skip)}
+@keyframes cvaIn{from{opacity:0}}
+.wi input.cl::placeholder{color:var(--ac);opacity:1;font-weight:700}
+.wupt{margin:6px 2px 0}.nera{opacity:.45;text-decoration:line-through}

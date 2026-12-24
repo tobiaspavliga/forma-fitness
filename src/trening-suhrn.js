@@ -83,7 +83,7 @@ Object.assign(ACT,{
   (DB.tren??=[]).push({d:k,n:W.n,m:X.min,kg:Math.round(X.ton),sr:X.ser,pr:X.pr.length,kc:X.kcal,x:H,t:[W.t0,W.t1||Date.now()],...(X.hr?{hr:X.hr,hm:W.hm,kc:X.kcal}:{})}); // celý tréning so sériami [kg, opak., RIR | "w" | "d" | "k"]
   const bol=DB.done[k];DB.done[k]=bol&&!bol.split(" + ").includes(W.n)?bol+" + "+W.n:bol||W.n; // druhý tréning v ten istý deň prvý neprepíše
   DB.trMin[k]=(DB.trMin[k]||0)+X.min; // dĺžka → hodiny v gyme na profile
-  if(!dnes){if(DB.kcalD?.[k])DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku
+  if(!dnes){if(DB.kcalD?.[k]&&DB.trKc!==false)DB.kcalD[k][1]+=X.kcal}   // včerajší tréning → spálené kalórie patria včerajšku
   else if(X.hr)DB.act.push({n:W.n+" · "+X.min+" min",k:X.kcal,hr:X.hr,t:W.t0}); // kalórie z tepu (zdravie.js)
   else{ // t = začiatok tréningu: keď hodinky pošlú tep neskôr, kalórie sa spresnia (zdDopln)
    if(X.ks)DB.act.push({n:"Silový tréning "+W.n+" · "+X.silaMin+" min",k:X.ks,t:W.t0});

@@ -39,7 +39,7 @@ DB.fdb=[["Ovsená kaša s proteínom","Moje jedlá",520,38,62,12,8,9,.4,"1 porci
  .map(a=>({n:a[0],c:a[1],k:a[2],p:a[3],s:a[4],f:a[5],fi:a[6],su:a[7],sa:a[8],u:a[9],i:a[10],r:a[11],gp:a[12]||100}));
 const MEALS=["Raňajky","Desiata","Obed","Olovrant","Večera","Druhá večera"];
 DB.fm={"Raňajky":[0,1],"Desiata":[],"Obed":[2],"Olovrant":[],"Večera":[],"Druhá večera":[]};DB.fmPlan={};DB.g2={fi:30,su:50,sa:6};DB.glass=250;
-DB.water=1250;DB.waterGoal=2500;DB.act=[{n:"Beh 20 min",k:210}];
+DB.trKc=true;DB.water=1250;DB.waterGoal=2500;DB.act=[{n:"Beh 20 min",k:210}];
 DB.wt=[["T1",78.2,33.1],["T2",78.6,33.4],["T3",79.1,33.8],["T4",79.0,34],["T5",79.8,34.3],["T6",80.1,34.6],["T7",80.4,34.8],["T8",80.9,35.2]];
 DB.freq=[3,4,5,4,5,3,5,4];DB.demo=true; // demo = vymyslená história (prezentácia); nový používateľ (src/start.js) má false
 // tréningy za posledných 8 týždňov (T8 = tento týždeň) – zo skutočne odcvičených dní DB.done
@@ -59,7 +59,9 @@ let ADDM="Raňajky",curT="",planIx=0,buy=false,sx="Bench Press (Barbell)",wI;
 const R={on:false,t:0};
 const split=()=>PLANS[planIx][1],MU=n=>isK(n)?"Kardio":(DB.lib.find(l=>l[0]==n)||LIB.find(l=>l[0]==n)||[0,"Core"])[1],exs=w=>[...(DB.ex[w]||[]),...(DB.extra[w]||[])];
 const fe=x=>typeof x=="number"?{...DB.fdb[x],g:0,x:1,e:DB.fdb[x].c=="Recepty"?"📖":"⭐"}:x; // záznam zjedeného jedla (staršie údaje = index do DB.fdb)
-const sum=k=>Object.values(DB.fm).flat().reduce((a,x)=>{x=fe(x);return a+(k=="caf"?cafX(x):x[k]||0)},0),burn=()=>DB.act.reduce((a,x)=>a+x.k,0);
+const sum=k=>Object.values(DB.fm).flat().reduce((a,x)=>{x=fe(x);return a+(k=="caf"?cafX(x):x[k]||0)},0),
+ // DB.trKc = pripočítať kalórie z tréningov k dennému limitu (Ciele / Aktivita); vypnuté → ráta sa len aktivita zapísaná ručne
+ jeTr=a=>!!(a.t||a.zid)||/^Silový tréning/.test(a.n),burn=()=>DB.act.reduce((a,x)=>a+(DB.trKc===false&&jeTr(x)?0:x.k),0);
 const left=()=>Math.ceil((new Date(DB.me.until)-TD)/864e5),best=x=>Math.max(0,...(DB.sess[x]||[]).map(s=>s[1]));
 const ton=()=>(DB.demo?128400:0)+(DB.ton0||0)+Object.values(DB.log).flat().reduce((a,s)=>a+s[0]*s[1],0);
 /* --- svalová mapa: predný + zadný pohľad ---
