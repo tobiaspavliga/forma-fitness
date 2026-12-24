@@ -83,7 +83,7 @@
 .aibtn{position:fixed;right:22px;bottom:22px;z-index:60;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:12px 18px 12px 14px;background:linear-gradient(135deg,#0799a5,#3987e5);color:#fff;font-weight:700;box-shadow:0 14px 40px rgba(7,153,165,.45);transition:transform .15s}
 .aibtn:hover{transform:translateY(-2px)}.aibtn.on{opacity:0;pointer-events:none}
 .aip{position:fixed;right:20px;bottom:20px;z-index:61;width:min(410px,calc(100vw - 24px));height:min(620px,calc(100vh - 40px));display:flex;flex-direction:column;background:var(--card2);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.5);overflow:hidden;animation:tin .25s}
-:root:not([data-theme=light]) .aip{background:#1c1c1e}
+.aip{background:var(--okno)}
 .aip[hidden]{display:none}
 .aih{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid var(--line)}.aih>div{flex:1}.aih .ii{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0799a5,#3987e5);color:#fff}
 .aim2{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -129,7 +129,7 @@
 .bezp{margin-top:16px}.bezp .chk2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:0}
 /* cookie lišta – odmietnuť je rovnako viditeľné ako prijať */
 .cookieL{position:fixed;left:16px;right:16px;bottom:16px;z-index:300;max-width:880px;margin:0 auto;display:flex;gap:16px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:tin .3s}
-:root:not([data-theme=light]) .cookieL{background:#1c1c1e}
+.cookieL{background:var(--okno)}
 .cookieL p{margin:4px 0 0;font-size:13px;color:var(--mu)}.cookieB{display:flex;gap:8px;flex-wrap:wrap;flex:none}
 .ckr{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:.5px solid var(--line);cursor:pointer}.ckr span{display:flex;flex-direction:column}.ckr input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
 /* výber fitka z mapy */
@@ -140,7 +140,7 @@
 .mpi.on{background:rgba(245,158,11,.12)}.mpi.obs{opacity:.55}.mpi.bl{background:rgba(7,153,165,.22)}.mpi .btn{flex:none}
 .mpm{min-height:440px}.mapa{height:100%;min-height:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--line) 30%,transparent)}
 .mapaN{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;height:100%;min-height:440px;padding:20px}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--tx)}:root:not([data-theme=light]) .leaflet-popup-content-wrapper,:root:not([data-theme=light]) .leaflet-popup-tip{background:#2c2c2e}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--tx)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--okno2)}
 .leaflet-container{font:inherit}.leaflet-container a.leaflet-popup-close-button{color:var(--mu)}
 .obdS{margin:0 0 10px}
 /* hudba */

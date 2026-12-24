@@ -2,12 +2,12 @@
    NEXUS PORTÁL – dizajn v štýle appky: tmavý OLED, sklenené karty, akcent #0799a5.
    Svetlý režim cez data-theme="light" (alebo nastavenie systému).
    ============================================================ */
-:root{--bg:#000;--bg2:#0b0b0c;--card:rgba(44,44,46,.55);--card2:rgba(58,58,60,.55);--line:rgba(84,84,88,.45);--tx:#f5f5f7;--mu:#98989f;--ac:#0799a5;--acx:#fff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--info:#5ccbd3;--r:20px;--side:252px;
+:root{--okno:#1c1c1e;--okno2:#2c2c2e;--bg:#000;--bg2:#0b0b0c;--card:rgba(44,44,46,.55);--card2:rgba(58,58,60,.55);--line:rgba(84,84,88,.45);--tx:#f5f5f7;--mu:#98989f;--ac:#0799a5;--acx:#fff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--info:#5ccbd3;--r:20px;--side:252px;
  /* farby sérií v grafoch (pevné poradie, overené pre farboslepých) */
  --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#0ca30c;--s7:#9085e9;--s8:#e66767;color-scheme:dark}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f2f2f7;--bg2:#fff;--card:rgba(255,255,255,.85);--card2:#fff;--line:rgba(60,60,67,.16);--tx:#0b0b0c;--mu:#6c6c70;--ok:#15803d;--bad:#dc2626;--warn:#b45309;--info:#0e7490;
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--okno:#fff;--okno2:#fff;--bg:#f2f2f7;--bg2:#fff;--card:rgba(255,255,255,.85);--card2:#fff;--line:rgba(60,60,67,.16);--tx:#0b0b0c;--mu:#6c6c70;--ok:#15803d;--bad:#dc2626;--warn:#b45309;--info:#0e7490;
  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;color-scheme:light}}
-:root[data-theme=light]{--bg:#f2f2f7;--bg2:#fff;--card:rgba(255,255,255,.85);--card2:#fff;--line:rgba(60,60,67,.16);--tx:#0b0b0c;--mu:#6c6c70;--ok:#15803d;--bad:#dc2626;--warn:#b45309;--info:#0e7490;
+:root[data-theme=light]{--okno:#fff;--okno2:#fff;--bg:#f2f2f7;--bg2:#fff;--card:rgba(255,255,255,.85);--card2:#fff;--line:rgba(60,60,67,.16);--tx:#0b0b0c;--mu:#6c6c70;--ok:#15803d;--bad:#dc2626;--warn:#b45309;--info:#0e7490;
  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -175,7 +175,7 @@ td.w40{width:30%;min-width:120px}
 
 /* ---------- dialógy a upozornenia ---------- */
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--card2);color:var(--tx);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 30px 90px rgba(0,0,0,.5)}
-:root:not([data-theme=light]) dialog{background:#1c1c1e}
+dialog{background:var(--okno)} /* --okno, --okno2 = nepriehľadné pozadie okien, sleduje tému aj nastavenie systému */
 dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 .dlgf{padding:20px 22px}.dhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.x{background:var(--line);border:0;border-radius:50%;width:30px;height:30px;color:var(--mu)}
 .duv{font-size:13px;color:var(--mu);background:color-mix(in srgb,var(--line) 30%,transparent);border-radius:12px;padding:10px 12px;margin-bottom:14px}
@@ -183,7 +183,7 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 #dlg2{width:min(440px,calc(100vw - 24px))}
 #toasty{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .toast{background:var(--card2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:14px;padding:11px 16px;font-size:13.5px;box-shadow:0 14px 44px rgba(0,0,0,.35);max-width:380px;animation:tin .3s cubic-bezier(.2,.8,.2,1);transition:opacity .4s,transform .4s}
-:root:not([data-theme=light]) .toast{background:#2c2c2e}
+.toast{background:var(--okno2)}
 .toast.ok{border-left:4px solid var(--ok)}.toast.bad{border-left:4px solid var(--bad)}.toast.live{border-left:4px solid var(--ac);font-weight:600}.toast.von{opacity:0;transform:translateX(30px)}
 @keyframes tin{from{opacity:0;transform:translateY(16px)}}
 
